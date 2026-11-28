@@ -1,0 +1,29 @@
+VOCES EN ACCION - APP
+=====================
+
+Contenido de la carpeta
+- index.html   La app: mundos, calentamientos, guiones, adaptacion cultural, minijuegos e Isla Arcade.
+- cabina.html  La cabina de grabacion con retroalimentacion y rubrica.
+- manifest.webmanifest, sw.js, icon-*.png  Para instalarla como app en el celular.
+
+EN EL COMPUTADOR
+1. Doble clic en Abrir_en_PC.bat (o abre index.html con Chrome o Edge).
+2. Cuando el navegador pregunte, permite el microfono.
+No necesita internet, salvo la primera vez para cargar las letras (fuentes) y para el
+reconocimiento de palabras del juego de trabalenguas.
+
+EN EL CELULAR
+El celular solo deja usar el microfono en paginas con direccion https://.
+Por eso la carpeta debe estar en un alojamiento web (cualquiera con https sirve).
+1. Suban esta carpeta completa a su alojamiento (por ejemplo GitHub Pages, Netlify o el
+   servidor del curso).
+2. Abran el enlace en el celular con Chrome (Android) o Safari (iPhone).
+3. Menu del navegador > "Agregar a pantalla de inicio" / "Instalar app".
+   Queda con su icono y se abre a pantalla completa. Despues de la primera vez funciona
+   tambien sin internet.
+
+NOTAS
+- El progreso (XP, carnet de voz, adaptaciones) se guarda en cada dispositivo.
+- En la cabina, el video sin voz se carga desde el dispositivo del estudiante.
+- En iPhone el reconocimiento de palabras del trabalenguas es menos confiable: el juego
+  pasa solo al modo ritmo.

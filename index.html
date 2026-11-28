@@ -1,0 +1,1273 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voces en Acción · Mundos</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOCES EN ACCIÓN · MUNDOS: 6 clases = 6 mundos (mapa tipo juego). Dentro, un camino de niveles. Cada nivel se abre en reels verticales. */
+:root{color-scheme:dark;--bg:#12061f;--card:#2a1050;--line:#4a2a8c;--ink:#fff;--mute:#cdb8f2;--a:#8a2be2;--b:#ff7ae0;--stage:rgba(0,0,0,.25);--h1:#8a2be2;--h2:#e040c8}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}html{background:#12061f}body{background:linear-gradient(180deg,#2a0d4a,#12061f 60%);background-attachment:fixed;color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;position:sticky;top:0;background:rgba(26,8,51,.88);backdrop-filter:blur(8px);z-index:4}
+header h1{font-size:19px;margin:0;font-weight:800}header h1 span{color:var(--b)}
+.back{border:0;background:var(--card);border-radius:999px;min-width:44px;min-height:44px;font-size:18px;display:none}
+.pills{margin-left:auto;display:flex;gap:8px}.pill{background:var(--card);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;white-space:nowrap}.pill.f{color:#ffb547}.pill.x{color:var(--b)}
+.view{display:none;max-width:620px;margin:0 auto;padding:10px 16px 80px}.view.on{display:block}
+.intro{text-align:center;padding:16px 0 4px}.intro h2{font-size:clamp(28px,6vw,40px);line-height:1.05;margin:0}.intro h2 span{color:var(--b)}.intro p{color:var(--mute);margin:6px 0 0}
+/* mapa de mundos */
+.worlds{position:relative;padding:10px 0}
+.worlds>svg.path{position:absolute;inset:0;width:100%;height:100%}
+.wd{position:relative;display:flex;align-items:center;gap:14px;margin:18px 0;border:0;background:none;text-align:left;width:100%;padding:0}
+.wd:nth-child(odd){flex-direction:row-reverse;text-align:right}
+.wd .art{width:min(52%,230px);flex:none;filter:drop-shadow(0 18px 20px rgba(0,0,0,.45));transition:transform .2s}
+.wd:hover .art{transform:translateY(-4px) rotate(-1deg)}
+.wd .k{font-size:12px;font-weight:700;color:var(--mute)}.wd h3{margin:2px 0 6px;font-size:22px;line-height:1.1}
+.stars{color:#ffd447;letter-spacing:2px;font-size:14px}.prog{height:7px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:6px;max-width:170px}.wd:nth-child(odd) .prog{margin-left:auto}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--h1),var(--h2))}
+/* mundo por dentro */
+.banner{border-radius:24px;padding:18px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;background:linear-gradient(135deg,var(--h1),#1a0833 85%);margin-top:6px}
+.banner h2{margin:0;font-size:26px;line-height:1.1}.banner p{margin:4px 0 0;color:#efe6ff;font-size:14px}
+.path{position:relative;padding:20px 0 10px}
+.path>svg{position:absolute;inset:0;width:100%;height:100%}
+.lvl{position:relative;display:flex;flex-direction:column;align-items:center;margin:22px 0}.lvl.l{align-items:flex-start;padding-left:10%}.lvl.r{align-items:flex-end;padding-right:10%}
+.node{position:relative;width:84px;height:84px;border-radius:50%;border:0;display:grid;place-items:center;font:800 24px Poppins;color:#fff;background:radial-gradient(circle at 35% 30%,#fff6 0,var(--h1) 45%,#2a0d4a 130%);box-shadow:0 8px 0 rgba(0,0,0,.45),0 14px 30px rgba(0,0,0,.4);transition:transform .12s}
+.node:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.45)}
+.node.w{width:66px;height:66px;font-size:22px;background:radial-gradient(circle at 35% 30%,#fff8 0,var(--h2) 50%,#5a1a55 130%)}
+.node.x{width:96px;height:96px;border-radius:26px;background:linear-gradient(145deg,#ffd447,#ff9a3c);color:#3a1600}
+.node.done::after{content:"★★★";position:absolute;bottom:-22px;font-size:13px;color:#ffd447;letter-spacing:2px}
+.node.next{animation:pulse 1.6s infinite}@keyframes pulse{50%{box-shadow:0 8px 0 rgba(0,0,0,.45),0 0 0 10px rgba(255,255,255,.12)}}
+.lvl .t{margin-top:12px;font-weight:700;text-align:center;max-width:200px;line-height:1.2}.lvl.l .t{text-align:left}.lvl.r .t{text-align:right}.lvl .t small{display:block;font-weight:500;color:var(--mute);font-size:12.5px}
+/* reels */
+.reels{position:fixed;inset:0;z-index:10;background:#07030d;display:none}.reels.on{display:block}
+.phone{height:100%;max-width:480px;margin:0 auto;position:relative;overflow:hidden}
+.feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}.feed::-webkit-scrollbar{display:none}
+.reel{height:100%;min-height:100%;scroll-snap-align:start;position:relative;padding:74px 18px 26px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:var(--g)}
+.reel .w{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.kk{font-size:12px;font-weight:700;color:var(--h2)}
+.reel h2{font-size:28px;line-height:1.1;margin:4px 0 6px}.reel p{color:var(--mute);margin:0}
+.rbar{position:absolute;top:0;left:0;right:0;z-index:3;padding:14px 14px 10px;display:flex;align-items:center;gap:10px;background:linear-gradient(#07030dcc,transparent)}
+.rbar b{font-size:14px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rbar button{border:0;background:rgba(255,255,255,.14);border-radius:999px;min-width:40px;min-height:40px}
+.seg{display:flex;gap:4px;position:absolute;top:5px;left:12px;right:12px}.seg i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.25)}.seg i.on{background:#fff}
+.who{display:inline-block;align-self:flex-start;background:var(--h1);border-radius:6px;padding:3px 12px;font-weight:800;font-size:15px}
+.tcx{font:600 13px "JetBrains Mono",monospace;color:var(--mute)}
+.paper{font:17px/1.7 "JetBrains Mono",monospace;background:#f6f3fe;color:#1d1030;border-radius:16px;padding:16px;margin-top:10px}
+.paper .rd{color:#1d1030}.paper .un{color:#a99bc4}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.chips span{border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 10px;font-size:13px}
+.cta{display:block;text-align:center;margin-top:12px;min-height:52px;line-height:52px;border-radius:16px;background:#fff;color:#2a0d4a;font-weight:800;text-decoration:none;border:0;width:100%}
+.cta.s{background:rgba(255,255,255,.14);color:#fff}
+.read{display:flex;gap:8px;margin-top:10px}.read button{flex:1;min-height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);font-weight:700}
+.hint{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);animation:up 1.6s infinite}@keyframes up{50%{transform:translateY(-6px)}}
+.big{font-size:64px;line-height:1;font-weight:800}
+.toast{white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#fff;color:#2a0d4a;font-weight:800;border-radius:999px;padding:8px 16px;opacity:0;transition:opacity .3s;z-index:20;pointer-events:none}.toast.on{opacity:1}
+@media(min-width:700px){.reels{background:radial-gradient(circle at 50% 30%,#2a0d4a,#07030d 70%);display:none;place-items:center}.reels.on{display:grid}.phone{height:min(860px,96vh);width:420px;border-radius:36px;border:8px solid #1d1030;box-shadow:0 30px 80px #000}}
+@media(prefers-reduced-motion:reduce){.node.next,.hint{animation:none}}
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12061f"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<header><button class="back" id="back" aria-label="Volver al mapa">←</button><h1 id="hd">Voces en <span>Acción</span></h1><div class="pills"><span class="pill f" id="streak">🔥 3</span><span class="pill x" id="xp">0 XP</span></div></header>
+
+<section class="view" id="v-map"><div class="intro"><h2>Elige tu <span>mundo</span></h2><p>6 clases, 6 mundos: el viaje del aire por tu aparato vocal. Además, la isla de adaptación cultural y la Isla Arcade para jugar con la voz. Cada uno tiene calentamientos, escenas y una escena final.</p></div><div class="worlds" id="worlds"></div></section>
+<section class="view" id="v-world"><div class="banner" id="banner"></div><div class="path" id="path"></div></section>
+
+<div class="reels" id="reels"><div class="phone"><div class="rbar"><div class="seg" id="seg"></div><button id="rclose" aria-label="Cerrar">✕</button><b id="rtitle"></b><span class="pill x" id="rxp" style="font-size:12px">+0</span></div><div class="feed" id="feed"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* Voces en Acción · núcleo compartido de las previews: calentamientos animados, ejercicios y logros */
+window.VEA=(function(){
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- Calentamientos (del material de Calentamiento + fichas de Técnica y cuidado de la voz) ---------- */
+const WARM=[
+ {id:"resp",n:"Respiración costo-diafragmática",src:"Breathe In Breathe Out · Fundamentos I",obj:"Llenar el 60% de capacidad bajando el diafragma, sin subir los hombros.",kind:"breath",cycles:4,
+  phases:[["Inhala por la nariz",4,"in"],["Sostén el aire",4,"hold"],["Exhala con «sss»",8,"out"]],
+  tips:["Mano en el abdomen: debe crecer al inhalar.","La nariz calienta y limpia el aire.","Hombros quietos."]},
+ {id:"shh",n:"Dosificar el aire",src:"Be Quiet · apoyo «appoggio»",obj:"Soltar el aire en un «shhh» parejo, como si llenaras una frase larga.",kind:"air",cycles:3,
+  phases:[["Inhala",3,"in"],["«Shhh» parejo",12,"out"],["Descansa",3,"hold"]],
+  tips:["El sonido no debe crecer ni apagarse.","Meta: 12 segundos sin cortar.","Esto es lo que usarás en la narración épica."]},
+ {id:"box",n:"Golpes de diafragma",src:"Rocky vs Apollo Creed",obj:"Impulsos cortos desde el abdomen: «¡ja!» como golpes de boxeo.",kind:"punch",bpm:100,beats:16,
+  tokens:["¡JA!","¡JA!","¡JA!","¡JAAA!"],tips:["El golpe sale del abdomen, no de la garganta.","Rodillas sueltas, como boxeador.","Ideal antes de gritos y esfuerzos (clase 3)."]},
+ {id:"relax",n:"Relajación facial y de cuello",src:"Rutina previa · Fundamentos I",obj:"Soltar cuello, hombros y mandíbula antes de hablar.",kind:"stretch",cycles:1,
+  phases:[["Cabeza a la derecha",5,"r"],["Cabeza a la izquierda",5,"l"],["Mentón al pecho",5,"d"],["Hombros arriba y suelta",5,"s"],["Masajea la mandíbula",8,"m"]],
+  tips:["Movimientos lentos, sin rebotes.","Bosteza si lo necesitas: abre la garganta."]},
+ {id:"trill",n:"Trinos y glissando",src:"Técnicas interválicas · Fundamentos II",obj:"Labios en «brrr» y lengua en «rrr» (moto), subiendo y bajando de grave a agudo.",kind:"trill",cycles:3,
+  phases:[["«Brrr» subiendo",4,"up"],["«Brrr» bajando",4,"down"],["«Rrr» de moto",6,"moto"]],
+  tips:["Si los labios no vibran, sostén las mejillas con los dedos.","Sin tensión en la laringe."]},
+ {id:"bigidi",n:"Bigidi Pigidi",src:"Lección de articulación · ejercicio 2",obj:"Consonantes duras y lengua suelta, al tempo de 150.",kind:"syll",bpm:150,
+  tokens:["Bi","gi","di","pi","gi","di","ba","da","ga","pa","da","ga","bo","do","go","po","do","go"],rounds:3,
+  tips:["Exagera la B, P, D y G.","Si te trabas, baja el tempo.","Labios activos: es lo que se ve en el (ON)."]},
+ {id:"vocal",n:"Moldes vocálicos",src:"Teddy Bear IB · IST · IL",obj:"Vocal y consonante balanceadas: I-B, E-B, A-B, O-B, U-B.",kind:"mouth",bpm:120,
+  tokens:["I","B","E","B","A","B","O","B","U","B","I","ST","E","ST","A","ST","O","ST","U","ST","I","L","E","L","A","L","O","L","U","L"],
+  tips:["Posición precisa de labios y lengua para cada vocal.","La lengua toca detrás de los dientes en la L."]},
+ {id:"speed",n:"Velocidad de dicción",src:"Rango funcional de dicción (CPS-V)",obj:"Lee la frase siguiendo la bola a la velocidad del nivel elegido.",kind:"speed",
+  levels:[["D1","Muy lento",8],["D2","Lento",11],["D3","Conversacional",14],["D4","Dinámico",18],["D5","Rápido",21],["D6","Muy rápido",25]],
+  text:"Tiene diecisiete punto cinco por ciento en bonos amortizados durante el año fiscal, ocho punto cinco por ciento en acciones y bonos.",
+  tips:["Usa esta frase de La Máscara (clase 5).","D3 es conversación natural; D6 es anime y comedia rápida.","Úsalo como referencia, no como límite rígido."]},
+ {id:"hum",n:"Enfriamiento vocal",src:"Warm down · higiene vocal",obj:"Bajar la voz con un «mmm» descendente y tomar agua.",kind:"hum",cycles:3,
+  phases:[["«Mmm» de agudo a grave",6,"down"],["Respira suave",4,"in"]],tips:["Labios cerrados, siente la vibración en la cara.","Hidratación constante: un trago de agua al terminar."]}
+];
+
+/* ---------- Ejercicios (guiones de la carpeta 2026_Formato Producción) ---------- */
+const EX=[
+ {c:1,n:"El Diablo Viste a la Moda 2",t:"Doblaje sincronizado",f:["Lip-sync","Interpretación"],p:"3M 1H",lines:[["NIGEL","00:00:03","(OFF) Runway (Rónuei)… / No es solo una revista. / Es un ícono global. //"],["ANDY","00:00:23","(ON) ¡Hola! //"],["MIRANDA","00:00:27","(ON) Disculpen. / ¿Quién es? //"]],cabina:true},
+ {c:2,n:"El Futuro del Café",t:"Voice over documental",f:["Respiración","Articulación","Dicción"],p:"1N 2H",lines:[["NARRADORA","00:00:01","El café está entre las bebidas más populares del mundo. / Pero el cambio climático amenaza su producción. //"],["CAFICULTOR","00:00:12","Hay precios que de ninguna manera hacen justicia al trabajo que implica cultivar café. //"]]},
+ {c:3,n:"Naruto: El Camino Ninja",t:"Doblaje emocional · anime",f:["Ritmo","Emoción","Intención"],p:"1M 2H",lines:[["KUSHINA","00:00:00:00","(OFF) ¡Ya sal, Menma! / ¡Te dije que la cena está servida! //"],["NARUTO","00:00:04:05","(OFF) ¡Déjame en paz! / ¿Quieres? // (G)"],["MINATO","00:00:16:50","¡No vale la pena, Menma! / ¡No le llaman el habanero rojo a tu madre por nada! //"]]},
+ {c:4,n:"Dragon Ball Z: Relato épico",t:"Narración épica",f:["Aire para frases largas","Intención"],p:"Narrador",lines:[["NARRACIÓN","00:00:05:10","El mundo entero ha recibido la noticia de Cell / y está realmente conmocionado. / Finalmente, / la policía y el ejército de todos los países / se dieron cuenta de que Cell es un enemigo invencible. //"]]},
+ {c:5,n:"La Máscara",t:"Español neutro · comedia",f:["Ritmo","Intención","D6"],p:"3H",lines:[["DORIAN","00:00:00:20","¡Quiero saber dónde está mi dinero! / ¡Y quiero saberlo ahora! //"],["LA MÁSCARA","00:00:08:00","Muy bien. / Tiene diecisiete punto cinco por ciento en bonos amortizados durante el año fiscal… //"]]},
+ {c:6,n:"Fuera de Vista",t:"Audiodescripción",f:["Accesibilidad","Voz neutra"],p:"Narrador",lines:[["NARRADOR (V.O.)","00:00:15:10","Un ladrón se acerca a la niña. / Arrebata su bolso / y se aleja corriendo hacia un callejón. / Coco, su perro, se altera. //"]]},
+ {c:6,n:"El Autobús Mágico",t:"Educativo · intro animada",f:["Proyección","Tono"],p:"Narrador",lines:[["[OFF] NARRADOR","00:00:00:00","¡El autobús mágico! / El día de hoy diviértete con «El Autobús Mágico en el Sistema Digestivo». //"]]}
+];
+
+const BADGES=[["Primera toma","Tu primera grabación guardada."],["Pulmón de acero","12 s de «shhh» sin cortar."],["Lengua de trapo","Bigidi Pigidi a 150 sin trabarte."],["Clavado","10 entradas a menos de 0,2 s."],["Camaleón","Todos los personajes de un ejercicio."],["Voz de Dios","Completa el voice over documental."],["Racha de cabina","Calentaste 3 días seguidos."],["Graduado/a","Grabación final y certificado."]];
+
+const marks=s=>esc(s).replace(/\((ON|OFF|G|GESTOS?)\)/g,'<em class="mk">($1)</em>').replace(/\s\/\/(\s|$)/g,' <em class="mk">//</em>$1').replace(/\s\/(\s|$)/g,' <em class="mk">/</em>$1');
+
+/* ---------- Audio: metrónomo ---------- */
+let ac=null;function click(hi){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1320:880;g.gain.setValueAtTime(.18,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.07)}catch(e){}}
+
+/* ---------- Escenarios animados (SVG) ---------- */
+const NS="http://www.w3.org/2000/svg";
+function stage(kind,ex){
+ const V=`viewBox="0 0 320 220"`;
+ const base={
+  breath:`<svg ${V}><circle cx="160" cy="110" r="96" fill="none" stroke="var(--line,#3a2560)" stroke-dasharray="3 6"/><g id="lung" transform="translate(160 110)"><path d="M-8 -60 v40 M8 -60 v40" stroke="#d9c2ff" stroke-width="5" stroke-linecap="round"/><path id="lL" d="M-12 -24 C-60 -30 -70 40 -40 60 C-20 70 -12 50 -12 30 Z" fill="var(--a,#8a2be2)" opacity=".9"/><path id="lR" d="M12 -24 C60 -30 70 40 40 60 C20 70 12 50 12 30 Z" fill="var(--a,#8a2be2)" opacity=".9"/></g><rect id="dia" x="90" y="186" width="140" height="8" rx="4" fill="var(--b,#b57bff)"/></svg>`,
+  air:`<svg ${V}><g transform="translate(70 110)"><circle r="34" fill="var(--a,#8a2be2)"/><path d="M14 -8 q14 8 0 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g><rect x="120" y="96" width="170" height="28" rx="14" fill="#2a1747"/><rect id="fill" x="120" y="96" width="170" height="28" rx="14" fill="var(--b,#b57bff)"/><g id="parts" fill="#d9c2ff"></g><text id="lab" x="205" y="160" text-anchor="middle" fill="#cfc5e6" font-size="14" font-family="Poppins">aire</text></svg>`,
+  punch:`<svg ${V}><g id="body" transform="translate(110 120)"><circle cy="-58" r="20" fill="#d9c2ff"/><rect x="-24" y="-34" width="48" height="70" rx="20" fill="var(--a,#8a2be2)"/><circle id="belly" cy="10" r="12" fill="var(--b,#b57bff)"/></g><g id="glove" transform="translate(150 96)"><rect x="0" y="-14" width="34" height="28" rx="12" fill="#e040c8"/><rect x="-18" y="-6" width="20" height="12" rx="5" fill="#d9c2ff"/></g><text id="ja" x="250" y="90" text-anchor="middle" font-size="34" font-weight="800" fill="#fff" font-family="Poppins" opacity="0">¡JA!</text></svg>`,
+  stretch:`<svg ${V}><g transform="translate(160 150)"><path id="sh" d="M-70 40 Q-60 0 0 0 Q60 0 70 40" fill="var(--a,#8a2be2)"/><rect x="-10" y="-22" width="20" height="26" fill="#d9c2ff"/><g id="head" transform="translate(0 -50)"><circle r="34" fill="#d9c2ff"/><circle cx="-12" cy="-4" r="3" fill="#1d0c33"/><circle cx="12" cy="-4" r="3" fill="#1d0c33"/><path id="jaw" d="M-10 14 Q0 20 10 14" stroke="#1d0c33" stroke-width="3" fill="none" stroke-linecap="round"/><g id="hands" opacity="0"><circle cx="-36" cy="12" r="9" fill="var(--b,#b57bff)"/><circle cx="36" cy="12" r="9" fill="var(--b,#b57bff)"/></g></g></g></svg>`,
+  trill:`<svg ${V}><path d="M20 190 C110 190 210 30 300 30" fill="none" stroke="#2a1747" stroke-width="10" stroke-linecap="round"/><path id="wave" fill="none" stroke="var(--b,#b57bff)" stroke-width="3"/><circle id="dot" r="10" fill="#e040c8"/><text id="lab" x="160" y="214" text-anchor="middle" fill="#cfc5e6" font-size="13" font-family="Poppins">grave → agudo</text></svg>`,
+  hum:`<svg ${V}><path d="M300 40 C210 40 110 190 20 190" fill="none" stroke="#2a1747" stroke-width="10" stroke-linecap="round"/><path id="wave" fill="none" stroke="var(--b,#b57bff)" stroke-width="3"/><circle id="dot" r="10" fill="#e040c8"/><text x="160" y="214" text-anchor="middle" fill="#cfc5e6" font-size="13" font-family="Poppins">mmm… de agudo a grave</text></svg>`,
+  mouth:`<svg ${V}><g transform="translate(160 100)"><ellipse rx="110" ry="74" fill="#2a1747"/><ellipse id="lipO" rx="70" ry="40" fill="#e040c8"/><ellipse id="lipI" rx="56" ry="28" fill="#3b0b33"/><rect id="teeth" x="-40" y="-30" width="80" height="12" rx="4" fill="#fff" opacity=".9"/><ellipse id="tongue" cy="14" rx="30" ry="10" fill="#ff8fb8"/></g><text id="vow" x="160" y="206" text-anchor="middle" font-size="22" font-weight="800" fill="#fff" font-family="Poppins">A</text></svg>`
+ };
+ return base[kind]||"";
+}
+
+/* ---------- Reproductor de calentamiento ---------- */
+function mountWarm(el,ex,opt={}){
+ let run=false,raf=0,t0=0,acc=0,lastBeat=-1,lvl=2;
+ const isBeat=ex.kind==="syll"||ex.kind==="mouth"||ex.kind==="punch";
+ el.innerHTML=`<div class="w-stage">${ex.kind==="syll"?`<div class="kara" data-r></div>`:ex.kind==="speed"?`<div class="spd"><div class="lv" data-lv></div><p class="sp" data-sp></p></div>`:stage(ex.kind)}<div class="w-cue"><b data-ph>Listo</b><span data-cd></span></div></div>
+ <div class="w-bar"><i data-pb></i></div>
+ <div class="w-ctl"><button class="w-go" data-go>▶ Empezar</button><button class="w-rs" data-rs>Reiniciar</button><span class="w-meta">${isBeat?`${ex.bpm} bpm`:ex.kind==="speed"?"CPS-V":`${ex.cycles} ciclos`}</span></div>`;
+ const q=s=>el.querySelector(s),$s=id=>el.querySelector("#"+id);
+ if(ex.kind==="syll"){q("[data-r]").innerHTML=ex.tokens.map((t,i)=>`<span data-k="${i}">${esc(t)}</span>`).join("")}
+ if(ex.kind==="speed"){q("[data-lv]").innerHTML=ex.levels.map((l,i)=>`<button data-l="${i}" class="${i===lvl?"on":""}">${l[0]}<small>${l[1]}</small></button>`).join("");
+  q("[data-sp]").innerHTML=[...ex.text].map((c,i)=>`<span data-c="${i}">${esc(c)}</span>`).join("");
+  el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lvl=+b.dataset.l;el.querySelectorAll("[data-l]").forEach(x=>x.classList.toggle("on",x===b));reset()})}
+ const total=ex.phases?ex.phases.reduce((a,p)=>a+p[1],0)*ex.cycles:isBeat?(ex.beats||ex.tokens.length*(ex.rounds||1))*60/ex.bpm:ex.text.length/ex.levels[lvl][2];
+ function T(){return ex.kind==="speed"?ex.text.length/ex.levels[lvl][2]:total}
+ function phaseAt(t){const cyc=ex.phases.reduce((a,p)=>a+p[1],0);let x=t%cyc,k=0;for(const p of ex.phases){if(x<p[1])return{p,f:x/p[1],left:p[1]-x,k};x-=p[1];k++}return{p:ex.phases[ex.phases.length-1],f:1,left:0,k}}
+ function draw(t){const dur=T();q("[data-pb]").style.width=Math.min(100,t/dur*100)+"%";
+  if(ex.phases){const {p,f,left}=phaseAt(Math.min(t,dur-0.001));q("[data-ph]").textContent=run||t>0?p[0]:"Listo";q("[data-cd]").textContent=run?Math.ceil(left)+" s":"";anim(p[2],f)}
+  else if(isBeat){const beat=Math.floor(t*ex.bpm/60);if(run&&beat!==lastBeat){lastBeat=beat;click(beat%4===0);onBeat(beat)}q("[data-ph]").textContent=run?(ex.kind==="punch"?"¡Golpe!":"Sigue el pulso"):"Listo";q("[data-cd]").textContent=run?`${beat+1}/${Math.round(dur*ex.bpm/60)}`:""}
+  else if(ex.kind==="speed"){const n=Math.floor(t*ex.levels[lvl][2]);el.querySelectorAll("[data-c]").forEach((s,i)=>s.className=i<n?"rd":i===n?"cur":"");q("[data-ph]").textContent=`${ex.levels[lvl][0]} · ${ex.levels[lvl][1]}`;q("[data-cd]").textContent=`${ex.levels[lvl][2]} caracteres/s`}}
+ function onBeat(b){const n=ex.tokens.length,k=b%n;
+  if(ex.kind==="syll")el.querySelectorAll("[data-k]").forEach((s,i)=>s.classList.toggle("on",i===k));
+  if(ex.kind==="punch"){const g=$s("glove"),j=$s("ja"),be=$s("belly");g.style.transition="none";g.setAttribute("transform","translate(190 96)");j.textContent=ex.tokens[k];j.setAttribute("opacity",1);be.setAttribute("r",8);setTimeout(()=>{g.setAttribute("transform","translate(150 96)");j.setAttribute("opacity",0);be.setAttribute("r",12)},140)}
+  if(ex.kind==="mouth"){const v=ex.tokens[k],sh={A:[70,46,56,34,1],E:[78,26,64,16,1],I:[82,16,70,8,1],O:[44,44,32,32,0],U:[30,32,20,20,0]}[v];$s("vow").textContent=v;if(sh){$s("lipO").setAttribute("rx",sh[0]);$s("lipO").setAttribute("ry",sh[1]);$s("lipI").setAttribute("rx",sh[2]);$s("lipI").setAttribute("ry",sh[3]);$s("teeth").setAttribute("opacity",sh[4]*.9);$s("tongue").setAttribute("cy",14)}else{$s("lipO").setAttribute("rx",60);$s("lipO").setAttribute("ry",10);$s("lipI").setAttribute("rx",48);$s("lipI").setAttribute("ry",3);$s("teeth").setAttribute("opacity",v==="L"||v==="ST"?.9:0);$s("tongue").setAttribute("cy",v==="L"?-22:14)}}}
+ function anim(m,f){const k=ex.kind;
+  if(k==="breath"){const s=m==="in"?.75+.35*f:m==="hold"?1.1:1.1-.35*f;$s("lL").setAttribute("transform",`scale(${s})`);$s("lR").setAttribute("transform",`scale(${s})`);$s("dia").setAttribute("y",186+(s-.75)*30)}
+  if(k==="air"){const w=m==="out"?170*(1-f):m==="in"?170*f:0;$s("fill").setAttribute("width",Math.max(28,w));$s("parts").innerHTML=m==="out"&&run?Array.from({length:6},(_,i)=>`<circle cx="${110+((f*600+i*40)%180)}" cy="${80+(i%3)*30}" r="2.5"/>`).join(""):"";$s("lab").textContent=m==="out"?"«shhh» parejo…":m==="in"?"llenando":"pausa"}
+  if(k==="stretch"){const rot=m==="r"?20*Math.sin(f*Math.PI):m==="l"?-20*Math.sin(f*Math.PI):0,dy=m==="d"?14*Math.sin(f*Math.PI):0;$s("head").setAttribute("transform",`translate(0 ${-50+dy}) rotate(${rot})`);$s("sh").setAttribute("transform",`translate(0 ${m==="s"?-12*Math.sin(f*Math.PI):0})`);$s("hands").setAttribute("opacity",m==="m"?1:0);$s("jaw").setAttribute("d",m==="m"?`M-10 14 Q0 ${20+8*Math.abs(Math.sin(f*12))} 10 14`:"M-10 14 Q0 20 10 14")}
+  if(k==="trill"||k==="hum"){const up=k==="hum"?(m==="down"?1-f:0):m==="up"?f:m==="down"?1-f:.5+.08*Math.sin(f*40);const P=k==="hum"?u=>[300-280*(1-u),40+150*(1-u)]:u=>[20+280*u,190-160*u];const [x,y]=P(k==="hum"?up:up);$s("dot").setAttribute("cx",x);$s("dot").setAttribute("cy",y);let d="";for(let i=0;i<=60;i++){const xx=20+i*4.7;d+=(i?"L":"M")+xx+" "+(205-8*Math.sin(i*.9+f*30)*(run?1:.2))}$s("wave").setAttribute("d",d);$s("wave").setAttribute("opacity",k==="hum"&&m!=="down"?.2:1)}}
+ function loop(){const t=acc+(performance.now()-t0)/1000;if(t>=T()){acc=T();stop();q("[data-ph]").textContent="¡Listo! +10 XP";opt.onDone&&opt.onDone(ex);draw(T()-0.001);return}draw(t);raf=requestAnimationFrame(loop)}
+ function start(){if(acc>=T())acc=0,lastBeat=-1;run=true;t0=performance.now();q("[data-go]").textContent="❚❚ Pausa";raf=requestAnimationFrame(loop)}
+ function stop(){if(run)acc+=(performance.now()-t0)/1000;run=false;cancelAnimationFrame(raf);q("[data-go]").textContent="▶ Seguir"}
+ function reset(){stop();acc=0;lastBeat=-1;q("[data-go]").textContent="▶ Empezar";draw(0);if(ex.kind==="syll")el.querySelectorAll("[data-k]").forEach(s=>s.classList.remove("on"))}
+ q("[data-go]").onclick=()=>run?stop():start();q("[data-rs]").onclick=reset;draw(0);
+ return{stop};
+}
+
+/* estilos comunes del reproductor (cada preview define --a, --b, --ink, --mute, --line, --card) */
+const css=`.w-stage{position:relative;background:var(--stage,#140824);border-radius:16px;aspect-ratio:16/11;display:grid;place-items:center;overflow:hidden}
+.w-stage svg{width:100%;height:100%}
+.w-cue{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;gap:8px;font-weight:600;color:#fff;font-size:15px}
+.w-cue span{font-family:"JetBrains Mono",monospace;color:var(--b,#b57bff)}
+.w-bar{height:6px;border-radius:9px;background:#2a1747;margin:10px 0;overflow:hidden}.w-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a,#8a2be2),var(--b,#b57bff))}
+.w-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.w-ctl button{min-height:44px;border-radius:999px;padding:8px 18px;font:600 15px Poppins,sans-serif;border:1px solid var(--line,#3a2560);background:transparent;color:var(--ink,#fff);cursor:pointer}
+.w-ctl .w-go{background:var(--a,#8a2be2);border-color:var(--a,#8a2be2);color:#fff}
+.w-meta{margin-inline-start:auto;font:12px "JetBrains Mono",monospace;color:var(--mute,#a99bc4)}
+.kara{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:44px 16px 16px}
+.kara span{font:700 clamp(18px,3.2vw,28px) Poppins,sans-serif;color:#6e5a92;padding:4px 8px;border-radius:8px;transition:transform .08s}
+.kara span.on{color:#fff;background:var(--a,#8a2be2);transform:translateY(-6px) scale(1.12)}
+.spd{padding:44px 16px 16px;width:100%}.lv{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+.lv button{border:1px solid #3a2560;background:#1d0c33;color:#cfc5e6;border-radius:10px;padding:6px 10px;font:700 14px Poppins;min-height:44px;cursor:pointer}.lv button small{display:block;font-weight:400;font-size:11px}
+.lv button.on{background:var(--a,#8a2be2);color:#fff}
+.sp{font:500 clamp(15px,2.2vw,20px)/1.6 "JetBrains Mono",monospace;color:#6e5a92;margin:0;text-align:center}.sp .rd{color:#fff}.sp .cur{color:#fff;background:#e040c8;border-radius:3px}
+em.mk{font-style:normal;font:600 .82em "JetBrains Mono",monospace;background:var(--chip,#e5d4fa);color:#4c1d95;border-radius:4px;padding:0 5px}
+@media(prefers-reduced-motion:reduce){.kara span{transition:none}}`;
+
+return{WARM,EX,BADGES,mountWarm,marks,esc,css};
+})();
+
+</script><script>
+window.WORLDS=[
+ {n:"Ciudad Lip-Sync",z:0,c:"Clase 1 · Doblaje sincronizado",h1:"#8a2be2",h2:"#e040c8",ico:"city",levels:[
+  {t:"w",n:"Despierta la voz",w:["resp","relax","bigidi"]},
+  {t:"g",n:"Carnet de voz",sub:"Test de rango vocal: empieza aquí",g:"rango"},
+  {t:"e",n:"El Diablo Viste a la Moda 2",sub:"Tráiler 2026 · 3M 1H",f:["Lip-sync","Interpretación"],lines:[["NIGEL","00:00:03","(OFF) Runway (Rónuei)… / No es solo una revista. / Es un ícono global. //"],["ANDY","00:00:23","(ON) ¡Hola! //"],["NIGEL","00:00:24","(OFF/ON) Bien. / ¡Miren lo que trajo la tienda de rebajas! //"],["MIRANDA","00:00:27","(ON) Disculpen. / ¿Quién es? / ¿La conoces? / ¿La conozco? //"]],warm:"bigidi"},
+  {t:"w",n:"Moldes vocálicos",w:["vocal","trill"]},
+  {t:"g",n:"Salto de proyección",sub:"Minijuego",g:"salto",mode:"batalla"},
+  {t:"x",n:"Escena final del mundo",sub:"Graba los 4 personajes del tráiler"}]},
+ {n:"Isla de la Narración",z:1,c:"Clase 2 · Voice over",h1:"#5b3cf5",h2:"#7ad7ff",ico:"isle",levels:[
+  {t:"w",n:"Aire de narrador",w:["resp","shh"]},
+  {t:"e",n:"El Futuro del Café",sub:"Documental DW · 1N 2H",f:["Respiración","Articulación","Dicción"],lines:[["NARRADORA","00:00:01","El café está entre las bebidas más populares del mundo. / Pero el cambio climático amenaza su producción. //"],["CAFICULTOR","00:00:12","Hay precios que de ninguna manera / hacen justicia al trabajo que implica cultivar café. //"],["NARRADORA","00:00:20","¿Cómo se pueden salvar los medios de vida de millones de caficultores, / y con ellos, / nuestro capuchino y nuestro expreso? //"]],warm:"shh"},
+  {t:"w",n:"Velocidad D2",w:["speed"]},
+  {t:"g",n:"Globo estable",sub:"Minijuego de apoyo",g:"salto",mode:"globo"},
+  {t:"x",n:"Escena final del mundo",sub:"Entrevista testimonial en voice over"}]},
+ {n:"Volcán de Emociones",z:2,c:"Clase 3 · Doblaje emocional",h1:"#d6246e",h2:"#ffb547",ico:"volcano",levels:[
+  {t:"w",n:"Golpes y esfuerzos",w:["box","resp"]},
+  {t:"e",n:"Naruto: El Camino Ninja",sub:"Anime · 1M 2H",f:["Ritmo","Emoción","Intención"],lines:[["KUSHINA","00:00:00:00","(OFF) ¡Ya sal, Menma! / ¡Te dije que la cena está servida! //"],["NARUTO","00:00:04:05","(OFF) ¡Déjame en paz! / ¿Quieres? // (GESTOS)"],["KUSHINA","00:00:11:03","¡Estás a cientos de años de empezar a desobedecerme, niño! //"],["MINATO","00:00:16:50","¡No vale la pena, Menma! / ¡No le llaman el habanero rojo a tu madre por nada! //"]],warm:"box"},
+  {t:"e",n:"Hellsing: el discurso",sub:"OVA · 1N 1H",f:["Discurso","Gestos"],lines:[["WALTER","00:00:10:00","Señorita Seras, / inicie el ataque frontal de apoyo. //"],["SERAS","00:00:16:00","(GESTO) ¡Sí! //"],["ALUCARD","00:00:30:00","Cuando dispares, / asegúrate de apuntar solo al corazón / o a la cabeza. //"]],warm:"resp"},
+  {t:"g",n:"Arquetipos y registros",sub:"Jung + Ikigai · pecho, mixta, cabeza",g:"arq"},
+  {t:"x",n:"Escena final del mundo",sub:"Esfuerzos de videojuego (God of War)"}]},
+ {n:"Montaña Épica",z:3,c:"Clase 4 · ADR y narración épica",h1:"#b8580f",h2:"#ffd447",ico:"mount",levels:[
+  {t:"w",n:"Pulmón de acero",w:["shh","resp"]},
+  {t:"e",n:"Dragon Ball Z: Relato épico",sub:"Narración · Cap. 152",f:["Aire para frases largas","Intención"],lines:[["NARRACIÓN","00:00:05:10","El mundo entero ha recibido la noticia de Cell / y está realmente conmocionado. //"],["NARRACIÓN","…","Finalmente, / la policía y el ejército de todos los países / se dieron cuenta de que Cell es un enemigo invencible / y no pueden hacer nada al respecto. //"]],warm:"shh"},
+  {t:"e",n:"Sin City: voz en off",sub:"Noir · 1M 1H",f:["Evocativo","Poético"],lines:[["HOMBRE 1","00:00:01:00","Estás cansada de huir. / Estás lista para enfrentar lo que tengas que enfrentar. / Y no quieres enfrentarlo sola. //"],["MUJER","00:00:12:00","No. / No quiero enfrentarlo sola. //"]],warm:"hum"},
+  {t:"g",n:"Batalla épica",sub:"Salto con gestos de batalla",g:"salto",mode:"batalla"},
+  {t:"x",n:"Escena final del mundo",sub:"Tráiler épico y ADR musical"}]},
+ {n:"Valle Neutro",z:4,c:"Clase 5 · Español neutro",h1:"#0e8f86",h2:"#5fe3a1",ico:"valley",levels:[
+  {t:"w",n:"Lengua veloz",w:["bigidi","speed"]},
+  {t:"e",n:"La Máscara",sub:"Comedia · 3H",f:["Ritmo","Intención","D6"],lines:[["DORIAN","00:00:00:20","¡Quiero saber dónde está mi dinero! / ¡Y quiero saberlo ahora! //"],["LA MÁSCARA","00:00:08:00","Muy bien. / Tiene diecisiete punto cinco por ciento en bonos amortizados durante el año fiscal… //"],["LA MÁSCARA","00:00:31:20","¡Toro! (GESTOS) / ¡Gracias! (GESTOS) / ¡Me diste, amigo! //"]],warm:"speed"},
+  {t:"e",n:"Hazbin Hotel: el trato",sub:"Animación adultos · 1M 1H",f:["Ritmo","Emoción"],lines:[["ALASTOR","00:00:05:30","(GESTO) ¡Charlie! / ¡Eres un absoluto desastre! //"],["CHARLIE","00:00:09:00","(GESTO) ¡Lárgate, Alastor! //"],["ALASTOR","00:00:25:00","¿Qué chistes? //"]],warm:"vocal"},
+  {t:"g",n:"Trabalenguas turbo",sub:"Minijuego de dicción",g:"lengua"},
+  {t:"x",n:"Escena final del mundo",sub:"Escena en neutro: Sin City o Addams"}]},
+ {n:"Galaxia Educa",z:5,c:"Clase 6 · Educativo, AD e IA",h1:"#2f6be0",h2:"#ff7ae0",ico:"galaxy",levels:[
+  {t:"w",n:"Voz que enseña",w:["vocal","trill"]},
+  {t:"e",n:"Dora la Exploradora",sub:"Infantil · 4 personajes",f:["Ritmo","Tono","Personificación"],lines:[["DORA","00:00:00:25","Hi (Jai), / I'm (Aim) Dora. //"],["BOTAS","00:00:02:10","¡Y yo, / soy Botas! //"],["DORA","00:00:10:55","¿Les gusta hacer dibujos? //"],["[TODOS]","00:00:14:50","¡A nosotros también! //"]],warm:"vocal"},
+  {t:"e",n:"Fuera de Vista",sub:"Audiodescripción · Narrador",f:["Accesibilidad","Voz neutra"],lines:[["NARRADOR (V.O.)","00:00:15:10","Un ladrón se acerca a la niña. / Arrebata su bolso / y se aleja corriendo hacia un callejón. //"],["NARRADOR (V.O.)","…","Coco, su perro, se altera. / La niña trata de detenerlo. //"]],warm:"speed"},
+  {t:"w",n:"Enfriamiento final",w:["hum"]},
+  {t:"g",n:"Eco de entonación",sub:"Diálogos, intervalos y glissandos",g:"eco"},
+  {t:"g",n:"Carnet final",sub:"Repite el test y mira tu progreso",g:"rango"},
+  {t:"x",n:"Grabación final",sub:"Tu escena + certificado"}]},
+ {n:"Isla Adaptación Cultural",z:6,c:"Isla extra · El humor del mundo",h1:"#ff8a3c",h2:"#ff4fa8",ico:"globe",levels:[
+  {t:"w",n:"Lengua y labios",w:["vocal","bigidi"]},
+  {t:"a",n:"Del inglés y el francés",sub:"Norteamérica y Europa",ch:[0,1,2]},
+  {t:"a",n:"Proverbios del mundo",sub:"Asia y África",ch:[3,4,5]},
+  {t:"a",n:"Ida y vuelta",sub:"España ⇄ Latinoamérica",ch:[6,7,8]},
+  {t:"t",n:"Taller libre",sub:"Adapta tu propio chiste"},
+  {t:"x",n:"Doblaje del chiste",sub:"Graba tu mejor adaptación en cabina"}]},
+ {n:"Isla Arcade",z:7,c:"Isla extra · Juega con tu voz",h1:"#2fbf8f",h2:"#ffd447",ico:"arcade",levels:[
+  {t:"g",n:"Carnet de voz",sub:"Test de rango vocal",g:"rango"},
+  {t:"g",n:"Salto de proyección",sub:"Gestos de batalla",g:"salto",mode:"batalla"},
+  {t:"g",n:"Globo estable",sub:"Aire parejo",g:"salto",mode:"globo"},
+  {t:"g",n:"Trabalenguas turbo",sub:"Dicción y velocidad",g:"lengua"},
+  {t:"g",n:"Eco de entonación",sub:"Copia la intención",g:"eco"},
+  {t:"g",n:"Arquetipos y registros",sub:"Jung + Ikigai",g:"arq"},
+  {t:"g",n:"Fichas de voz",sub:"Qué activar y qué relajar",g:"fichas"}]}
+];
+
+</script><script>
+/* Motor de adaptación: métrica (sílabas fonéticas con sinalefa), labiales (B/V/P/M), regionalismos y gramática */
+window.ADAPT=(function(){
+const V="aeiouáéíóúü",STRONG="aeoáéóíú";/* í ú acentuadas rompen diptongo: se tratan como fuertes */
+const clean=s=>String(s).replace(/\((?:ON|OFF|G|GESTOS?|OFF\/ON)\)/gi," ").replace(/\([^)]*\)/g," ").replace(/[\/]+/g," | ").replace(/\[[^\]]*\]/g," ");
+function wordNuclei(w){/* devuelve lista de índices de letra donde empieza cada núcleo y el mapa letra->núcleo */
+ w=w.toLowerCase();let s=w.replace(/qu(?=[eiéí])/g,"qX").replace(/gu(?=[eiéí])/g,"gX");
+ if(s==="y")s="i";s=s.replace(/y$/,"i");
+ const nuc=[];let i=0;while(i<s.length){if(V.includes(s[i])){let j=i;const grp=[];while(j<s.length&&V.includes(s[j])){grp.push(j);j++}
+   let k=0;nuc.push(grp[0]);for(k=1;k<grp.length;k++){const a=s[grp[k-1]],b=s[grp[k]];if(STRONG.includes(a)&&STRONG.includes(b))nuc.push(grp[k])}i=j}else i++}
+ return{s,nuc}}
+const vcls=g=>/[aá]/.test(g)?"A":/[eoéó]/.test(g)?"E":"I";/* A abierta, E media (e/o), I cerrada (i/u) */
+function analyze(text){const raw=clean(text);const toks=raw.match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+|[.,;:!?¡¿…|]+/g)||[];
+ let syl=0,lab=[],prevEndV=false,words=[],vow=[],groups=1,pend=false;
+ toks.forEach(t=>{if(/^[.,;:!?¡¿…|]+$/.test(t)){prevEndV=false;if(syl&&/[.!?…|]/.test(t))pend=true;return}
+  const {s,nuc}=wordNuclei(t);if(!nuc.length){prevEndV=false;return}
+  if(pend){groups++;pend=false}
+  const startsV=V.includes(s[0])||(s[0]==="h"&&V.includes(s[1]||""));
+  let base=syl;if(prevEndV&&startsV){base=syl-1}/* sinalefa */
+  s.split("").forEach((c,ci)=>{if("bvpm".includes(c)){let k=nuc.findIndex(n=>n>ci);if(k<0)k=nuc.length-1;lab.push(base+k)}});
+  nuc.forEach((n,k)=>{let e=n;while(e<s.length&&V.includes(s[e])&&(k+1>=nuc.length||e<nuc[k+1]))e++;const c=vcls(s.slice(n,e));const at=base+k;
+   if(vow[at]===undefined)vow[at]=c;else if(c==="A"||(c==="E"&&vow[at]==="I"))vow[at]=c});
+  syl=base+nuc.length;words.push(t);prevEndV=V.includes(s[s.length-1])});
+ return{syl,lab:[...new Set(lab)],words,vow,groups}}
+
+/* regionalismos frecuentes -> opción neutra (pensada para doblaje latinoamericano) */
+const REG=[["carro","auto","«Carro» es de México, Colombia y Venezuela; «coche» es de España. «Auto» se entiende en todo el continente."],["coche","auto","«Coche» suena a España."],["pileta","piscina","«Pileta» es rioplatense; «alberca» es mexicano."],["alberca","piscina","«Alberca» es mexicano."],
+ ["plata","dinero","«Plata» por dinero es sudamericano coloquial."],["lana","dinero","«Lana» por dinero es mexicano."],["guita","dinero","«Guita» es rioplatense."],["chido","genial","«Chido» es mexicano."],["chévere","genial","«Chévere» es caribeño y andino."],["bacán","genial","«Bacán» es chileno y peruano."],["padrísimo","genial","Mexicano."],["guay","genial","«Guay» es de España."],
+ ["chamba","trabajo","Mexicano y andino coloquial."],["laburo","trabajo","Rioplatense."],["curro","trabajo","España."],["parce","amigo","Colombiano."],["pana","amigo","Venezolano y ecuatoriano."],["güey","amigo","Mexicano."],["wey","amigo","Mexicano."],["pibe","chico","Rioplatense."],["chamo","chico","Venezolano."],["mae","amigo","Costarricense."],["tío","amigo","Como muletilla es de España."],["tía","amiga","Como muletilla es de España."],
+ ["vale","de acuerdo","«Vale» es de España."],["vosotros","ustedes","En Latinoamérica no se usa «vosotros»."],["coger","tomar","«Coger» es vulgar en varios países (Argentina, México)."],["cono","helado","«Chupar cono» (helado) es colombiano; fuera de Colombia no se entiende o tiene doble sentido."],
+ ["frutilla","fresa","«Frutilla» es del Cono Sur."],["patata","papa","«Patata» es de España."],["zumo","jugo","«Zumo» es de España."],["ordenador","computadora","«Ordenador» es de España."],["móvil","celular","«Móvil» es de España."],["guagua","autobús","Caribeño (en Chile es «bebé»)."],["camión","autobús","«Camión» por bus es mexicano."],["rebajas","ofertas","«Rebajas» es más de España; «ofertas» es general."],["barata","oferta","«Barata» como venta con descuento es mexicano."],["cabrón","desgraciado","Su fuerza cambia mucho por país: grosería fuerte en México, casi amistosa en otros. En neutro se suaviza."],["ahorita","ahora","«Ahorita» cambia de sentido según el país."],["platicar","conversar","«Platicar» es mexicano y centroamericano."],["mola","me encanta","«Mola» es jerga de España."],["mogollón","un montón","«Mogollón» es de España."],["manches","me digas","«No manches» es mexicano."],["che","oye","«Che» es rioplatense."],["boludo","amigo","«Boludo» es rioplatense y fuera de allí es un insulto."],["tenés","tienes","El voseo («tenés») es rioplatense y centroamericano; el doblaje neutro usa «tú»."],["mango","peso","«Mango» por dinero es argentino; en el resto es una fruta."],["parcero","amigo","Colombiano."],["full","mucho","«Full» como «mucho» es colombiano y venezolano."],["flojo","perezoso","«Flojo» es perezoso en México o Chile, pero débil en Argentina."],["mijo","hijo","Afectivo y muy usado, pero coloquial."],["mijito","hijito","Afectivo y muy usado, pero coloquial."],["chamaco","niño","Mexicano."],["pírate","vete","España."],["desmadre","desorden","Mexicano y vulgar en otros países."],["tinto","café","En Colombia es café; en el resto del continente es vino."],["bravo","enojado","«Bravo» es enojado en Colombia, pero valiente en otros países."]];
+const VOS=/\b(habéis|tenéis|sois|estáis|queréis|vosotros|vosotras|os\s+\w+)\b/i;
+function regionals(text){const low=" "+String(text).toLowerCase().replace(/[^a-záéíóúüñ\s]/g," ")+" ";return REG.filter(([w])=>low.includes(" "+w+" "))}
+function grammar(text){const t=String(text).trim(),out=[];if(!t)return out;
+ if((t.match(/¿/g)||[]).length!==(t.match(/\?/g)||[]).length)out.push("Revisa los signos de pregunta: en español se abren (¿) y se cierran (?).");
+ if((t.match(/¡/g)||[]).length!==(t.match(/!/g)||[]).length)out.push("Revisa los signos de exclamación: abre con ¡ y cierra con !.");
+ const first=t.replace(/^[¡¿("«\s]+/,"")[0];if(first&&first!==first.toUpperCase())out.push("Empieza con mayúscula.");
+ if(/\s{2,}/.test(t))out.push("Hay espacios dobles.");if(VOS.test(t))out.push("Usas formas de «vosotros»: en Latinoamérica se dice «ustedes».");
+ if(/\b(\w+)\s+\1\b/i.test(t))out.push("Hay una palabra repetida seguida.");return out}
+
+/* comparación contra el original */
+function compare(orig,adapt,on,mo){const o=analyze(orig),a=analyze(adapt);const d=a.syl-o.syl;
+ /* mo = mapa de la boca del actor original {lab:[posición relativa 0–1], fin:"A"|"E"|"I"|null}; si no hay, se usa la pista literal */
+ const lo=mo?mo.lab:o.lab.map(x=>x/Math.max(1,o.syl-1)),la=a.lab.map(x=>x/Math.max(1,a.syl-1));
+ const tol=Math.max(.12,1.5/Math.max(1,o.syl));
+ const miss=lo.filter(q0=>!la.some(q=>Math.abs(q-q0)<=tol)).map(q=>Math.round(q*Math.max(1,a.syl-1)));
+ const labScore=!on?null:lo.length?Math.round((1-miss.length/lo.length)*4)+1:(a.lab.length>2?4:5);
+ /* vocales: compara la apertura de la boca sílaba a sílaba (posición relativa) y la vocal final */
+ let vm=0;const n=o.vow.length;for(let i=0;i<n;i++){const j=a.vow.length?Math.round(i*(a.vow.length-1)/Math.max(1,n-1)):-1;if(j>=0&&a.vow[j]===o.vow[i])vm++}
+ const ofin=mo&&"fin" in mo?mo.fin:o.vow[o.vow.length-1];
+ const vPct=n?vm/n:1,fin=!ofin||(a.vow.length&&ofin===a.vow[a.vow.length-1]);
+ const vowScore=!on?null:Math.max(1,Math.min(5,Math.round(vPct*4+(fin?1:0)+.4)));
+ const reg=regionals(adapt),gr=grammar(adapt);
+ const met=Math.max(1,5-Math.abs(d)),neu=reg.length===0?5:reg.length===1?3:1,pz=o.groups===a.groups;
+ return{o,a,d,miss,labScore,vowScore,vPct,fin,ofin,met,neu,reg,gr,pz}}
+function tips(c){const t=[];if(!c.a.syl)return t;
+ if(c.d<0)t.push(`Te ${-c.d===1?"falta 1 sílaba":"faltan "+(-c.d)+" sílabas"}: alarga con «ya», «muy», «tan», «aquí» o usa una palabra más larga.`);
+ if(c.d>0)t.push(`Te ${c.d===1?"sobra 1 sílaba":"sobran "+c.d+" sílabas"}: quita muletillas («bueno», «realmente», «entonces») o busca sinónimos más cortos.`);
+ if(c.d===0)t.push("Métrica exacta: misma cantidad de sílabas que el original.");
+ c.miss.forEach(x=>t.push(`Cerca de tu sílaba ${x+1} el actor cierra los labios: pon ahí una palabra con M, B o P.`));
+ if(c.vowScore!==null&&c.a.syl){const nm={A:"abierta (a)",E:"media (e/o)",I:"cerrada (i/u)"};if(!c.fin)t.push(`El actor original cierra la frase con boca ${nm[c.ofin]}; la tuya con ${nm[c.a.vow[c.a.vow.length-1]]}. En cámara se nota: busca una palabra final con esa vocal.`);
+  else if(c.vPct<.5)t.push("La apertura de la boca no se parece a la del actor: intenta que las vocales fuertes (a) caigan donde él abre la boca.")}
+ if(!c.pz&&c.a.syl)t.push(`El original tiene ${c.o.groups} bloque${c.o.groups>1?"s":""} de frase y tu versión ${c.a.groups}: respeta las pausas del actor (marca / donde respira).`);
+ c.reg.forEach(([w,n,why])=>t.push(`«${w}» → «${n}». ${why}`));c.gr.forEach(g=>t.push(g));return t}
+return{analyze,compare,tips,regionals,grammar,REG,vcls}})();
+
+</script><script>
+/* Sugerencias de adaptación por línea (mundos 1–6). Clave: texto original exacto. [texto, nivel, por qué] nivel: m=mejor, v=válida, d=débil */
+window.ADLINES={
+"(OFF) Runway (Rónuei)… / No es solo una revista. / Es un ícono global. //":[
+ ["Runway… / No es solo una revista. / Es un ícono global.","m","La frase ya es neutra y la marca no se traduce. Las tres frases cortas crecen en fuerza (gradación): no hay que tocarla."],
+ ["Runway… / No es una simple revista. / Es leyenda mundial.","v","Misma métrica aproximada y suena elegante, pero «leyenda» cambia un poco la idea de «ícono» (moda actual, no pasado)."],
+ ["Runway… / No es cualquier revistica. / Es lo máximo, parce.","d","El diminutivo y «parce» son colombianos y bajan el registro de un personaje sofisticado."]],
+"(ON) ¡Hola! //":[
+ ["¡Hola!","m","Dos sílabas y boca abierta al final (a), igual que «Hi!»."],
+ ["¡Buenas!","v","Funciona en casi todo el continente, pero cierra los labios en la B al inicio: en cámara se nota."],
+ ["¡Quiubo!","d","Muy coloquial y regional (Colombia, México, Chile). Además mete una B donde el actor no cierra la boca."]],
+"(OFF/ON) Bien. / ¡Miren lo que trajo la tienda de rebajas! //":[
+ ["Bien. / ¡Miren lo que nos trajo el mercado de pulgas!","m","Misma cantidad de sílabas. «Mercado de pulgas» se entiende en toda Latinoamérica y es una hipérbole más burlona, que es lo que busca Nigel. La M y la P caen cerca de donde el actor cierra los labios."],
+ ["Bien. / ¡Miren lo que trajo la tienda de ofertas!","v","Correcta y neutra, una sílaba menos. Cambia «rebajas» (suena a España) por «ofertas», pero el chiste queda más plano."],
+ ["Bien. / ¡Miren lo que trajo el gato!","d","Es un calco del inglés («look what the cat dragged in»). En español no es una expresión conocida y le faltan 4 sílabas."]],
+"(ON) Disculpen. / ¿Quién es? / ¿La conoces? / ¿La conozco? //":[
+ ["Disculpen. / ¿Quién es? / ¿La conoces? / ¿La conozco?","m","El chiste está en el paralelismo «¿La conoces? / ¿La conozco?»: cambiar una sola letra entre dos preguntas. No se toca."],
+ ["Perdón. / ¿Y ella? / ¿La conoces? / ¿La conozco?","v","Neutra y conserva el paralelismo, pero «Perdón» tiene P al inicio donde la actriz no cierra los labios."],
+ ["Disculpen. / ¿Quién es esta? / ¿Usted la ubica?","d","«Ubicar» por «conocer» es regional y se pierde el juego de palabras."]],
+"El café está entre las bebidas más populares del mundo. / Pero el cambio climático amenaza su producción. //":[
+ ["El café está entre las bebidas más populares del mundo. / Pero el cambio climático amenaza su producción.","m","Es una narración en OFF y ya está en español neutro. Solo cuida el ritmo de la pausa."],
+ ["El café es una de las bebidas más queridas del mundo. / Pero el cambio climático pone en riesgo su cosecha.","v","Más cálida («queridas») y concreta («cosecha»), útil para un tono más humano."],
+ ["El tinto es de las bebidas más populares del mundo. / Pero el cambio climático amenaza su producción.","d","«Tinto» es café en Colombia, pero en el resto del continente es vino. Confunde al público."]],
+"Hay precios que de ninguna manera / hacen justicia al trabajo que implica cultivar café. //":[
+ ["Hay precios que de ninguna manera / pagan todo el trabajo que cuesta cultivar café.","m","Más oral y directo para un testimonio: «pagan» es más concreto que «hacen justicia». Conserva el ritmo de dos bloques."],
+ ["Hay precios que de ninguna manera / hacen justicia al trabajo que implica cultivar café.","v","Correcta y neutra; solo suena un poco escrita para un campesino que habla a cámara."],
+ ["Hay precios que no pagan ni el tinto / de la chamba de cultivar café.","d","Mezcla regionalismos («tinto», «chamba») y pierde cuatro sílabas."]],
+"¿Cómo se pueden salvar los medios de vida de millones de caficultores, / y con ellos, / nuestro capuchino y nuestro expreso? //":[
+ ["¿Cómo se pueden salvar los medios de vida de millones de caficultores, / y con ellos, / nuestro capuchino y nuestro expreso?","m","El paralelismo «nuestro capuchino y nuestro expreso» es un recurso de oratoria: acerca el problema al oyente. Se mantiene."],
+ ["¿Cómo se pueden salvar los medios de vida de millones de caficultores, / y con ellos, / nuestra taza de cada mañana?","v","Usa una imagen cotidiana (metonimia: la taza por el café). Funciona, pero pierde el paralelismo."],
+ ["¿Cómo se pueden salvar los medios de vida de millones de caficultores, / y con ellos, / nuestro cafecito y nuestro tintico?","d","Los diminutivos regionales le quitan seriedad a la narración."]],
+"(OFF) ¡Ya sal, Menma! / ¡Te dije que la cena está servida! //":[
+ ["¡Ya sal, Menma! / ¡Te dije que la cena está servida!","m","Natural y neutra. Es OFF: lo importante es la energía de mamá regañona."],
+ ["¡Ya sal, Menma! / ¡Que la cena ya está en la mesa!","v","Más coloquial y con la misma intención; algo más corta."],
+ ["¡Ya sal, Menma! / ¡Que se enfría el almuerzo, mijo!","d","Cambia la comida (cena por almuerzo) y «mijo» rompe el universo del anime."]],
+"(OFF) ¡Déjame en paz! / ¿Quieres? // (GESTOS)":[
+ ["¡Déjame en paz! / ¿Quieres?","m","Neutra y con el ritmo del original."],
+ ["¡Déjame en paz! / ¿Sí?","v","Más corta y seca: sirve si el actor corta antes."],
+ ["¡Déjame en paz! / ¿Vale?","d","«Vale» es de España."]],
+"¡Estás a cientos de años de empezar a desobedecerme, niño! //":[
+ ["¡Te faltan cien años todavía para desobedecerme, niño!","m","El modismo japonés «estás a cien años de…» se adapta como «te faltan cien años», que en español suena a regaño de mamá. Hipérbole clara y casi la misma métrica."],
+ ["¡Estás a cientos de años de empezar a desobedecerme, niño!","v","Fiel, pero suena a traducción: en Latinoamérica nadie regaña así."],
+ ["¡Todavía no naces pa' desobedecerme, chamaco!","d","Muy natural en México, pero «chamaco» es regional y le faltan sílabas."]],
+"¡No vale la pena, Menma! / ¡No le llaman el habanero rojo a tu madre por nada! //":[
+ ["¡No vale la pena, Menma! / ¡No le llaman el habanero rojo a tu madre por nada!","m","«Habanero rojo» es el apodo oficial de Kushina en el doblaje: cambiarlo rompe la coherencia de la saga. El público lo reconoce."],
+ ["¡No vale la pena, Menma! / ¡No le dicen el chile rojo a tu madre por nada!","v","Se entiende la idea de «picante», pero «chile» es muy mexicano (en el sur se dice «ají») y se pierde el apodo."],
+ ["¡No vale la pena, Menma! / ¡No llaman a tu madre la guindilla roja por nada!","d","«Guindilla» es de España."]],
+"Señorita Seras, / inicie el ataque frontal de apoyo. //":[
+ ["Señorita Seras, / inicie el ataque frontal de apoyo.","m","El registro formal (usted) define a Walter, el mayordomo. Se mantiene."],
+ ["Señorita Seras, / comience el ataque frontal de apoyo.","v","Sinónimo válido con la misma métrica."],
+ ["Seras, mija, / dale con el ataque de apoyo.","d","Rompe el registro del personaje y es regional."]],
+"(GESTO) ¡Sí! //":[
+ ["¡Sí!","m","Una sílaba, boca cerrada en i, igual que el original."],
+ ["¡Sí, señor!","v","Útil si la actriz mueve más la boca; añade sílabas."],
+ ["¡Listo!","d","En Colombia funciona, pero cambia la vocal y el registro militar."]],
+"Cuando dispares, / asegúrate de apuntar solo al corazón / o a la cabeza. //":[
+ ["Cuando dispares, / asegúrate de apuntar solo al corazón / o a la cabeza.","m","Neutra y con tres bloques de pausa claros."],
+ ["Cuando dispares, / apunta solamente al corazón / o a la cabeza.","v","Más corta y directa; sirve en OFF."],
+ ["Cuando dispares, / dale al corazón / o a la mera cabeza.","d","«La mera» es mexicano y baja el tono de Alucard."]],
+"El mundo entero ha recibido la noticia de Cell / y está realmente conmocionado. //":[
+ ["El mundo entero ha recibido la noticia de Cell / y está totalmente conmocionado.","m","«Totalmente» suena más a narrador épico que «realmente» y mantiene la métrica."],
+ ["El mundo entero ha recibido la noticia de Cell / y está realmente conmocionado.","v","Correcta y neutra."],
+ ["El mundo entero ya sabe lo de Cell / y está re asustado.","d","«Re» es rioplatense y pierde sílabas y tono épico."]],
+"Finalmente, / la policía y el ejército de todos los países / se dieron cuenta de que Cell es un enemigo invencible / y no pueden hacer nada al respecto. //":[
+ ["Finalmente, / la policía y el ejército de todos los países / entendieron que Cell es un enemigo invencible / y que no pueden hacer nada para frenarlo.","m","Evita «al respecto», que es un calco de «about it», y termina con un verbo de acción: más épico."],
+ ["Finalmente, / la policía y el ejército de todos los países / se dieron cuenta de que Cell es un enemigo invencible / y no pueden hacer nada al respecto.","v","Correcta y entendible en todo el continente."],
+ ["Al final, / los tombos y los milicos / cacharon que Cell es invencible / y no hay nada que hacer.","d","Jerga regional («tombos», «milicos», «cachar») y muchas sílabas menos."]],
+"Estás cansada de huir. / Estás lista para enfrentar lo que tengas que enfrentar. / Y no quieres enfrentarlo sola. //":[
+ ["Estás cansada de huir. / Estás lista para enfrentar lo que tengas que enfrentar. / Y no quieres enfrentarlo sola.","m","La anáfora («Estás… Estás…») y la repetición de «enfrentar» son el estilo noir del texto. Se respetan."],
+ ["Estás cansada de correr. / Estás lista para enfrentar lo que tengas que enfrentar. / Y no quieres enfrentarlo sola.","v","«Correr» es más concreto que «huir» y cierra en vocal media, igual que el inglés «running»."],
+ ["Te cansaste de huir. / Ya estás lista para lo que venga. / Y no quieres estar sola.","d","Suena natural pero rompe la repetición, que es la figura retórica del texto."]],
+"No. / No quiero enfrentarlo sola. //":[
+ ["No. / No quiero enfrentarlo sola.","m","Repite las palabras de él: es un eco (epanalepsis) que da fuerza dramática."],
+ ["No. / No quiero hacerlo sola.","v","Más corta, sirve si la actriz cierra antes."],
+ ["No, vale. / No quiero enfrentarlo sola.","d","«Vale» es venezolano o español según el uso."]],
+"¡Quiero saber dónde está mi dinero! / ¡Y quiero saberlo ahora! //":[
+ ["¡Quiero saber dónde está mi dinero! / ¡Y quiero saberlo ahora!","m","La anáfora «Quiero… quiero…» marca la amenaza. Neutra y con la métrica justa."],
+ ["¡Quiero saber dónde está mi plata! / ¡Y quiero saberlo ya!","v","Funciona en Sudamérica, pero «plata» no es neutro y pierde sílabas."],
+ ["¡Quiero saber dónde está mi lana! / ¡Y lo quiero ahorita!","d","«Lana» y «ahorita» son mexicanos; «ahorita» además puede significar «más tarde»."]],
+"Muy bien. / Tiene diecisiete punto cinco por ciento en bonos amortizados durante el año fiscal… //":[
+ ["Muy bien. / Tiene diecisiete punto cinco por ciento en bonos amortizados durante el año fiscal…","m","El humor está en la jerga financiera dicha a toda velocidad. Mantenerla es mantener el chiste."],
+ ["Muy bien. / Tiene diecisiete y medio por ciento en bonos a plazo durante el año fiscal…","v","Más fácil de decir rápido, pero un poco menos de «trabalenguas»."],
+ ["Muy bien. / Tiene su plata guardadita en el banco…","d","Explica el chiste en vez de hacerlo: se pierde la gracia."]],
+"¡Toro! (GESTOS) / ¡Gracias! (GESTOS) / ¡Me diste, amigo! //":[
+ ["¡Toro! / ¡Gracias! / ¡Me diste, amigo!","m","La referencia taurina se entiende en todo el mundo hispano. Neutra."],
+ ["¡Olé! / ¡Gracias! / ¡Me diste, compadre!","v","«Olé» refuerza la corrida, pero la boca cierra en e y no en o como «Toro»."],
+ ["¡Toro! / ¡Gracias! / ¡Me la clavaste, güey!","d","«Güey» es mexicano y cambia el sentido."]],
+"(GESTO) ¡Charlie! / ¡Eres un absoluto desastre! //":[
+ ["¡Charlie! / ¡Eres un absoluto desastre!","m","«Absoluto desastre» tiene la elocuencia teatral de Alastor. Neutra y con la métrica justa."],
+ ["¡Charlie! / ¡Eres todo un desastre, querida!","v","Añade la cortesía irónica del personaje; una sílaba más."],
+ ["¡Charlie! / ¡Eres un desmadre!","d","«Desmadre» es coloquial mexicano y vulgar en otros países."]],
+"(GESTO) ¡Lárgate, Alastor! //":[
+ ["¡Lárgate, Alastor!","m","Neutra y con la fuerza justa."],
+ ["¡Vete ya, Alastor!","v","Misma métrica, un poco más suave."],
+ ["¡Pírate, Alastor!","d","«Pírate» es de España."]],
+"¿Qué chistes? //":[
+ ["¿Qué chistes?","m","Corta y neutra."],
+ ["¿Cuáles chistes?","v","Una sílaba más; vale si el actor alarga."],
+ ["¿Qué chistes, tío?","d","«Tío» como muletilla es de España."]],
+"Hi (Jai), / I'm (Aim) Dora. //":[
+ ["Hi, / I'm Dora.","m","En la serie el inglés es parte de la enseñanza: se deja en inglés."],
+ ["¡Hola! / Soy Dora.","v","Sirve solo para una versión que no enseñe inglés."],
+ ["Quiubo, / soy Dora.","d","Saludo regional que no sirve para un público infantil continental."]],
+"¡Y yo, / soy Botas! //":[
+ ["¡Y yo, / soy Botas!","m","Nombre oficial del personaje; neutra."],
+ ["¡Y yo / me llamo Botas!","v","Una sílaba más, sirve si el personaje alarga."],
+ ["¡Y yo, / soy el Botas, pues!","d","El artículo ante el nombre y «pues» son regionales."]],
+"¿Les gusta hacer dibujos? //":[
+ ["¿Les gusta hacer dibujos?","m","Usa «les» (ustedes), lo correcto para Latinoamérica."],
+ ["¿Les gusta dibujar?","v","Más corta y natural."],
+ ["¿Os gusta hacer dibujos?","d","«Os» es de España."]],
+"¡A nosotros también! //":[
+ ["¡A nosotros también!","m","Neutra; la B de «también» cae donde los personajes cierran la boca."],
+ ["¡Nosotros también!","v","Una sílaba menos."],
+ ["¡A nosotros también, parce!","d","«Parce» es colombiano."]],
+"Un ladrón se acerca a la niña. / Arrebata su bolso / y se aleja corriendo hacia un callejón. //":[
+ ["Un ladrón se acerca a la niña. / Le arrebata el bolso / y se aleja corriendo hacia un callejón.","m","«Le arrebata el bolso» es más natural en español que el posesivo «su» (calco del inglés «her bag»)."],
+ ["Un ladrón se acerca a la niña. / Arrebata su bolso / y se aleja corriendo hacia un callejón.","v","Correcta, solo un poco traducida."],
+ ["Un ratero se acerca a la nena. / Le roba la cartera / y se pierde por un callejón.","d","«Ratero», «nena» y «cartera» cambian de sentido según el país."]],
+"Coco, su perro, se altera. / La niña trata de detenerlo. //":[
+ ["Coco, su perro, se altera. / La niña trata de detenerlo.","m","Neutra y clara para audiodescripción."],
+ ["Coco, su perro, se inquieta. / La niña intenta detenerlo.","v","Sinónimos con la misma métrica."],
+ ["Coco, su perrito, se pone bravo. / La niña lo trata de parar.","d","«Bravo» es enojado en Colombia pero valiente en otros países."]]
+};
+
+/* Isla 7: retos de humor. Cada reto: región, origen, idioma original, traducción literal (pista de tiempo), ON/OFF, contexto, tipo de humor, opciones [texto,nivel,por qué], figura de la mejor */
+window.ADCHAL=[
+ {lv:0,reg:"Norteamérica → Latinoamérica",fl:"🇺🇸",src:"Sitcom familiar (EE. UU.)",who:"HIJA",on:1,
+  mo:{lab:[0,.5],fin:null},og:"Mom's turkey is so dry, the Pilgrims are still chewing it.",
+  lit:"El pavo de mamá está tan seco / que los peregrinos todavía lo mastican.",
+  ctx:"Cena de Acción de Gracias. La hija habla a cámara mientras todos mastican.",hum:"Referencia cultural + hipérbole",
+  op:[["El pavo de mamá está tan seco / que el mismísimo Sahara le pide un vaso de agua.","m","Cambia una referencia que en Latinoamérica casi nadie conoce (los peregrinos) por una hipérbole universal. Conserva «pavo», que se ve en pantalla, la pausa en el mismo punto, y la M de «mismísimo» cae donde la actriz cierra los labios en «Pilgrims»."],
+      ["El pavo de mamá está tan seco / que los colonos todavía lo mastican.","v","Mantiene el chiste original, pero «colonos» sigue siendo historia de Estados Unidos: solo se ríe quien la conoce."],
+      ["El pavo de mamá está tan seco / que los peregrinos todavía lo mastican.","d","Es la traducción literal. Se entiende la frase pero el chiste no funciona: el público no sabe quiénes son los peregrinos."]],
+  fig:"Hipérbole y personificación (el desierto pide agua)"},
+ {lv:0,reg:"Europa (Reino Unido) → Latinoamérica",fl:"🇬🇧",src:"Comedia británica",who:"SEÑOR",on:1,
+  mo:{lab:[],fin:"E"},og:"Well… that went rather well.",
+  lit:"Bueno… / eso salió bastante bien.",
+  ctx:"Acaba de incendiarse la cocina. Él lo dice serio, sin sonreír.",hum:"Ironía seca (understatement)",
+  op:[["Bueno… / salió de maravilla, ¿no?","m","La ironía británica se dice sin cambiar el tono; en Latinoamérica, sin una pista, suena sincera. «De maravilla, ¿no?» exagera lo justo para que se entienda la ironía, y tiene las mismas 10 sílabas que la traducción literal."],
+      ["Bueno… / eso salió bastante bien.","v","Traducción literal. Funciona si el actor de doblaje la dice muy seco, pero mucha gente no captará el chiste."],
+      ["¡Qué desastre! / ¡Se quemó todo!","d","Explica lo que se ve en vez de hacer el chiste. Se pierde la ironía y cambia la intención."]],
+  fig:"Antífrasis (decir lo contrario) con pregunta retórica"},
+ {lv:0,reg:"Europa (Francia) → Latinoamérica",fl:"🇫🇷",src:"Comedia de oficina (Francia)",who:"JEFE",on:1,
+  mo:{lab:[.57,1],fin:"E"},og:"Toi, tu as un poil dans la main !",
+  lit:"¡Tú tienes un pelo en la mano!",
+  ctx:"El jefe encuentra a un empleado dormido sobre el teclado.",hum:"Expresión idiomática",
+  op:[["¡Tú le tienes pánico al trabajo!","m","«Tener un pelo en la mano» es «ser perezoso» en francés. «Tenerle pánico al trabajo» es una hipérbole que se entiende en todo el continente, con casi la misma métrica. La P de «pánico» cae donde el actor dice «poil» y la B de «trabajo» donde dice «main»."],
+      ["¡Tú eres un flojo de primera!","v","Se entiende en México, Colombia o Chile, pero en Argentina «flojo» es «débil». Le falta la gracia de la imagen."],
+      ["¡Tú tienes un pelo en la mano!","d","Traducción literal: en español no significa nada y el público mirará la mano del actor."]],
+  fig:"Hipérbole humorística (la pereza como enfermedad)"},
+ {lv:1,reg:"Asia (Japón) → Latinoamérica",fl:"🇯🇵",src:"Anime escolar",who:"KENTA",on:1,
+  mo:{lab:[0,.6],fin:"A"},og:"Futon ga futtonda!",
+  lit:"¡El futón salió volando!",
+  ctx:"Un ventarrón se lleva el futón por la ventana. Kenta hace un chiste malo y todos se quejan.",hum:"Juego de palabras (dajare, «chiste de papá»)",
+  op:[["¡Voló el futón como un avión!","m","En japonés es un chiste malo por el sonido (futon / futtonda). La rima interna futón / avión da el mismo efecto de «chiste de papá», mantiene el objeto que se ve volando, la V inicial casa con la «f» japonesa (que se dice con los labios) y tiene la misma métrica. Su única concesión es la vocal final."],
+      ["¡La sábana se fue a La Habana!","v","Es un juego de palabras muy bueno (sábana / Habana), pero en pantalla se ve un futón, no una sábana: solo sirve si el objeto no se ve."],
+      ["¡El futón salió volando!","d","Traducción literal: se pierde el chiste y los otros personajes se quejan de algo que el público no escuchó."]],
+  fig:"Paronomasia y rima interna"},
+ {lv:1,reg:"Asia (China) → Latinoamérica",fl:"🇨🇳",src:"Serie juvenil (China)",who:"PROFESORA",on:1,
+  og:"对牛弹琴 (duì niú tán qín)",
+  lit:"Explicarte esto / es como tocarle el laúd a una vaca.",
+  ctx:"La profesora explica por quinta vez y el alumno sigue mirando el celular.",hum:"Proverbio (chengyu) con imagen absurda",
+  op:[["Explicarte esto / es como darle serenata a la pared.","m","Mezcla el proverbio chino (la música) con el dicho latinoamericano «hablarle a la pared», y la serenata es una tradición de todo el continente. Misma métrica y sigue siendo gracioso."],
+      ["Explicarte esto / es como hablarle a la pared.","v","Es el equivalente exacto, neutro y claro, pero pierde la imagen musical del original y le faltan sílabas: la actriz seguiría moviendo la boca."],
+      ["Explicarte esto / es como tocarle el laúd a una vaca.","d","Literal. Suena raro y «laúd» es un instrumento poco conocido; el público se queda pensando en vez de reírse."]],
+  fig:"Símil y fusión de refranes"},
+ {lv:1,reg:"África (Ghana) → Latinoamérica",fl:"🇬🇭",src:"Comedia familiar (Ghana)",who:"ABUELA",on:0,
+  og:"No one tests the depth of a river with both feet.",
+  lit:"Nadie prueba la profundidad de un río / con los dos pies.",
+  ctx:"El nieto quiere invertir todos sus ahorros en un negocio dudoso. La abuela habla en OFF mientras él sale corriendo.",hum:"Proverbio akan usado con ironía",
+  op:[["Al río nadie se tira / con los dos pies, mijito.","m","Mantiene la imagen del proverbio africano (el río) pero con la sintaxis de un refrán latinoamericano y la ternura de una abuela («mijito»). Como es OFF, no hay que casar labios, solo el tiempo. La app marca «mijito» como coloquial: aquí es una elección consciente, porque es un cariño que se entiende en todo el continente."],
+      ["Más vale prevenir / que lamentar.","v","Es el refrán equivalente y lo entiende todo el continente, pero borra el color cultural del personaje y es más corto."],
+      ["No hay que tirarse a la piscina / sin mirar.","d","«Tirarse a la piscina» es una expresión de España y la abuela pierde su identidad."]],
+  fig:"Refrán (paremia) con hipocorístico afectivo"},
+ {lv:2,reg:"España → Latinoamérica",fl:"🇪🇸",src:"Comedia de España",who:"PABLO",on:1,
+  mo:{lab:[.62,.87],fin:"E"},og:"¡Tío, qué guay! / Mola mogollón.",
+  lit:"¡Tío, qué guay! / Mola mogollón.",
+  ctx:"Pablo ve su regalo de cumpleaños.",hum:"Jerga juvenil",
+  op:[["¡Uy, qué genial! / Me encanta un montón.","m","Mismas dos frases, la misma emoción y las M donde el actor cierra los labios («Mola mogollón» → «Me encanta un montón»). Todo es neutro."],
+      ["¡Parce, qué chévere! / Me gusta full.","v","Es natural para Colombia y sirve para un doblaje local, no para todo el continente."],
+      ["¡Tío, qué guay! / Mola mogollón.","d","Dejar la jerga de España hace que el público latinoamericano sienta el doblaje ajeno."]],
+  fig:"Equivalencia de registro (jerga por expresión neutra)"},
+ {lv:2,reg:"Latinoamérica (México) → España y mundo",fl:"🇲🇽",src:"Comedia mexicana",who:"MEMO",on:1,
+  mkt:"España",mo:{lab:[.12,.62],fin:"E"},og:"¡No manches, güey, / está bien chido!",
+  lit:"¡No manches, güey, / está bien chido!",
+  ctx:"Memo prueba los tacos de su abuela. La serie se va a doblar para España.",hum:"Jerga regional (viceversa: de Latinoamérica hacia afuera)",
+  op:[["¡Madre mía, / qué bueno, tío!","m","Para el público de España: «¡Madre mía!» y «tío» suenan locales. Tiene las mismas 9 sílabas, la M cae donde el actor dice «manches», la B donde dice «bien» y termina en o, como «chido»."],
+      ["¡No puede ser, / qué rico todo!","v","Neutro internacional: sirve en cualquier país y la P casa con la M de «manches», aunque en España sonará algo latinoamericano."],
+      ["¡No manches, güey, / está bien chido!","d","Fuera de México «no manches» y «chido» no se entienden igual, y «güey» puede sonar a insulto."]],
+  fig:"Adaptación de registro inversa (Latinoamérica → España)"},
+ {lv:2,reg:"Latinoamérica (Argentina) → neutro",fl:"🇦🇷",src:"Sketch argentino",who:"MARTÍN",on:1,
+  mo:{lab:[.1,.88],fin:"E"},og:"¡Che, boludo, / no tenés un mango!",
+  lit:"¡Che, boludo, / no tenés un mango!",
+  ctx:"Martín revisa la billetera vacía de su amigo y se ríe.",hum:"Jerga + falso amigo («mango» es dinero, no fruta)",
+  op:[["¡Vaya, amigo, / no tienes ni un peso!","m","«Ni un peso» es la expresión de pobreza que más se entiende en el continente (casi todos los países tienen o tuvieron peso). «¡Vaya, amigo!» conserva el cariño burlón de «che, boludo» sin insultar. La V casa con la B de «boludo» y la P con la M de «mango»."],
+      ["¡Oye, amigo, / no tienes ni un centavo!","v","Neutro y correcto, pero tiene dos sílabas más: el actor ya cerró la boca."],
+      ["¡Oye, tonto, / no tienes un mango!","d","Fuera de Argentina, «mango» es una fruta: el chiste se vuelve absurdo."]],
+  fig:"Sustitución de referente monetario (metonimia)"}
+];
+window.ADLEVELS=[
+ {n:"Del inglés y el francés",sub:"Norteamérica y Europa"},
+ {n:"Proverbios del mundo",sub:"Asia y África"},
+ {n:"Ida y vuelta",sub:"De España a Latinoamérica y viceversa"}
+];
+
+</script><script>
+/* Panel de adaptación cultural: quiz de opciones, editor con sugerencias en vivo y rúbrica de adaptación */
+window.ADUI=(function(){
+const A=window.ADAPT,esc=window.VEA.esc;
+const CSS=`
+.sheet{position:absolute;inset:0;z-index:6;background:#12061f;overflow-y:auto;padding:64px 16px 40px;transform:translateY(100%);transition:transform .3s}.sheet.on{transform:none}
+.sheet .shd{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 14px;background:#12061fee}
+.phone .sheet .shd{position:absolute}
+.sheet .shd b{flex:1;font-size:15px}.sheet .shd button{border:0;background:rgba(255,255,255,.14);border-radius:999px;min-width:40px;min-height:40px}
+.ab{background:#22103f;border:1px solid #3c2270;border-radius:18px;padding:14px;margin-top:12px}
+.ab h4{margin:0 0 6px;font-size:15px}.ab h4 small{font-weight:500;color:var(--mute)}
+.og{font-style:italic;color:#efe6ff;font-size:15px}
+.mt{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0 2px;align-items:flex-end}
+.mt i{display:block;width:14px;border-radius:4px;background:#6b4aa8;position:relative}
+.mt i.A{height:22px}.mt i.E{height:16px}.mt i.I{height:10px}
+.mt i.L{background:#ff7ae0;box-shadow:0 0 0 2px #ff7ae055}
+.mt i.x{outline:2px dashed #ffd447;outline-offset:1px}
+.mt.o i{background:#4a3a6a}.mt.o i.L{background:#b5579f}
+.lg{font-size:12px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap}.lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.opt{display:block;width:100%;text-align:left;border:1px solid #4a2a8c;background:#1a0833;border-radius:14px;padding:12px;margin-top:8px;font:15px/1.45 Poppins}
+.opt .tx{font-family:"JetBrains Mono",monospace;font-size:14.5px}
+.opt .vd{display:none;margin-top:8px;font-size:13.5px;color:#efe6ff}.opt.rev .vd{display:block}
+.opt.rev{cursor:default}.opt.m.rev{border-color:#46e39a;background:#0f2a22}.opt.v.rev{border-color:#ffd447;background:#2a2410}.opt.d.rev{border-color:#ff6b8a;background:#2a0f18}
+.bd{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px;margin-right:6px;color:#12061f}.bd.m{background:#46e39a}.bd.v{background:#ffd447}.bd.d{background:#ff6b8a}
+.mini{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.mini span{font-size:11.5px;border-radius:999px;padding:2px 8px;background:rgba(255,255,255,.1)}
+.win{border-left:4px solid #46e39a;padding:8px 12px;background:#0f2a22;border-radius:0 12px 12px 0;margin-top:10px;font-size:14px;display:none}.win.on{display:block}
+.ed{width:100%;min-height:86px;border-radius:14px;border:2px solid #4a2a8c;background:#f6f3fe;color:#1d1030;font:16px/1.5 "JetBrains Mono",monospace;padding:12px;resize:vertical}
+.ed:focus{outline:none;border-color:#ff7ae0}
+.sc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.sc div{background:#1a0833;border-radius:12px;padding:8px 4px;text-align:center;font-size:11px;color:var(--mute);line-height:1.2}.sc b{display:block;font-size:20px;color:#fff}
+.tp{list-style:none;padding:0;margin:8px 0 0}.tp li{font-size:13.5px;padding:6px 10px;border-radius:10px;background:#2b1550;margin-top:5px}.tp li::before{content:"💡 "}
+.tp li.ok{background:#0f2a22}.tp li.ok::before{content:"✅ "}
+.rg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rg button{border:1px solid #ffd447;background:#2a2410;color:#ffd447;border-radius:999px;padding:4px 10px;font-size:13px}
+.rb{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}.rb td{padding:7px 4px;border-bottom:1px solid #3c2270;vertical-align:middle}.rb td:last-child{text-align:right;white-space:nowrap}
+.rb small{display:block;color:var(--mute);font-size:11.5px}
+.st button{border:0;background:none;font-size:20px;color:#5a4a7a;padding:0 1px;min-width:24px}.st button.on{color:#ffd447}
+.sv{font-weight:800}.sv.g{color:#46e39a}.sv.y{color:#ffd447}.sv.r{color:#ff6b8a}
+.tot{display:flex;align-items:center;gap:12px;margin-top:10px}.tot .big{font-size:44px}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.kp div{background:#1a0833;border-radius:12px;padding:8px;font-size:12px;color:var(--mute)}.kp strong{display:block;font-size:18px;color:#fff}
+.pl{margin:8px 0 0;padding-left:18px;font-size:13.5px}.pl li{margin-top:4px}
+.flag{font-size:40px;line-height:1}
+.tg{display:flex;gap:6px;margin-top:8px}.tg button{flex:1;min-height:40px;border-radius:12px;border:1px solid #4a2a8c;background:#1a0833;font-weight:700}.tg button.on{background:#8a2be2;border-color:#8a2be2}
+`;
+const LV={m:"Mejor para Latinoamérica",v:"Válida",d:"Débil"},LVs={m:"MEJOR",v:"VÁLIDA",d:"DÉBIL"};
+const NAME=["","Insuficiente","Por mejorar","Aceptable","Bueno","Excelente"];
+const cls=n=>n>=4?"g":n>=3?"y":"r";
+function meter(an,cl,miss){return `<div class="mt ${cl||""}">${an.vow.map((v,i)=>`<i class="${v}${an.lab.includes(i)?" L":""}${miss&&miss.includes(i)?" x":""}" title="sílaba ${i+1}"></i>`).join("")}</div>`}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function stripMarks(t){return String(t).replace(/\([^)]*\)/g,"").replace(/\s*\/\/\s*$/,"").replace(/\s+/g," ").replace(/\s+([.,!?…])/g,"$1").trim()}
+
+/* cfg: {title, lit, og, on, mo, mkt, ctx, hum, fig, reg, fl, who, opts:[[t,lv,why]], key, onXP} */
+function open(host,cfg){
+ let sh=host.querySelector(".sheet");if(!sh){sh=document.createElement("div");sh.className="sheet";host.appendChild(sh)}
+ const lit=stripMarks(cfg.lit),on=!!cfg.on,o=A.analyze(lit);
+ const fin=cfg.mo&&"fin" in cfg.mo?cfg.mo.fin:o.vow[o.vow.length-1];
+ const vn={A:"abierta (a)",E:"media (e/o)",I:"cerrada (i/u)"};
+ const opts=cfg.opts?shuffle(cfg.opts):null;
+ const self={hum:0,fid:0,ret:0};let picked=false;
+ sh.innerHTML=`<div class="shd"><button data-x aria-label="Cerrar">✕</button><b>${esc(cfg.title||"Adaptar")}</b></div>
+ ${cfg.fl?`<div style="display:flex;gap:12px;align-items:center"><span class="flag">${cfg.fl}</span><div><span class="kk">${esc(cfg.reg)}</span><div style="font-weight:700">${esc(cfg.src||"")}</div></div></div>`:""}
+ <div class="ab"><h4>${cfg.og?"Original":"Texto de la escena"} <small>${on?"(ON) boca en cámara":"(OFF) voz fuera de cuadro"}${cfg.hum?" · "+esc(cfg.hum):""}</small></h4>
+  ${cfg.og?`<div class="og">«${esc(cfg.og)}»</div><div style="margin-top:6px;font-size:13px;color:var(--mute)">Traducción literal (pista de tiempo):</div>`:""}
+  <div class="paper" style="margin-top:4px">${esc(lit)}</div>
+  ${cfg.ctx?`<p style="margin-top:8px;font-size:14px">🎬 ${esc(cfg.ctx)}</p>`:""}
+  <div style="margin-top:10px;font-size:13.5px"><b>${o.syl} sílabas</b> · ${o.groups} bloque${o.groups>1?"s":""} de frase${on?` · labios cerrados: <b>${cfg.mo?cfg.mo.lab.length:o.lab.length}</b> · termina con boca <b>${fin?vn[fin]:"libre"}</b>`:""}</div>
+  ${meter(o,"o")}
+  <div class="lg"><span style="--c:#4a3a6a">sílaba (alto = boca más abierta)</span><span style="--c:#b5579f">labios cerrados (M, B, P)</span></div>
+ </div>
+ ${opts?`<div class="ab"><h4>¿Cuál es la mejor adaptación para Latinoamérica?</h4><p style="font-size:13px">Toca una opción. Después verás por qué.</p>
+  ${opts.map((x,i)=>{const c=A.compare(lit,x[0],on,cfg.mo);return `<button class="opt ${x[1]}" data-o="${i}"><div class="tx">${esc(x[0])}</div><div class="vd"><span class="bd ${x[1]}">${LVs[x[1]]}</span>${esc(x[2])}
+   <div class="mini"><span>${c.d===0?"misma métrica":(c.d>0?"+":"")+c.d+" sílabas"}</span>${on?`<span>labios ${c.labScore}/5</span><span>vocales ${c.vowScore}/5</span>`:""}<span>${cfg.mkt?"mercado: "+esc(cfg.mkt):"neutro "+c.neu+"/5"}</span></div>
+   <div class="mini"><span data-use="${i}" style="cursor:pointer;background:#8a2be2">✎ Usar como base</span></div></div></button>`}).join("")}
+  <div class="win" data-win><b>¿Por qué gana?</b> ${esc((cfg.opts.find(x=>x[1]==="m")||[])[2]||"")}${cfg.fig?`<div style="margin-top:6px">🎭 Figura: <b>${esc(cfg.fig)}</b></div>`:""}</div></div>`:""}
+ <div class="ab"><h4>Tu adaptación <small>sugerencias mientras escribes</small></h4>
+  <textarea class="ed" data-ed placeholder="Escribe tu versión. Usa / para pausas cortas.">${esc(cfg.draft||"")}</textarea>
+  <div data-live></div></div>
+ <div class="ab"><h4>Rúbrica de adaptación cultural <small>escala 1 a 5</small></h4><table class="rb" data-rb></table>
+  <div class="tot" data-tot></div><div class="kp" data-kp></div><div data-plan></div>
+  <button class="cta" data-save>Guardar adaptación</button></div>`;
+ const ed=sh.querySelector("[data-ed]");
+ function live(){const t=ed.value.trim(),L=sh.querySelector("[data-live]");
+  if(!t){L.innerHTML=`<p style="font-size:13px;margin-top:8px">Escribe y verás la métrica, los labios y la apertura de la boca comparados con el actor.</p>`;rub(null);return}
+  const c=A.compare(lit,t,on,cfg.mo),tips=A.tips(c);
+  const missIdx=c.miss||[];
+  L.innerHTML=`${meter(c.a,"",on?missIdx:null)}<div class="lg"><span style="--c:#6b4aa8">tu sílaba</span><span style="--c:#ff7ae0">tu labial</span>${on&&missIdx.length?`<span style="--c:#ffd447">falta labial aquí</span>`:""}</div>
+  <div class="sc"><div><b>${c.a.syl}</b>sílabas (${c.d===0?"=":(c.d>0?"+":"")+c.d})</div><div><b>${on?c.labScore:"—"}</b>labios</div><div><b>${on?c.vowScore:"—"}</b>vocales</div><div><b>${cfg.mkt?"—":c.neu}</b>neutro</div></div>
+  ${c.reg.length&&!cfg.mkt?`<div class="rg">${c.reg.map(([w,n])=>`<button data-rep="${esc(w)}|${esc(n)}">«${esc(w)}» → ${esc(n)}</button>`).join("")}</div>`:""}
+  <ul class="tp">${tips.map(x=>`<li class="${/exacta/.test(x)?"ok":""}">${esc(x)}</li>`).join("")}${!c.gr.length?`<li class="ok">Ortografía y signos en orden.</li>`:""}</ul>`;
+  L.querySelectorAll("[data-rep]").forEach(b=>b.onclick=()=>{const [w,n]=b.dataset.rep.split("|");ed.value=ed.value.replace(new RegExp("(^|[^a-záéíóúüñ])("+w+")(?![a-záéíóúüñ])","i"),(m,p,q)=>p+(q[0]===q[0].toUpperCase()?n[0].toUpperCase()+n.slice(1):n));live()});
+  rub(c)}
+ let lastC=null;
+ function rub(c){lastC=c;const rows=[];
+  const auto=(n,lbl,sub,v)=>rows.push({n,lbl,sub,v,auto:1});
+  auto("met","Métrica","sílabas frente a la pista de tiempo",c?c.met:null);
+  if(on){auto("lab","Sincronía labial","M, B y P donde el actor cierra la boca",c?c.labScore:null);auto("vow","Articulación vocálica","apertura de la boca y vocal final",c?c.vowScore:null)}
+  else rows.push({lbl:"Sincronía labial y vocálica",sub:"No aplica: la voz está en OFF",na:1});
+  if(!cfg.mkt)auto("neu","Español neutro","sin regionalismos que confundan",c?c.neu:null);
+  const selfR=[["hum","Efecto de humor","¿el chiste funciona para el público latinoamericano?"],["fid","Fidelidad a la intención","dice lo mismo que quiso decir el original"],["ret","Recurso retórico y oralidad","figura retórica, ritmo y naturalidad al decirlo"]];
+  if(cfg.mkt)selfR.unshift(["mkt","Adaptación al mercado","suena natural para "+cfg.mkt]);
+  selfR.forEach(([n,lbl,sub])=>rows.push({n,lbl,sub,self:1,v:self[n]||0}));
+  const T=sh.querySelector("[data-rb]");
+  T.innerHTML=rows.map(r=>`<tr><td>${esc(r.lbl)}<small>${esc(r.sub)}${r.auto?" · automático":r.self?" · autoevaluación":""}</small></td><td>${r.na?"—":r.self?`<span class="st">${[1,2,3,4,5].map(k=>`<button data-s="${r.n}" data-v="${k}" class="${k<=r.v?"on":""}" aria-label="${k}">★</button>`).join("")}</span>`:r.v==null?"…":`<span class="sv ${cls(r.v)}">${r.v}/5</span>`}</td></tr>`).join("");
+  T.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{self[b.dataset.s]=+b.dataset.v;rub(lastC)});
+  const vals=rows.filter(r=>!r.na).map(r=>r.v).filter(v=>v);const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
+  const need=rows.filter(r=>!r.na).length,doneAll=c&&vals.length===need;
+  sh.querySelector("[data-tot]").innerHTML=c?`<div class="big sv ${cls(avg)}">${avg.toFixed(1)}</div><div><b>${NAME[Math.round(avg)]||"…"}</b><div style="font-size:13px;color:var(--mute)">${doneAll?"Rúbrica completa":"Califica las estrellas para completar"}</div></div>`:"";
+  const ok=rows.filter(r=>!r.na&&r.v>=4).length,tipsN=c?A.tips(c).filter(x=>!/exacta/.test(x)).length:0;
+  sh.querySelector("[data-kp]").innerHTML=c?`<div><strong class="sv ${ok/need>=.95?"g":"y"}">${Math.round(ok/need*100)}%</strong>aprobación del guion adaptado · meta 95% o más</div><div><strong class="sv ${tipsN===0?"g":"y"}">${tipsN}</strong>ajustes sugeridos · meta: ninguno</div>`:"";
+  const plan=[];if(c){
+   if(c.met<4)plan.push("Métrica: cuenta sílabas con la palma (una palmada por sílaba) mientras lees el original y tu versión.");
+   if(on&&c.labScore<4)plan.push("Labios: mira el video en silencio y marca con un punto cada vez que el actor cierra la boca; ahí van tus M, B o P.");
+   if(on&&c.vowScore<4)plan.push("Vocales: busca que la última palabra tenga la misma vocal que la del actor (calentamiento «Moldes vocálicos»).");
+   if(!cfg.mkt&&c.neu<4)plan.push("Neutro: cambia las palabras regionales por las sugeridas en amarillo.");
+   if(self.hum&&self.hum<4)plan.push("Humor: piensa qué hace reír a tu público (una hipérbole, una rima, un refrán) y no expliques el chiste.");
+   if(self.ret&&self.ret<4)plan.push("Retórica: prueba una figura (hipérbole, paronomasia, antítesis, refrán) y léela en voz alta tres veces.");}
+  sh.querySelector("[data-plan]").innerHTML=plan.length?`<h4 style="margin:12px 0 0">Plan de mejora</h4><ol class="pl">${plan.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>`:(c&&doneAll?`<p style="margin-top:10px;color:#46e39a;font-weight:700">¡Lista para cabina! Cumple la rúbrica.</p>`:"");
+  sh._avg=avg;sh._done=doneAll}
+ ed.oninput=live;live();
+ sh.querySelectorAll(".opt").forEach(b=>b.onclick=e=>{const u=e.target.closest("[data-use]");if(u){ed.value=opts[+u.dataset.use][0];live();ed.scrollIntoView({behavior:"smooth",block:"center"});e.stopPropagation();return}
+  if(picked)return;picked=true;const x=opts[+b.dataset.o];sh.querySelectorAll(".opt").forEach(z=>z.classList.add("rev"));sh.querySelector("[data-win]").classList.add("on");
+  cfg.onXP&&cfg.onXP(x[1]==="m"?20:x[1]==="v"?8:2,x[1]==="m"?"¡Elegiste la mejor! +20 XP":x[1]==="v"?"Válida, pero hay una mejor. +8 XP":"Esa es la débil. +2 XP")});
+ sh.querySelector("[data-x]").onclick=()=>sh.classList.remove("on");
+ sh.querySelector("[data-save]").onclick=()=>{const t=ed.value.trim();if(!t){ed.focus();return}
+  cfg.onSave&&cfg.onSave({txt:t,avg:+sh._avg.toFixed(1),done:sh._done});sh.querySelector("[data-save]").textContent=`Guardada · ${sh._avg.toFixed(1)}/5`};
+ sh.scrollTop=0;requestAnimationFrame(()=>sh.classList.add("on"));return sh}
+return{CSS,open,stripMarks,LV}})();
+
+</script><script>
+/* Datos de los minijuegos: trabalenguas tradicionales, ecos de entonación, arquetipos, ikigai, fichas de personaje e higiene vocal */
+window.GDATA={
+/* trabalenguas tradicionales de dominio público + frase del curso */
+TRABA:[
+ {t:"Pablito clavó un clavito. ¿Qué clavito clavó Pablito?",f:"P, B y CL"},
+ {t:"Tres tristes tigres tragaban trigo en un trigal.",f:"TR"},
+ {t:"Pepe Pecas pica papas con un pico. Con un pico pica papas Pepe Pecas.",f:"P y K"},
+ {t:"Erre con erre cigarro, erre con erre barril. Rápido ruedan los carros cargados de azúcar del ferrocarril.",f:"RR vibrante"},
+ {t:"Como poco coco como, poco coco compro.",f:"K y vocales O"},
+ {t:"El cielo está enladrillado, ¿quién lo desenladrillará? El desenladrillador que lo desenladrille, buen desenladrillador será.",f:"L, D y R"},
+ {t:"Compré pocas copas, pocas copas compré, y como compré pocas copas, pocas copas pagué.",f:"P y K"},
+ {t:"Tiene diecisiete punto cinco por ciento en bonos amortizados durante el año fiscal.",f:"La Máscara (clase 5)"}
+],
+CPS:[["D1","Muy lento",8],["D2","Lento",11],["D3","Conversacional",14],["D4","Dinámico",18],["D5","Rápido",21],["D6","Muy rápido",25]],
+/* ejercicios de escalera (semitonos desde la nota base) */
+SCALES:[
+ {n:"Grados conjuntos",d:"Do Re Mi Fa Sol Fa Mi Re Do",s:[0,2,4,5,7,5,4,2,0],dur:.55},
+ {n:"Terceras",d:"Do Mi · Re Fa · Mi Sol · Do",s:[0,4,2,5,4,7,0],dur:.6},
+ {n:"Cuartas y quintas",d:"Do Fa Do · Do Sol Do",s:[0,5,0,7,0],dur:.7},
+ {n:"Glissando",d:"Desliza Do → Sol → Do sin cortar",s:[0,7,0],dur:1.1,gl:1}
+],
+/* ecos de entonación con líneas del curso: contorno [tiempo 0–1, semitonos] diseñado a partir de la intención */
+ECO:[
+ {who:"MIRANDA",w:"Diablo Viste a la Moda 2",t:"¿La conoces? / ¿La conozco?",dur:2.6,c:[[0,0],[.18,1],[.38,4],[.48,null],[.55,0],[.72,1],[.9,-1],[1,-3]],int:"Primera pregunta sube (curiosidad), la segunda baja: es sarcasmo, ya sabe la respuesta."},
+ {who:"KUSHINA",w:"Naruto",t:"¡Ya sal, Menma!",dur:1.4,c:[[0,5],[.3,7],[.55,3],[1,-2]],int:"Ataque alto y caída fuerte: regaño de mamá que no admite respuesta."},
+ {who:"ALASTOR",w:"Hazbin Hotel",t:"¡Charlie! / ¡Eres un absoluto desastre!",dur:2.8,c:[[0,4],[.15,0],[.25,null],[.35,2],[.5,5],[.65,2],[.8,6],[1,1]],int:"Melodía cantarina de locutor antiguo: sube y baja con sonrisa."},
+ {who:"NARRADORA",w:"El Futuro del Café",t:"El café está entre las bebidas más populares del mundo.",dur:3.4,c:[[0,2],[.3,3],[.6,2],[.85,0],[1,-3]],int:"Declarativa: arco suave y final descendente que cierra la idea."},
+ {who:"DORIAN",w:"La Máscara",t:"¡Quiero saber dónde está mi dinero!",dur:2.2,c:[[0,0],[.4,2],[.7,5],[.85,7],[1,3]],int:"La rabia crece: la melodía sube hasta «dinero» y golpea."},
+ {who:"DORA",w:"Dora la Exploradora",t:"¿Les gusta hacer dibujos?",dur:1.9,c:[[0,1],[.4,0],[.7,2],[1,6]],int:"Pregunta amable a los niños: final que sube y se queda arriba."}
+],
+/* 12 arquetipos de Jung con sugerencia de construcción vocal */
+ARQ:[
+ {n:"El Inocente",m:"Quiere ser feliz",miedo:"Hacer algo mal",reg:"Cabeza",ri:"Medio",in:"Suave",res:"Máscara",at:"Suave",tip:"Brillo y sonrisa; vocales abiertas y limpias.",l:"¡Mira! Hoy todo va a salir bien, ¿cierto?"},
+ {n:"El Huérfano",m:"Pertenecer",miedo:"Quedarse solo",reg:"Pecho",ri:"Medio",in:"Media",res:"Boca",at:"Suave",tip:"Voz cotidiana y cercana, sin adornos.",l:"Yo solo quería que alguien me esperara en casa."},
+ {n:"El Héroe",m:"Demostrar su valor",miedo:"La debilidad",reg:"Mixta",ri:"Medio",in:"Fuerte",res:"Máscara",at:"Firme",tip:"Apoyo constante y proyección sin empujar la garganta.",l:"¡No voy a dejar a nadie atrás! ¡Vamos!"},
+ {n:"El Cuidador",m:"Proteger a otros",miedo:"El egoísmo",reg:"Pecho",ri:"Lento",in:"Suave",res:"Pecho",at:"Suave",tip:"Legato cálido, frases que se unen sin cortes.",l:"Tranquilo, respira. Yo me quedo contigo."},
+ {n:"El Explorador",m:"Libertad",miedo:"Quedarse atrapado",reg:"Mixta",ri:"Rápido",in:"Media",res:"Boca",at:"Firme",tip:"Curiosidad: subidas de tono al descubrir algo.",l:"¿Y si cruzamos esa montaña? ¡Debe haber algo del otro lado!"},
+ {n:"El Rebelde",m:"Cambiar lo que no sirve",miedo:"No tener poder",reg:"Pecho",ri:"Rápido",in:"Fuerte",res:"Boca",at:"Firme",tip:"Ataque firme y ritmo cortado; la fuerza sale del abdomen, no del cuello.",l:"Sus reglas no me importan. Esto se acaba hoy."},
+ {n:"El Amante",m:"Intimidad",miedo:"No ser amado",reg:"Mixta",ri:"Lento",in:"Suave",res:"Pecho",at:"Suave",tip:"Voz con aire controlado y cerca del micrófono, sin susurrar del todo.",l:"Quédate un poco más. La noche apenas empieza."},
+ {n:"El Creador",m:"Crear algo duradero",miedo:"La mediocridad",reg:"Mixta",ri:"Medio",in:"Media",res:"Máscara",at:"Suave",tip:"Melodía variada: cada idea nueva cambia el tono.",l:"Espera, espera… ¡ya sé cómo lo vamos a hacer!"},
+ {n:"El Bufón",m:"Disfrutar el momento",miedo:"Aburrirse",reg:"Cabeza",ri:"Rápido",in:"Media",res:"Máscara",at:"Firme",tip:"Saltos de tono y velocidad, pero con la mandíbula suelta.",l:"¿Un plan serio? ¡Qué aburrido! Tengo uno mejor."},
+ {n:"El Sabio",m:"Entender el mundo",miedo:"El engaño",reg:"Pecho",ri:"Lento",in:"Suave",res:"Pecho",at:"Suave",tip:"Pausas largas y resonancia grave sin hundir la laringe.",l:"Todo río, por más largo que sea, encuentra el mar."},
+ {n:"El Mago",m:"Transformar la realidad",miedo:"Las consecuencias",reg:"Mixta",ri:"Lento",in:"Suave",res:"Pecho",at:"Suave",tip:"Misterio: pausas, voz oscura y susurros con voz.",l:"Lo que ves… no es lo que es. Mira otra vez."},
+ {n:"El Gobernante",m:"Control y orden",miedo:"El caos",reg:"Pecho",ri:"Lento",in:"Fuerte",res:"Pecho",at:"Firme",tip:"Finales que bajan: cada frase es una orden.",l:"Aquí se hace lo que yo digo. Sin excepciones."}
+],
+/* estados del Ikigai (intersecciones del diagrama) con su color emocional */
+IKI:[
+ {n:"Pasión",d:"Hace lo que ama y es bueno en ello, pero nadie le paga ni el mundo lo necesita.",e:"Deleite y plenitud, con una sensación de inutilidad.",v:"Voz luminosa que se apaga un poco al final de las frases."},
+ {n:"Misión",d:"Ama lo que hace y el mundo lo necesita, pero no es bueno todavía ni le pagan.",e:"Entusiasmo y entrega, con inseguridad.",v:"Energía alta con pequeñas dudas: pausas antes de las palabras clave."},
+ {n:"Vocación",d:"El mundo lo necesita y le pagan, pero no lo ama.",e:"Emoción y comodidad, con incertidumbre.",v:"Voz correcta y firme, pero sin brillo; melodía plana."},
+ {n:"Profesión",d:"Es bueno y le pagan, pero no lo ama.",e:"Comodidad, con una sensación de vacío.",v:"Ritmo eficiente, poca variación, finales cansados."},
+ {n:"Ikigai pleno",d:"Ama lo que hace, es bueno, el mundo lo necesita y le pagan.",e:"Propósito y equilibrio.",v:"Voz libre y apoyada, sin tensión, con variaciones naturales."}
+],
+/* higiene vocal (aparece durante los ejercicios) */
+HIG:[
+ "Bebe agua a sorbos durante toda la sesión: la voz necesita cuerdas hidratadas.",
+ "No carraspees. Si sientes algo en la garganta, traga saliva o toma agua.",
+ "Por cada hora de grabación, descansa la voz unos 10 minutos.",
+ "Inspira por la nariz: calienta, humedece y limpia el aire.",
+ "No llenes los pulmones al máximo: con el 60 % basta para hablar con apoyo.",
+ "Si sientes ardor o raspado, para. El dolor no es parte del entrenamiento.",
+ "Grita actuando, no gritando: la fuerza sale del abdomen y la garganta queda abierta, como en un bostezo.",
+ "Evita hablar fuerte en lugares con ruido: es el abuso vocal más común.",
+ "Susurrar sin voz cansa más que hablar suave. Usa un susurro con algo de voz.",
+ "Calienta antes de grabar y enfría al terminar con un zumbido suave (mmm).",
+ "Duerme bien: la voz cansada se recupera en reposo.",
+ "Si la ronquera dura más de dos semanas, consulta a un fonoaudiólogo o a un otorrino.",
+ "La mandíbula suelta articula mejor que la mandíbula apretada.",
+ "Proyectar es enviar el sonido lejos con resonancia, no subir el volumen con el cuello."
+],
+/* chequeo de garganta: qué se siente después del ejercicio */
+CHECK:[
+ {k:"vib",t:"Vibración en la cara",ok:1},{k:"abd",t:"Trabajo en abdomen y costillas",ok:1},{k:"aire",t:"El aire me alcanzó",ok:1},{k:"lib",t:"Voz libre y suelta",ok:1},
+ {k:"ard",t:"Ardor o raspado",ok:0,fix:"Para y toma agua. Repite el ejercicio más suave y con más apoyo del abdomen."},
+ {k:"cue",t:"Cuello tenso o venas marcadas",ok:0,fix:"Estás empujando con el cuello. Haz el estiramiento de la clase 1 y deja que el abdomen haga el trabajo."},
+ {k:"tos",t:"Ganas de toser o carraspear",ok:0,fix:"No carraspees: traga saliva o bebe agua. Descansa 5 minutos."},
+ {k:"mar",t:"Mareo",ok:0,fix:"Estás hiperventilando: respira normal un minuto y toma menos aire en cada inspiración."}
+],
+/* zonas del aparato vocal por mundo (el viaje del aire) */
+ZONES:[
+ {n:"Nariz y aire",z:["nariz"],d:"El viaje empieza aquí: el aire entra por la nariz, se calienta y se limpia."},
+ {n:"Pulmones y diafragma",z:["costillas","diafragma","abdomen"],d:"El motor: el diafragma baja, las costillas se abren y el aire se dosifica."},
+ {n:"Laringe y cuerdas vocales",z:["laringe"],d:"Aquí el aire se vuelve sonido: las cuerdas vibran sin apretar."},
+ {n:"Resonadores",z:["faringe","paladar","mascara"],d:"La faringe, el paladar y la cara amplifican el sonido: así se proyecta sin forzar."},
+ {n:"Articuladores",z:["labios","lengua","mandibula"],d:"Labios, lengua y mandíbula moldean cada vocal y consonante."},
+ {n:"Salida: oído y micrófono",z:["salida"],d:"El sonido sale al mundo: afinación, entonación y distancia al micrófono."},
+ {n:"Cerebro e intención",z:["mente"],d:"Pensar el texto antes de decirlo: la intención guía la voz."},
+ {n:"Todo el aparato vocal",z:["nariz","diafragma","laringe","mascara","labios","salida"],d:"La isla para jugar con la voz completa."}
+],
+/* fichas de personaje: exigencia 1–5, zonas que se activan (on) y se relajan (off) */
+FICHAS:{
+ "NIGEL":{ex:2,dem:"Ironía elegante en OFF y ON.",on:["mascara","labios"],off:["cuello","mandibula"],how:["Sonrisa interna para dar brillo.","Finales que caen con desdén."],si:"Brillo en la cara, boca ágil.",no:"Nariz apretada para «sonar sofisticado».",ges:"Mirada de arriba abajo antes de «¡Miren!».",hig:13},
+ "ANDY":{ex:1,dem:"Saludo nervioso y corto.",on:["mascara"],off:["cuello"],how:["Ataque suave en la H muda: «¡Hola!» sin golpe de glotis."],si:"Voz ligera.",no:"Golpe seco en la garganta.",ges:"Pequeño saludo con la mano y sonrisa insegura.",hig:0},
+ "MIRANDA":{ex:3,dem:"Autoridad helada con volumen bajo.",on:["diafragma","pecho"],off:["cuello","hombros"],how:["Volumen bajo pero apoyado: la autoridad no grita.","Pausas largas entre preguntas."],si:"Apoyo en el abdomen aunque la voz sea suave.",no:"Voz hundida o rasposa al final de la frase.",ges:"Cabeza quieta; solo se mueven los ojos.",hig:4},
+ "NARRADORA":{ex:3,dem:"Frases largas de documental.",on:["diafragma","costillas","mascara"],off:["cuello","hombros"],how:["Inspira en cada / sin hacer ruido.","Dosifica: no gastes el aire en la primera mitad."],si:"El aire alcanza hasta el punto final.",no:"Quedarse sin aire y terminar con voz rota.",ges:"Postura erguida, hombros sueltos, mirada al horizonte.",hig:4},
+ "CAFICULTOR":{ex:2,dem:"Testimonio sincero a cámara.",on:["pecho","labios"],off:["cuello"],how:["Habla como en una conversación, no como locutor."],si:"Voz natural y cálida.",no:"Voz impostada.",ges:"Manos que explican, como en una charla.",hig:7},
+ "KUSHINA":{ex:5,dem:"Gritos de regaño en OFF.",on:["diafragma","abdomen","mascara","faringe"],off:["cuello","laringe","hombros"],how:["Garganta abierta como en un bostezo.","Empuja desde el abdomen en cada «¡».","El grito es actuado: intensidad de apoyo, no de garganta."],si:"Trabajo fuerte en abdomen y vibración en la cara.",no:"Ardor, raspado, venas en el cuello.",ges:"Puño cerrado y el torso hacia adelante, sin subir los hombros.",hig:6},
+ "NARUTO":{ex:4,dem:"Grito de enfado adolescente.",on:["diafragma","mascara"],off:["cuello","laringe"],how:["«¡Déjame en paz!» con apoyo abdominal.","«¿Quieres?» baja de golpe: sarcasmo."],si:"Energía en el abdomen.",no:"Garganta cerrada en la palabra «paz».",ges:"Un golpe al aire con el brazo en «¡Déjame!».",hig:6},
+ "MINATO":{ex:2,dem:"Calma que contrasta con los gritos.",on:["pecho","mascara"],off:["cuello"],how:["Sonrisa en la voz.","Ritmo tranquilo, sin prisa."],si:"Voz suelta y sonriente.",no:"Tensión por contagio del grito anterior.",ges:"Mano en la nuca, gesto de «ni modo».",hig:9},
+ "WALTER":{ex:2,dem:"Mayordomo formal y preciso.",on:["labios","lengua","mascara"],off:["mandibula"],how:["Articulación precisa, cada consonante limpia.","Registro de usted, frases redondas."],si:"Boca activa y precisa.",no:"Rigidez en la mandíbula.",ges:"Espalda recta, manos atrás.",hig:12},
+ "SERAS":{ex:3,dem:"«¡Sí!» militar, golpe corto.",on:["diafragma","abdomen"],off:["laringe","cuello"],how:["El «¡Sí!» sale de un golpe del abdomen, como una tos sin tos."],si:"El abdomen se contrae de golpe.",no:"Golpe en la garganta.",ges:"Saludo militar y talones juntos.",hig:6},
+ "ALUCARD":{ex:4,dem:"Voz grave y amenazante.",on:["pecho","faringe"],off:["laringe","cuello"],how:["Resonancia de pecho con volumen moderado.","Acércate un poco al micrófono: el grave crece solo."],si:"Vibración en el pecho.",no:"Empujar la laringe hacia abajo o hacer voz rota a la fuerza.",ges:"Sonrisa lenta y ladeada; el cuerpo quieto.",hig:13},
+ "NARRACIÓN":{ex:4,dem:"Narrador épico de anime.",on:["diafragma","costillas","faringe","mascara"],off:["cuello","hombros"],how:["Voz grande desde los resonadores.","Frases dosificadas: inspira en cada /."],si:"Espacio en la boca y la faringe.",no:"Volumen empujado desde el cuello.",ges:"Brazo abierto como mostrando un paisaje.",hig:13},
+ "HOMBRE 1":{ex:3,dem:"Voz en off noir, íntima.",on:["pecho"],off:["laringe","cuello"],how:["Susurro con voz, cerca del micrófono.","Ritmo lento con pausas."],si:"Voz suave pero sonora.",no:"Susurro de puro aire que seca la garganta.",ges:"Cuerpo relajado, como apoyado en una pared.",hig:8},
+ "MUJER":{ex:3,dem:"Eco íntimo y quebrado.",on:["pecho","diafragma"],off:["laringe"],how:["El «No» se apoya; el quiebre es actuado, no real."],si:"Emoción sin cerrar la garganta.",no:"Nudo real en la garganta.",ges:"Mirada baja.",hig:8},
+ "DORIAN":{ex:4,dem:"Amenaza que sube de volumen.",on:["diafragma","pecho","mascara"],off:["cuello","laringe"],how:["La rabia crece con el apoyo, no con el cuello.","Anáfora «quiero… quiero»: el segundo más fuerte."],si:"Fuerza en el abdomen.",no:"Cuello rojo, venas marcadas.",ges:"Dedo que señala y paso hacia adelante.",hig:6},
+ "LA MÁSCARA":{ex:5,dem:"Velocidad y cambios de voz de caricatura.",on:["labios","lengua","mascara","diafragma"],off:["mandibula","cuello"],how:["Mandíbula suelta, labios y lengua muy activos.","Respira en cada / aunque sea rápido."],si:"Mucho movimiento en la boca.",no:"Lengua o mandíbula apretadas.",ges:"Gestos grandes de caricatura con todo el cuerpo.",hig:12},
+ "ALASTOR":{ex:4,dem:"Locutor de radio antigua, sonrisa constante.",on:["mascara","paladar"],off:["nariz","cuello"],how:["Sonrisa amplia todo el tiempo.","Brillo en la máscara, no en la nariz."],si:"Vibración en pómulos.",no:"Nariz o garganta apretadas.",ges:"Mano como sosteniendo un micrófono antiguo.",hig:9},
+ "CHARLIE":{ex:3,dem:"Enojo de princesa: firme pero dulce.",on:["diafragma","mascara"],off:["cuello"],how:["Golpe de apoyo en «¡Lárgate!»."],si:"Firmeza en el abdomen.",no:"Voz chillona que aprieta.",ges:"Pie que golpea el piso.",hig:6},
+ "DORA":{ex:3,dem:"Voz infantil y bilingüe.",on:["mascara","labios"],off:["cuello","laringe"],how:["Voz mixta ligera con sonrisa.","Resonancia de cabeza, sin apretar."],si:"Ligereza y vibración en la cara.",no:"Garganta cerrada o nasalidad forzada.",ges:"Mirada a cámara y manos abiertas, invitando.",hig:13},
+ "BOTAS":{ex:3,dem:"Personaje animal, alegre.",on:["mascara","labios"],off:["cuello"],how:["Juego con la altura, siempre con apoyo."],si:"Alegría en la cara.",no:"Apretar para sonar agudo.",ges:"Salto pequeño en «¡Y yo!».",hig:13},
+ "[TODOS]":{ex:2,dem:"Coro de niños.",on:["mascara"],off:["cuello"],how:["Todos al mismo tiempo, con energía, sin gritar."],si:"Energía compartida.",no:"Competir por volumen.",ges:"Brazos arriba.",hig:7},
+ "NARRADOR (V.O.)":{ex:2,dem:"Audiodescripción clara y neutra.",on:["labios","lengua","diafragma"],off:["cuello"],how:["Dicción precisa y tono neutro: describe, no actúa."],si:"Voz estable.",no:"Dramatizar de más.",ges:"Cuerpo quieto, atención en la pantalla.",hig:2}
+}
+};
+
+</script><script>
+/* MINIJUEGOS DE VOZ: motores (volumen, tono, gestos), 5 juegos, duelo por turnos, fichas, chequeo y captura para el profe */
+window.GAMES=(function(){
+const D=window.GDATA,esc=window.VEA.esc;
+let ST={carnet:null,best:{},arq:[]};try{Object.assign(ST,JSON.parse(localStorage.getItem("vea_games")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("vea_games",JSON.stringify(ST))}catch(e){}};
+const NN=["Do","Do#","Re","Re#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
+const nn=m=>{m=Math.round(m);return NN[(m%12+12)%12]+(Math.floor(m/12)-1)};
+const h2m=h=>69+12*Math.log2(h/440),m2h=m=>440*Math.pow(2,(m-69)/12);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const tip=i=>D.HIG[i==null?Math.floor(Math.random()*D.HIG.length):i];
+
+/* ---------- MOTOR DE MICRÓFONO ---------- */
+const MIC={ok:false,demo:false,base:-38,dl:0,dh:0};
+async function mic(){if(MIC.ok){if(MIC.ctx.state==="suspended")await MIC.ctx.resume();return true}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(st).connect(an);
+  Object.assign(MIC,{ctx,an,st,buf:new Float32Array(2048),ds:new Float32Array(1024),ok:true,demo:false});return true}
+ catch(e){MIC.demo=true;return false}}
+function actx(){if(!MIC.ctx)MIC.ctx=new (window.AudioContext||window.webkitAudioContext)();if(MIC.ctx.state==="suspended")MIC.ctx.resume();return MIC.ctx}
+/* tono por autocorrelación normalizada sobre la señal a la mitad de frecuencia */
+function pitch(b,sr){const n=b.length,minL=Math.floor(sr/1000),maxL=Math.min(n-64,Math.floor(sr/65));const r=new Float32Array(maxL+2);let mx=0;
+ for(let l=minL;l<=maxL+1;l++){let ac=0,e1=0,e2=0;for(let i=0;i<n-l;i++){const x=b[i],y=b[i+l];ac+=x*y;e1+=x*x;e2+=y*y}const v=ac/Math.sqrt(e1*e2+1e-12);r[l]=v;if(l<=maxL&&v>mx)mx=v}
+ if(mx<.55)return{hz:0,clar:mx};const thr=mx*.9;let bl=0;for(let l=minL+1;l<=maxL;l++)if(r[l]>=thr&&r[l]>=r[l-1]&&r[l]>=r[l+1]){bl=l;break}
+ if(!bl)return{hz:0,clar:mx};const a=r[bl-1],c=r[bl+1],bb=r[bl],sh=(a-c)/(2*(a-2*bb+c)||1);return{hz:sr/(bl+(isFinite(sh)?sh:0)),clar:r[bl]}}
+function read(wantPitch){
+ if(!MIC.ok){const db=MIC.dl?MIC.base+MIC.dl:-80;return{db,rel:MIC.dl||-40,peak:MIC.dl>34?1:.3,hz:MIC.dh,m:MIC.dh?h2m(MIC.dh):0}}
+ MIC.an.getFloatTimeDomainData(MIC.buf);const b=MIC.buf;let s=0,pk=0;for(let i=0;i<b.length;i++){const v=b[i];s+=v*v;const a=v<0?-v:v;if(a>pk)pk=a}
+ const db=20*Math.log10(Math.sqrt(s/b.length)+1e-9);let hz=0;
+ if(wantPitch&&db>MIC.base-12){const d=MIC.ds;for(let i=0;i<1024;i++)d[i]=(b[2*i]+b[2*i+1])*.5;hz=pitch(d,MIC.ctx.sampleRate/2).hz}
+ return{db,rel:db-MIC.base,peak:pk,hz,m:hz?h2m(hz):0}}
+/* sonidos de guía */
+function tone(m,t0,dur,vol=.18){const c=actx(),o=c.createOscillator(),g=c.createGain();o.type="triangle";o.frequency.value=m2h(m);g.gain.setValueAtTime(0,c.currentTime+t0);g.gain.linearRampToValueAtTime(vol,c.currentTime+t0+.03);g.gain.setValueAtTime(vol,c.currentTime+t0+dur-.06);g.gain.linearRampToValueAtTime(0,c.currentTime+t0+dur);o.connect(g).connect(c.destination);o.start(c.currentTime+t0);o.stop(c.currentTime+t0+dur+.02)}
+function hum(pts,base,dur,vol=.16){/* pts [[t,semi|null]] -> glide */const c=actx(),o=c.createOscillator(),g=c.createGain();o.type="sawtooth";const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=1400;const t=c.currentTime+.05;
+ o.frequency.setValueAtTime(m2h(base+(pts[0][1]||0)),t);g.gain.setValueAtTime(0,t);
+ pts.forEach(([x,s],i)=>{const tt=t+x*dur;if(s==null){g.gain.linearRampToValueAtTime(0,tt)}else{o.frequency.linearRampToValueAtTime(m2h(base+s),tt);g.gain.linearRampToValueAtTime(vol,tt+.04)}});
+ g.gain.linearRampToValueAtTime(0,t+dur+.05);o.connect(f).connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.1)}
+function click(hi){const c=actx(),o=c.createOscillator(),g=c.createGain();o.frequency.value=hi?1500:1000;g.gain.setValueAtTime(.2,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.06);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.07)}
+
+/* ---------- CSS ---------- */
+const CSS=`
+.gm{position:absolute;inset:0;z-index:8;background:#0f0619;display:flex;flex-direction:column;overflow:hidden}
+.gm-h{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1a0833;flex:none}
+.gm-h b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gm-h button{border:0;background:rgba(255,255,255,.14);border-radius:999px;min-width:40px;min-height:40px}
+.gm-b{flex:1;overflow-y:auto;padding:14px 16px 30px;position:relative}
+.gm-b h3{margin:4px 0 6px;font-size:24px;line-height:1.15}.gm-b p{color:var(--mute);margin:6px 0}
+.gm-cv{display:block;width:100%;border-radius:18px;background:#1a0833;touch-action:none}
+.gm-hud{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:8px 0;font-weight:700;font-size:14px}
+.gm-hud span{background:#22103f;border-radius:999px;padding:4px 10px}
+.gm-btn{display:block;width:100%;min-height:50px;border-radius:16px;border:0;background:#fff;color:#2a0d4a;font-weight:800;margin-top:10px;font-size:16px}
+.gm-btn.s{background:rgba(255,255,255,.12);color:#fff}.gm-btn.p{background:linear-gradient(135deg,#8a2be2,#e040c8);color:#fff}
+.gm-row{display:flex;gap:8px}.gm-row>*{flex:1}
+.gm-card{background:#22103f;border:1px solid #3c2270;border-radius:18px;padding:14px;margin-top:10px}
+.gm-tip{background:#0f2a22;border-left:4px solid #46e39a;border-radius:0 12px 12px 0;padding:8px 12px;font-size:13.5px;margin-top:10px}
+.gm-tip::before{content:"Higiene vocal · ";font-weight:800;color:#46e39a}
+.gm-big{font-size:56px;font-weight:800;line-height:1}
+.gm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.gm-chips button,.gm-chips span{border:1px solid #4a2a8c;background:#1a0833;border-radius:999px;padding:6px 12px;font-size:13.5px;color:#fff}
+.gm-chips button.on{background:#8a2be2;border-color:#8a2be2}.gm-chips button.bad.on{background:#a8324e;border-color:#ff6b8a}
+.gm-lv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.gm-lv button{border:1px solid #4a2a8c;background:#1a0833;border-radius:12px;padding:8px 4px;font-size:12px;line-height:1.2}.gm-lv button b{display:block;font-size:16px}.gm-lv button.on{background:#8a2be2}
+.gm-tx{font:18px/1.7 "JetBrains Mono",monospace;background:#f6f3fe;color:#a99bc4;border-radius:16px;padding:14px;margin-top:10px}
+.gm-tx .ok{color:#1d1030;font-weight:600}.gm-tx .bad{color:#d9305a;text-decoration:underline}.gm-tx .cur{background:#ffd447;color:#1d1030;border-radius:4px}
+.gm-meter{height:12px;border-radius:9px;background:#1a0833;overflow:hidden;margin-top:6px}.gm-meter i{display:block;height:100%;background:linear-gradient(90deg,#46e39a,#ffd447 70%,#ff6b8a);width:0}
+.gm-arq{border-radius:22px;padding:18px;background:linear-gradient(150deg,#ff8a3c,#8a2be2 60%,#2a0d4a);text-align:center;margin-top:10px}
+.gm-arq .n{font-size:28px;font-weight:800;line-height:1.1}.gm-arq .k{font-size:12px;font-weight:700;letter-spacing:1px;opacity:.85}
+.gm-arq.spin{animation:gmspin .12s linear infinite}@keyframes gmspin{50%{transform:scale(.97) rotate(-1deg)}}
+.gm-sel{margin-top:8px}.gm-sel label{display:block;font-size:13px;color:var(--mute);margin-top:8px}
+.gm-elev{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:stretch;margin-top:10px}
+.gm-shaft{position:relative;border-radius:14px;background:#1a0833;height:200px;overflow:hidden}.gm-shaft i{position:absolute;left:8px;right:8px;height:34px;border-radius:10px;background:#ffd447;transition:bottom .15s;bottom:0}
+.gm-floors{display:flex;flex-direction:column;justify-content:space-between}.gm-floors div{border-radius:12px;padding:10px;background:#22103f;font-size:13px}.gm-floors div.on{background:#8a2be2}
+.gm-snap img{width:100%;border-radius:16px;margin-top:10px}
+.gm-res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.gm-res div{background:#1a0833;border-radius:14px;padding:10px;font-size:12px;color:var(--mute)}.gm-res strong{display:block;font-size:22px;color:#fff}
+.gm-demo{position:absolute;right:12px;bottom:12px;z-index:3;border:0;border-radius:999px;padding:10px 14px;background:#ffd447;color:#3a1600;font-weight:800;font-size:13px}
+.gm-body{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:start}
+.gm-legend{display:flex;gap:10px;font-size:12px;color:var(--mute);margin-top:4px}.gm-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;background:var(--c)}
+.gm-list{margin:6px 0 0;padding-left:18px;font-size:14px}.gm-list li{margin-top:3px}
+.gm-do{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.gm-do div{border-radius:12px;padding:10px;font-size:13.5px}.gm-do .y{background:#0f2a22;border:1px solid #46e39a}.gm-do .n{background:#2a0f18;border:1px solid #ff6b8a}
+.gm-do b{display:block;font-size:12px;margin-bottom:3px}
+`;
+
+/* ---------- ARMAZÓN ---------- */
+const OPENED=new Set();const closeAll=()=>[...OPENED].forEach(o=>o.close());
+function shell(host,title){const el=document.createElement("div");el.className="gm";el.innerHTML=`<div class="gm-h"><button data-gx aria-label="Cerrar">✕</button><b>${esc(title)}</b></div><div class="gm-b"></div>`;
+ host.appendChild(el);const o={el,b:el.querySelector(".gm-b"),stops:[],close(){o.stops.forEach(f=>{try{f()}catch(e){}});o.stops=[];el.remove();o.onClose&&o.onClose()},
+  loop(fn){let on=true,id;const f=t=>{if(!on)return;fn(t);id=requestAnimationFrame(f)};id=requestAnimationFrame(f);const s=()=>{on=false;cancelAnimationFrame(id)};o.stops.push(s);return s}};
+ el.querySelector("[data-gx]").onclick=()=>o.close();OPENED.add(o);const oc=o.close;o.close=()=>{OPENED.delete(o);oc()};return o}
+/* botón de demostración cuando no hay micrófono */
+function demoBtn(o,hz){if(MIC.ok)return;o.el.querySelectorAll(".gm-demo").forEach(x=>x.remove());const b=document.createElement("button");b.className="gm-demo";b.textContent="Sin micrófono: mantén para «hablar»";o.el.appendChild(b);
+ let t=null;const dn=e=>{e.preventDefault();const t0=performance.now();t=setInterval(()=>{const s=(performance.now()-t0)/1000;MIC.dl=Math.min(30,8+s*14);MIC.dh=hz?m2h(hz()):0},30)};
+ const up=()=>{clearInterval(t);MIC.dl=0;MIC.dh=0};b.addEventListener("pointerdown",dn);addEventListener("pointerup",up);o.stops.push(()=>{up();removeEventListener("pointerup",up)})}
+/* calibración: voz normal */
+function calibrate(o,next,txt){o.b.innerHTML=`<span class="kk">PASO 1 · CALIBRAR</span><h3>Di «maaa» con tu voz normal</h3><p>${esc(txt||"Así el juego sabe cuál es tu volumen de conversación. Cada celular y cada distancia al micrófono son distintos.")}</p>
+ <div class="gm-card"><div class="gm-meter"><i data-m></i></div><p data-c style="margin-top:8px">Toca «Empezar» y mantén «maaa» 2 segundos.</p></div><button class="gm-btn p" data-go>Empezar</button>${MIC.base!==-38?`<button class="gm-btn s" data-skip>Usar la calibración anterior</button>`:""}<div class="gm-tip">${esc(tip(3))}</div>`;
+ const sk=o.b.querySelector("[data-skip]");if(sk)sk.onclick=next;
+ o.b.querySelector("[data-go]").onclick=async e=>{e.target.disabled=true;await mic();demoBtn(o);const v=[];const t0=performance.now();o.b.querySelector("[data-c]").textContent="Escuchando…";
+  const st=o.loop(()=>{const r=read(false);o.b.querySelector("[data-m]").style.width=Math.max(0,Math.min(100,(r.db+70)*1.6))+"%";if(r.db>-60)v.push(r.db);
+   if(performance.now()-t0>2300){st();if(v.length<10&&MIC.ok){o.b.querySelector("[data-c]").textContent="No te escuché. Acércate al micrófono e inténtalo otra vez.";e.target.disabled=false;return}
+    v.sort((a,b)=>a-b);if(v.length)MIC.base=v[Math.floor(v.length*.6)]-2;next()}})}}
+
+/* ---------- CAPTURA PARA EL PROFE ---------- */
+function snap(o,title,rows,sub){o.el.querySelectorAll(".gm-demo").forEach(x=>x.remove());const c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext("2d");
+ const g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,"#2a0d4a");g.addColorStop(1,"#12061f");x.fillStyle=g;x.fillRect(0,0,1080,1350);
+ x.fillStyle="#e040c8";x.fillRect(0,0,1080,14);x.fillStyle="#fff";x.font="800 44px Poppins, sans-serif";x.fillText("Voces en Acción",70,110);
+ x.fillStyle="#cdb8f2";x.font="500 28px Poppins, sans-serif";x.fillText("Captura para el profe · "+new Date().toLocaleString("es-CO",{dateStyle:"medium",timeStyle:"short"}),70,160);
+ x.fillStyle="#ff7ae0";x.font="800 62px Poppins, sans-serif";wrap(x,title,70,270,940,70);
+ let y=sub?400:360;if(sub){x.fillStyle="#efe6ff";x.font="500 32px Poppins, sans-serif";y=wrap(x,sub,70,350,940,42)+40}
+ rows.forEach(([k,v])=>{x.fillStyle="#22103f";rr(x,70,y,940,110,24);x.fill();x.fillStyle="#cdb8f2";x.font="600 26px Poppins, sans-serif";x.fillText(k,100,y+44);x.fillStyle="#fff";x.font="800 36px Poppins, sans-serif";wrap(x,String(v),100,y+88,880,40,1);y+=126});
+ x.fillStyle="#cdb8f2";x.font="500 24px Poppins, sans-serif";x.fillText("Audiovisual Cube Productions · Curso Voces en Acción",70,1300);
+ const url=c.toDataURL("image/png");const d=document.createElement("div");d.className="gm-snap";
+ d.innerHTML=`<img alt="Captura de resultados" src="${url}"><a class="gm-btn p" style="text-align:center;line-height:50px;text-decoration:none" download="voces_en_accion_${title.replace(/[^a-z0-9áéíóúñ]+/gi,"_").toLowerCase()}.png" href="${url}">Descargar captura para el profe</a>`;
+ if(navigator.canShare){const b=document.createElement("button");b.className="gm-btn s";b.textContent="Compartir";b.onclick=async()=>{try{const bl=await (await fetch(url)).blob();const f=new File([bl],"voces_en_accion.png",{type:"image/png"});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],title:"Voces en Acción"})}catch(e){}};d.appendChild(b)}
+ return d}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function wrap(x,t,a,b,w,lh,max){const ws=String(t).split(" ");let line="",n=0;for(const q of ws){const tt=line?line+" "+q:q;if(x.measureText(tt).width>w&&line){x.fillText(line,a,b);b+=lh;line=q;n++;if(max&&n>=max){line+="…";break}}else line=tt}x.fillText(line,a,b);return b}
+
+/* ---------- CHEQUEO DE GARGANTA ---------- */
+function check(cont,onDone){const sel=new Set();cont.innerHTML=`<div class="gm-card"><b>Chequeo de garganta</b><p style="font-size:13px">¿Qué sentiste? Toca todo lo que aplique.</p><div class="gm-chips">${D.CHECK.map(c=>`<button data-k="${c.k}" class="${c.ok?"":"bad"}">${c.ok?"✓":"✗"} ${esc(c.t)}</button>`).join("")}</div><div data-fb></div></div>`;
+ cont.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k;sel.has(k)?sel.delete(k):sel.add(k);b.classList.toggle("on");
+  const bad=D.CHECK.filter(c=>!c.ok&&sel.has(c.k)),good=D.CHECK.filter(c=>c.ok&&sel.has(c.k));
+  cont.querySelector("[data-fb]").innerHTML=bad.length?bad.map(c=>`<div class="gm-tip" style="background:#2a0f18;border-color:#ff6b8a">${esc(c.fix)}</div>`).join(""):good.length?`<div class="gm-tip">¡Así se hace! ${good.length>=3?"Tu voz trabajó con apoyo y sin tensión.":"Sigue buscando vibración en la cara y trabajo en el abdomen."}</div>`:"";
+  onDone&&onDone([...sel])})}
+
+/* ---------- DUELO POR TURNOS ---------- */
+function duel(host,id,opts){const o=shell(host,"Duelo · "+TITLES[id]);const P=[{n:"Jugador 1"},{n:"Jugador 2"}];
+ o.b.innerHTML=`<span class="kk">DUELO POR TURNOS</span><h3>Pásense el celular</h3><p>Cada uno juega su turno con el mismo reto. Gana quien saque más puntos.</p>
+  <div class="gm-card"><label class="kk">NOMBRES</label><input data-p0 value="Jugador 1" style="width:100%;margin-top:6px;border-radius:12px;border:0;padding:12px;font:16px Poppins"><input data-p1 value="Jugador 2" style="width:100%;margin-top:8px;border-radius:12px;border:0;padding:12px;font:16px Poppins"></div>
+  <button class="gm-btn p" data-go>Empezar duelo</button><div class="gm-tip">${esc(tip(7))}</div>`;
+ const seed=Math.random();
+ o.b.querySelector("[data-go]").onclick=()=>{P[0].n=o.b.querySelector("[data-p0]").value||"Jugador 1";P[1].n=o.b.querySelector("[data-p1]").value||"Jugador 2";turn(0)};
+ function turn(i){o.b.innerHTML=`<div style="text-align:center;padding-top:30px"><span class="kk">TURNO ${i+1} DE 2</span><div class="gm-big" style="margin:14px 0">${esc(P[i].n)}</div><p>Toma el celular. Cuando estés listo:</p><button class="gm-btn p" data-go>¡Es mi turno!</button></div>`;
+  o.b.querySelector("[data-go]").onclick=()=>{const g=OPEN[id](host,Object.assign({},opts,{seed,duel:P[i].n,onEnd:sc=>{P[i].s=sc;g.close();i===0?turn(1):final()}}))}}
+ function final(){const w=P[0].s.score===P[1].s.score?null:P[0].s.score>P[1].s.score?P[0]:P[1];
+  o.b.innerHTML=`<div style="text-align:center;padding-top:16px"><span class="kk">RESULTADO DEL DUELO</span><div class="gm-big" style="margin:10px 0">${w?"🏆 "+esc(w.n):"¡Empate!"}</div></div>
+   <div class="gm-res">${P.map(p=>`<div><strong>${p.s.score}</strong>${esc(p.n)}<br>${esc(p.s.note||"")}</div>`).join("")}</div><div data-snap></div><button class="gm-btn s" data-again>Revancha</button><div class="gm-tip">${esc(tip())}</div>`;
+  o.b.querySelector("[data-snap]").appendChild(snap(o,"Duelo · "+TITLES[id],P.map(p=>[p.n,p.s.score+" pts · "+(p.s.note||"")]),w?"Ganó "+w.n:"Empate"));
+  o.b.querySelector("[data-again]").onclick=()=>turn(0);opts.onXP&&opts.onXP(20,"Duelo terminado +20 XP")}
+ return o}
+
+/* ====================== 1. SALTO DE PROYECCIÓN ====================== */
+function salto(host,cfg={}){const mode=cfg.mode||"batalla";const o=shell(host,cfg.duel?`Salto · turno de ${cfg.duel}`:"Salto de proyección");
+ o.b.innerHTML=`<span class="kk">${mode==="globo"?"ZONA PULMONES · APOYO":"ZONA RESONADORES · PROYECCIÓN"}</span><h3>${mode==="globo"?"Globo estable":"Salto de proyección"}</h3>
+  <p>Tu voz mueve a Burbuja. Habla para subirla y salta los muros. En los túneles sostén una vocal pareja. Cuando aparezca un gesto de batalla, hazlo con la voz:</p>
+  <div class="gm-card" style="font-size:14px"><b>¡HA!</b> golpe corto (menos de medio segundo) · rompe cajas<br><b>¡HUP!</b> salto medio (como un «¡hup!» de esfuerzo) · cruza abismos<br><b>¡YAAAH!</b> carga larga de más de 1 segundo · derriba al jefe<br><b>Túnel</b> «aaa» sostenido, ni muy suave ni muy fuerte</div>
+  <div class="gm-card" style="font-size:14px;border-color:#ff6b8a">⚠️ Si gritas hasta saturar, Burbuja tose y pierde una vida. Proyecta con el abdomen, no con la garganta.</div>
+  <button class="gm-btn p" data-go>Calibrar y jugar</button>`;
+ o.b.querySelector("[data-go]").onclick=()=>calibrate(o,play);
+ function play(){const R=mkRand(cfg.seed);o.b.innerHTML=`<div class="gm-hud"><span data-hp>❤❤❤</span><span data-sc>0 pts</span><span data-ge>—</span></div><canvas class="gm-cv" data-cv></canvas><div class="gm-meter"><i data-m></i></div><div class="gm-tip" data-tip>${esc(tip(13))}</div>`;
+  demoBtn(o);const cv=o.b.querySelector("[data-cv]"),x=cv.getContext("2d");const W=cv.clientWidth,H=Math.round(W*1.05);cv.width=W*2;cv.height=H*2;x.scale(2,2);
+  const G=H-46,MAXH=G-40,bx=W*.25;let y=0,vy=0,jump=0,hp=3,sc=0,dist=0,t0=performance.now(),last=t0,cough=0,inv=0,msg="",msgT=0,charge=0;
+  /* pista: obstáculos generados */
+  const items=[];let px=W*1.1;const total=mode==="globo"?26:30;
+  for(let i=0;i<total;i++){const k=mode==="globo"?(i%3===2?"tunnel":R()<.5?"wall":"tunnel"):(i<2?"wall":R()<.22?"tunnel":R()<.34?"wall":rnd2(R,["ha","hup","ha","hup","yah"]));
+   const it={k,x:px,w:k==="tunnel"?W*1.3:k==="wall"?26:40,h:k==="wall"?.25+R()*.4:0,done:false,hit:false};items.push(it);px+=it.w+W*(.55+R()*.35)}
+  const END=px;let burst=null,lastGest="";
+  const show=(m)=>{msg=m;msgT=performance.now()};
+  const st=o.loop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const r=read(false);const rel=r.rel;
+   o.b.querySelector("[data-m]").style.width=Math.max(0,Math.min(100,(rel+10)*2.5))+"%";
+   /* saturación = grito */
+   if((r.peak>.985||rel>34)&&now-cough>1500){cough=now;if(now>inv){hp--;inv=now+1200}show("¡Cof! Gritaste. Usa el abdomen.");o.b.querySelector("[data-tip]").textContent=D.HIG[6]}
+   /* gestos por duración de la ráfaga */
+   const on=rel>11;if(on&&!burst)burst={t:now};if(burst&&on&&now-burst.t>1100&&!burst.c){burst.c=1;gesture("yah")}
+   if(burst&&!on){const d=(now-burst.t)/1000;if(!burst.c)gesture(d<.42?"ha":d<1?"hup":"yah");burst=null}
+   charge=burst?Math.min(1,(now-burst.t)/1100):Math.max(0,charge-dt*2);
+   /* altura por volumen (voz normal = media altura) */
+   const target=Math.max(0,Math.min(1,(rel+6)/22))*MAXH;
+   if(jump>0){vy-=900*dt;y=Math.max(0,y+vy*dt);if(y<=0&&vy<0){jump=0;vy=0}}else y+=(target-y)*Math.min(1,dt*7);
+   const sp=W*.32;dist+=sp*dt;
+   /* colisiones */
+   const by=G-y;
+   items.forEach(it=>{const ix=it.x-dist;if(it.done||ix>bx+20||ix+it.w<bx-20)return;
+    if(it.k==="wall"){const wh=it.h*MAXH;if(y<wh+6&&!it.hit&&ix<bx+14){it.hit=1;if(now>inv){hp--;inv=now+1200}show("¡Más voz para subir el muro!")}if(ix+it.w<bx-14&&!it.hit){it.done=1;sc+=30}}
+    else if(it.k==="tunnel"){const lo=.3*MAXH,hi=.68*MAXH;if(y>lo&&y<hi){sc+=dt*40;it.ok=(it.ok||0)+dt}else{it.bad=(it.bad||0)+dt;if(it.bad>.6){it.bad=0;show(y<=lo?"Sostén más aire: «aaa» parejo":"Muy fuerte: baja un poco")}}if(ix+it.w<bx){it.done=1;if((it.ok||0)>2)sc+=50}}
+    else{if(ix<bx+8&&!it.hit){it.hit=1;if(now>inv){hp--;inv=now+1200}show(`Faltó el gesto ${GN[it.k]}`)}}});
+   function gesture(g){lastGest=g;o.b.querySelector("[data-ge]").textContent=GN[g];const tgt=items.find(it=>!it.done&&!it.hit&&GN[it.k]&&it.x-dist>bx-10&&it.x-dist<bx+W*.55);
+    if((g==="hup"||g==="yah")&&!jump){jump=1;vy=430}
+    if(tgt){if(tgt.k===g){tgt.done=1;sc+=g==="yah"?120:70;show(`¡${GN[g]} perfecto!`)}else show(`Ese era ${GN[tgt.k]}, no ${GN[g]}`)}}
+   /* dibujo */
+   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#3a0f6a");g.addColorStop(1,"#12061f");x.fillStyle=g;x.fillRect(0,0,W,H);
+   x.fillStyle="#ffffff10";for(let i=0;i<6;i++){const hx=((i*W*.4-dist*.3)%(W*2.4)+W*2.4)%(W*2.4)-W*.4;x.beginPath();x.arc(hx,G+20,W*.35,Math.PI,0);x.fill()}
+   x.fillStyle="#2a0d4a";x.fillRect(0,G,W,H-G);x.fillStyle="#8a2be2";x.fillRect(0,G,W,4);
+   items.forEach(it=>{const ix=it.x-dist;if(ix>W+40||ix+it.w<-40)return;
+    if(it.k==="wall"){const wh=it.h*MAXH;x.fillStyle=it.hit?"#a8324e":"#b57bff";rr(x,ix,G-wh,it.w,wh,6);x.fill()}
+    else if(it.k==="tunnel"){x.fillStyle="#ffffff12";x.fillRect(ix,G-.68*MAXH,it.w,(.68-.3)*MAXH);x.strokeStyle="#46e39a";x.setLineDash([6,6]);x.strokeRect(ix,G-.68*MAXH,it.w,(.68-.3)*MAXH);x.setLineDash([]);x.fillStyle="#46e39a";x.font="700 12px Poppins";x.fillText("TÚNEL · «aaa» parejo",ix+8,G-.68*MAXH-8)}
+    else if(!it.done){const big=it.k==="yah";x.fillStyle=it.hit?"#a8324e":it.k==="ha"?"#ff9a3c":it.k==="hup"?"#3cc3ff":"#ff4fa8";const s=big?70:44;
+     if(it.k==="hup"){x.fillStyle="#07030d";x.fillRect(ix,G,s,H-G);x.fillStyle="#3cc3ff"}
+     rr(x,ix,G-s,s,s,10);x.fill();x.fillStyle="#fff";x.font=`800 ${big?16:13}px Poppins`;x.textAlign="center";x.fillText(GN[it.k],ix+s/2,G-s/2+5);x.textAlign="left"}});
+   /* Burbuja */
+   const blink=now<inv&&Math.floor(now/120)%2;if(!blink){x.save();x.translate(bx,by-18);const sq=1+(charge*.25);x.scale(sq,1/sq);
+    x.fillStyle="#7ad7ff";x.beginPath();x.arc(0,0,18,0,7);x.fill();x.fillStyle="#ffffff88";x.beginPath();x.arc(-6,-7,5,0,7);x.fill();
+    x.fillStyle="#12061f";x.beginPath();x.arc(-5,1,2.6,0,7);x.arc(6,1,2.6,0,7);x.fill();
+    const mo=Math.max(0,Math.min(1,(rel+5)/25));x.beginPath();x.ellipse(1,8,4,1+mo*5,0,0,7);x.fill();x.restore();
+    if(charge>0){x.strokeStyle="#ff4fa8";x.lineWidth=3;x.beginPath();x.arc(bx,by-18,24,-Math.PI/2,-Math.PI/2+charge*6.28);x.stroke();x.lineWidth=1}}
+   if(msg&&now-msgT<1400){x.fillStyle="#fff";x.font="800 16px Poppins";x.textAlign="center";x.fillText(msg,W/2,34);x.textAlign="left"}
+   x.fillStyle="#ffffff22";x.fillRect(10,H-14,W-20,5);x.fillStyle="#ffd447";x.fillRect(10,H-14,(W-20)*Math.min(1,dist/END),5);
+   o.b.querySelector("[data-hp]").textContent="❤".repeat(Math.max(0,hp))+"♡".repeat(Math.max(0,3-hp));o.b.querySelector("[data-sc]").textContent=Math.round(sc)+" pts";
+   if(hp<=0||dist>=END){st();end(Math.round(sc),dist>=END)}});
+  function end(score,win){const g=items.filter(i=>GN[i.k]),gOk=g.filter(i=>i.done).length,tu=items.filter(i=>i.k==="tunnel"),tOk=tu.filter(i=>(i.ok||0)>2).length;
+   const res={score,note:`${gOk}/${g.length} gestos · ${tOk}/${tu.length} túneles`};
+   if(cfg.onEnd)return cfg.onEnd(res);
+   const best=ST.best.salto||0;if(score>best){ST.best.salto=score;save()}
+   o.b.innerHTML=`<div style="text-align:center"><span class="kk">${win?"¡LLEGASTE A LA META!":"FIN DE LA PARTIDA"}</span><div class="gm-big" style="margin:8px 0">${score}</div><p>${score>best?"¡Nuevo récord!":"Récord: "+best}</p></div>
+    <div class="gm-res"><div><strong>${gOk}/${g.length}</strong>gestos de batalla</div><div><strong>${tOk}/${tu.length}</strong>túneles con aire parejo</div></div>
+    <div data-ck></div><div data-snap></div><button class="gm-btn s" data-again>Jugar otra vez</button><div class="gm-tip">${esc(tip())}</div>`;
+   check(o.b.querySelector("[data-ck]"));o.b.querySelector("[data-snap]").appendChild(snap(o,"Salto de proyección",[["Puntaje",score+" pts"],["Gestos de batalla",gOk+" de "+g.length],["Túneles con aire parejo",tOk+" de "+tu.length]],win?"Llegó a la meta":"Partida terminada"));
+   o.b.querySelector("[data-again]").onclick=play;cfg.onXP&&cfg.onXP(Math.min(40,10+Math.round(score/40)),`Salto: +${Math.min(40,10+Math.round(score/40))} XP`)}}
+ return o}
+const GN={ha:"¡HA!",hup:"¡HUP!",yah:"¡YAAAH!"};
+function mkRand(seed){let s=Math.floor((seed||Math.random())*2147483647)||7;return()=>(s=s*16807%2147483647)/2147483647}
+function rnd2(R,a){return a[Math.floor(R()*a.length)]}
+
+/* ====================== 2. TRABALENGUAS TURBO ====================== */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const norm=w=>w.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-zñ0-9]/g,"");
+function lev(a,b){const m=[];for(let i=0;i<=a.length;i++){m[i]=[i];for(let j=1;j<=b.length;j++)m[i][j]=i?Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return m[a.length][b.length]}
+function lengua(host,cfg={}){const o=shell(host,cfg.duel?`Trabalenguas · turno de ${cfg.duel}`:"Trabalenguas turbo");const R=mkRand(cfg.seed);
+ let ti=cfg.duel?Math.floor(R()*D.TRABA.length):0,lv=2;const canSR=!!SR&&navigator.onLine!==false;let modeA=canSR;
+ function menu(){o.b.innerHTML=`<span class="kk">ZONA ARTICULADORES</span><h3>Trabalenguas turbo</h3><p>${canSR?"El celular reconoce tus palabras y mide tu velocidad.":"Sin reconocimiento de voz en este navegador o sin internet: jugarás en modo ritmo (una sílaba por golpe)."}</p>
+  <div class="gm-chips">${canSR?`<button data-m="a" class="${modeA?"on":""}">Reconocer palabras</button>`:""}<button data-m="b" class="${modeA?"":"on"}">Modo ritmo (sin internet)</button></div>
+  <div class="gm-card"><b>Trabalenguas</b><div class="gm-chips">${D.TRABA.map((t,i)=>`<button data-t="${i}" class="${i===ti?"on":""}">${esc(t.f)}</button>`).join("")}</div><div class="gm-tx" style="color:#1d1030">${esc(D.TRABA[ti].t)}</div></div>
+  <div class="gm-card"><b>Velocidad objetivo (tabla CPS-V)</b><div class="gm-lv">${D.CPS.map((c,i)=>`<button data-l="${i}" class="${i===lv?"on":""}"><b>${c[0]}</b>${c[1]}<br>${c[2]} cps</button>`).join("")}</div></div>
+  <button class="gm-btn p" data-go>¡A soltar la lengua!</button><div class="gm-tip">${esc(tip(12))}</div>`;
+  o.b.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{modeA=b.dataset.m==="a";menu()});o.b.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ti=+b.dataset.t;menu()});o.b.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lv=+b.dataset.l;menu()});
+  o.b.querySelector("[data-go]").onclick=()=>modeA?playA():calibrate(o,playB,"En modo ritmo el juego cuenta los golpes de voz: necesita saber tu volumen normal.")}
+ const T=()=>D.TRABA[ti].t,words=()=>T().split(/\s+/),chars=()=>T().replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,"").length;
+ function txt(st){return `<div class="gm-tx">${words().map((w,i)=>`<span class="${st[i]||""}">${esc(w)}</span>`).join(" ")}</div>`}
+ function playA(){const W=words(),N=W.map(norm);let st=[],t0=0,t1=0,done=false;
+  o.b.innerHTML=`<span class="kk">NIVEL ${D.CPS[lv][0]} · META ${D.CPS[lv][2]} CPS</span><h3>Di el trabalenguas</h3>${txt(st)}<div class="gm-hud"><span data-t>0.0 s</span><span data-c>— cps</span></div><p data-s>Escuchando… empieza cuando quieras.</p><button class="gm-btn s" data-stop>Terminé</button>`;
+  const rec=new SR();rec.lang="es-CO";rec.continuous=true;rec.interimResults=true;
+  rec.onresult=e=>{if(!t0)t0=performance.now();let said="";for(let i=0;i<e.results.length;i++)said+=" "+e.results[i][0].transcript;
+   const S=said.split(/\s+/).map(norm).filter(Boolean);st=[];let j=0,lastOk=-1;N.forEach((w,i)=>{if(!w){st[i]="ok";return}let k=-1;for(let q=j;q<Math.min(S.length,j+3);q++){if(S[q]===w||(w.length>4&&lev(S[q],w)<=1)){k=q;break}}if(k>=0){st[i]="ok";j=k+1;lastOk=i}});
+   for(let i=0;i<lastOk;i++)if(!st[i])st[i]="bad";t1=performance.now();o.b.querySelector(".gm-tx").outerHTML=txt(st);
+   if(st.filter(s=>s==="ok").length===N.length)finish()};
+  rec.onerror=e=>{if(e.error==="network"||e.error==="not-allowed"||e.error==="service-not-allowed"){modeA=false;o.b.querySelector("[data-s]").textContent="El reconocimiento no está disponible: cambiamos a modo ritmo.";setTimeout(()=>calibrate(o,playB),1200)}};
+  rec.onend=()=>{if(!done&&modeA)try{rec.start()}catch(e){}};try{rec.start()}catch(e){}o.stops.push(()=>{done=true;try{rec.abort()}catch(e){}});
+  const tk=o.loop(now=>{if(t0){const s=((t1||now)-t0)/1000;o.b.querySelector("[data-t]").textContent=s.toFixed(1)+" s"}});
+  o.b.querySelector("[data-stop]").onclick=finish;
+  function finish(){if(done)return;done=true;tk();try{rec.stop()}catch(e){}const secs=Math.max(.5,((t1||performance.now())-(t0||performance.now()))/1000),ok=st.filter(s=>s==="ok").length,acc=Math.round(ok/W.length*100),cps=chars()/secs;
+   result({acc,cps,mode:"Reconocimiento de palabras"})}}
+ function playB(){/* modo ritmo: metrónomo a la velocidad del nivel; una sílaba por golpe */
+  const sylls=window.ADAPT?words().map(w=>Math.max(1,ADAPT.analyze(w).syl)):words().map(()=>2),total=sylls.reduce((a,b)=>a+b,0);
+  const sps=D.CPS[lv][2]/2.3,beat=1/sps,lead=4*.6;let k=-1,hits=0,onsets=[],prevOn=false;const t0=performance.now()/1000+lead+.3;
+  o.b.innerHTML=`<span class="kk">MODO RITMO · ${sps.toFixed(1)} SÍLABAS POR SEGUNDO</span><h3>Una sílaba por golpe</h3>${txt([])}<div class="gm-hud"><span data-b>Prepárate…</span><span data-h>0 aciertos</span></div><div class="gm-meter"><i data-m></i></div>`;demoBtn(o);
+  for(let i=0;i<4;i++)setTimeout(()=>click(i===3),(.3+i*.6)*1000);
+  const st=o.loop(()=>{const now=performance.now()/1000,r=read(false),on=r.rel>6;o.b.querySelector("[data-m]").style.width=Math.max(0,Math.min(100,(r.rel+10)*2.5))+"%";
+   if(on&&!prevOn)onsets.push(now);prevOn=on;
+   const b=Math.floor((now-t0)/beat);if(b>k&&b>=0&&b<total){k=b;click(false);let acc=0,wi=0;for(;wi<sylls.length;wi++){acc+=sylls[wi];if(b<acc)break}
+    o.b.querySelector(".gm-tx").outerHTML=txt(words().map((_,i)=>i<wi?"ok":i===wi?"cur":""));o.b.querySelector("[data-b]").textContent=`Golpe ${b+1} de ${total}`}
+   if(now>t0+total*beat+.4){st();const beats=[...Array(total)].map((_,i)=>t0+i*beat);hits=beats.filter(bt=>onsets.some(q=>Math.abs(q-bt)<Math.min(.16,beat*.45))).length;
+    result({acc:Math.round(hits/total*100),cps:D.CPS[lv][2]*(hits/total),mode:"Ritmo de sílabas"})}})}
+ function result(r){const tgt=D.CPS[lv][2],lvl=D.CPS.reduce((a,c,i)=>r.cps>=c[2]*.92?i:a,0),score=Math.round(r.acc*(.5+.5*Math.min(1.3,r.cps/tgt))*(1+lv*.15));
+  const res={score,note:`${r.acc}% precisión · ${r.cps.toFixed(1)} cps`};if(cfg.onEnd)return cfg.onEnd(res);
+  o.b.innerHTML=`<div style="text-align:center"><span class="kk">${esc(r.mode).toUpperCase()}</span><div class="gm-big" style="margin:8px 0">${score}</div></div>
+   <div class="gm-res"><div><strong>${r.acc}%</strong>palabras o golpes limpios</div><div><strong>${r.cps.toFixed(1)}</strong>caracteres por segundo · alcanzaste ${D.CPS[lvl][0]}</div></div>
+   <div class="gm-card" style="font-size:14px">${r.acc<80?"Baja un nivel de velocidad: primero limpio, después rápido.":r.cps<tgt*.9?"Limpio pero lento: sube el ritmo sin tensar la mandíbula.":"¡Limpio y a la velocidad objetivo! Prueba el siguiente nivel."}</div>
+   <div data-ck></div><div data-snap></div><button class="gm-btn s" data-again>Otra vez</button><div class="gm-tip">${esc(tip(12))}</div>`;
+  check(o.b.querySelector("[data-ck]"));o.b.querySelector("[data-snap]").appendChild(snap(o,"Trabalenguas turbo",[["Trabalenguas",D.TRABA[ti].t],["Precisión",r.acc+"%"],["Velocidad",r.cps.toFixed(1)+" cps (meta "+tgt+")"],["Puntaje",score+" pts"]],r.mode));
+  o.b.querySelector("[data-again]").onclick=menu;cfg.onXP&&cfg.onXP(15,"Trabalenguas +15 XP")}
+ menu();return o}
+
+/* ====================== 3. ECO DE ENTONACIÓN ====================== */
+function baseMidi(){const c=ST.carnet;return c?Math.round(c.lo+(c.hi-c.lo)*.3):null}
+function eco(host,cfg={}){const o=shell(host,cfg.duel?`Eco · turno de ${cfg.duel}`:"Eco de entonación");const R=mkRand(cfg.seed);
+ let tab=cfg.duel?"eco":"eco",ei=cfg.duel?Math.floor(R()*D.ECO.length):0,si=0;
+ function menu(){o.b.innerHTML=`<span class="kk">ZONA SALIDA · OÍDO</span><h3>Eco de entonación</h3><p>Escucha la melodía y repítela. En doblaje así se copia la intención del actor: no las notas exactas, sino cómo sube y baja la frase.</p>
+  <div class="gm-chips"><button data-tab="eco" class="${tab==="eco"?"on":""}">Eco de diálogos</button><button data-tab="esc" class="${tab==="esc"?"on":""}">Intervalos y glissandos</button></div>
+  ${tab==="eco"?`<div class="gm-card"><div class="gm-chips">${D.ECO.map((e,i)=>`<button data-e="${i}" class="${i===ei?"on":""}">${esc(e.who)}</button>`).join("")}</div><div class="gm-tx" style="color:#1d1030">${esc(D.ECO[ei].t)}</div><p style="font-size:13.5px">🎭 ${esc(D.ECO[ei].int)}</p></div>`
+   :`<div class="gm-card"><div class="gm-chips">${D.SCALES.map((e,i)=>`<button data-s="${i}" class="${i===si?"on":""}">${esc(e.n)}</button>`).join("")}</div><p style="font-size:14px">${esc(D.SCALES[si].d)} · canta en «u» o «a»</p></div>`}
+  ${ST.carnet?`<p style="font-size:13px">Nota base según tu carnet: <b>${nn(baseMidi())}</b></p>`:`<p style="font-size:13px">Sin carnet de voz: la nota base se toma de tu voz al calibrar. Haz el test de rango para afinarlo.</p>`}
+  <button class="gm-btn p" data-go>Escuchar y repetir</button><div class="gm-tip">${esc(tip(0))}</div>`;
+  o.b.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;menu()});o.b.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{ei=+b.dataset.e;menu()});o.b.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{si=+b.dataset.s;menu()});
+  o.b.querySelector("[data-go]").onclick=async()=>{await mic();let base=baseMidi();if(base==null){base=await speakBase()}tab==="eco"?play(D.ECO[ei],base):scale(D.SCALES[si],base)}}
+ async function speakBase(){return new Promise(res=>{o.b.innerHTML=`<span class="kk">NOTA BASE</span><h3>Di «aaa» cómodo, 2 segundos</h3><div class="gm-meter"><i data-m></i></div>`;demoBtn(o,()=>57);const v=[],t0=performance.now();
+  const st=o.loop(()=>{const r=read(true);o.b.querySelector("[data-m]").style.width=Math.min(100,Math.max(0,(r.db+70)*1.6))+"%";if(r.m)v.push(r.m);if(performance.now()-t0>2200){st();v.sort((a,b)=>a-b);res(v.length?Math.round(v[Math.floor(v.length/2)]):55)}})})}
+ /* dibujo de contornos: objetivo y voz */
+ function canvas(){const cv=document.createElement("canvas");cv.className="gm-cv";const W=o.b.clientWidth-32,H=Math.round(W*.62);cv.width=W*2;cv.height=H*2;cv.style.height=H+"px";const x=cv.getContext("2d");x.scale(2,2);return{cv,x,W,H}}
+ function drawC({x,W,H},tg,me,lo,hi,prog,lab){x.fillStyle="#1a0833";x.fillRect(0,0,W,H);const Y=s=>H-14-(s-lo)/(hi-lo)*(H-28);
+  x.strokeStyle="#ffffff14";for(let s=Math.ceil(lo);s<=hi;s++){x.beginPath();x.moveTo(0,Y(s));x.lineTo(W,Y(s));x.stroke()}
+  x.lineWidth=10;x.lineCap="round";x.strokeStyle="#b57bff55";x.beginPath();let pen=false;tg.forEach(([t,s])=>{if(s==null){pen=false;return}const X=t*W;pen?x.lineTo(X,Y(s)):x.moveTo(X,Y(s));pen=true});x.stroke();
+  x.lineWidth=3;x.strokeStyle="#ff7ae0";x.beginPath();pen=false;me.forEach(([t,s])=>{if(s==null){pen=false;return}const X=t*W;pen?x.lineTo(X,Y(s)):x.moveTo(X,Y(s));pen=true});x.stroke();x.lineWidth=1;
+  if(prog!=null){x.fillStyle="#ffd447";x.fillRect(prog*W,0,2,H)}if(lab){x.fillStyle="#fff";x.font="700 13px Poppins";x.fillText(lab,10,20)}}
+ function interp(c,t){let a=c[0];for(const p of c){if(p[0]>=t){if(p[1]==null||a[1]==null)return p[1]==null?null:a[1]==null?p[1]:a[1];const k=(t-a[0])/((p[0]-a[0])||1);return a[1]+(p[1]-a[1])*k}a=p}return c[c.length-1][1]}
+ function play(e,base){const C=canvas();o.b.innerHTML=`<span class="kk">${esc(e.who)} · ${esc(e.w)}</span><h3 style="font-size:20px">${esc(e.t)}</h3><div data-cv></div><div class="gm-hud"><span data-st>Escucha la melodía…</span></div><p style="font-size:13px">Violeta: la melodía del actor. Rosa: tu voz.</p>`;
+  o.b.querySelector("[data-cv]").appendChild(C.cv);demoBtn(o,()=>base+3);const tg=e.c,lo=-6,hi=10;drawC(C,tg,[],lo,hi,null,"Escucha");
+  hum(tg,base,e.dur);setTimeout(()=>{o.b.querySelector("[data-st]").textContent="Prepárate: 3, 2, 1…";[0,1,2].forEach(i=>setTimeout(()=>click(i===2),i*500))},e.dur*1000+500);
+  setTimeout(()=>{o.b.querySelector("[data-st]").textContent="¡Tu turno! Di la frase con esa melodía";const raw=[],t0=performance.now(),L=e.dur*1.6;
+   const st=o.loop(now=>{const t=(now-t0)/1000,r=read(true);raw.push([t,r.m&&r.rel>-4?r.m:null]);
+    const v=raw.filter(p=>p[1]);const med=v.length?v.map(p=>p[1]).sort((a,b)=>a-b)[Math.floor(v.length/2)]:base;
+    drawC(C,tg,raw.map(([tt,m])=>[tt/L,m==null?null:m-med+avg(tg)]),lo,hi,t/L,"Tu turno");if(t>L){st();score(e,raw,tg,C,lo,hi)}})},e.dur*1000+2000)}
+ function avg(c){const v=c.filter(p=>p[1]!=null).map(p=>p[1]);return v.reduce((a,b)=>a+b,0)/v.length}
+ function score(e,raw,tg,C,lo,hi){const v=raw.filter(p=>p[1]!=null);if(v.length<8){o.b.querySelector("[data-st]").innerHTML="No escuché tu voz. <button class='gm-btn s' data-r>Repetir</button>";o.b.querySelector("[data-r]").onclick=menu;return}
+  /* alinea en tiempo del primer al último sonido, centra en la mediana y compara */
+  const ta=v[0][0],tb=v[v.length-1][0],sm=v.map(([t,m])=>[(t-ta)/((tb-ta)||1),m]);for(let i=2;i<sm.length-2;i++){const w=[sm[i-2][1],sm[i-1][1],sm[i][1],sm[i+1][1],sm[i+2][1]].sort((a,b)=>a-b);sm[i]=[sm[i][0],w[2]]}
+  const med=sm.map(p=>p[1]).sort((a,b)=>a-b)[Math.floor(sm.length/2)],A=avg(tg);let err=0,n=0;const me=sm.map(([t,m])=>{let s=m-med;while(s>9)s-=12;while(s<-9)s+=12;const g=interp(tg,t);if(g!=null){err+=Math.min(6,Math.abs(s+A-g));n++}return[t,s+A]});
+  const mae=n?err/n:6;const myR=Math.max(...me.map(p=>p[1]))-Math.min(...me.map(p=>p[1])),tgR=Math.max(...tg.filter(p=>p[1]!=null).map(p=>p[1]))-Math.min(...tg.filter(p=>p[1]!=null).map(p=>p[1]));
+  const pts=Math.max(0,Math.round((100-mae*30)*Math.min(1,.25+myR/Math.max(1,tgR))));const endT=me.slice(-Math.max(3,Math.floor(me.length*.15))),endMe=endT[endT.length-1][1]-endT[0][1],endTg=tg[tg.length-1][1]-interp(tg,.85);
+  drawC(C,tg,me,lo,hi,null,"Resultado");
+  const fb=[];const dTg=Math.abs(endTg)<1?0:Math.sign(endTg),dMe=Math.abs(endMe)<1?0:Math.sign(endMe),dn=d=>d>0?"sube":d<0?"baja":"se mantiene";
+  fb.push(dTg===dMe?"El final de tu frase va en la misma dirección que el del actor.":`El actor ${dn(dTg)} al final y tu voz ${dMe>0?"sube":dMe<0?"baja":"se queda plana"}: ahí cambia la intención (pregunta, orden o sarcasmo).`);
+  fb.push(myR<tgR*.6?`Tu melodía es plana: el actor mueve unos ${Math.round(tgR)} semitonos y tú ${Math.round(myR)}. Exagera un poco más.`:myR>tgR*1.6?"Te moviste más que el actor: cuidado con sobreactuar.":"Tu rango de melodía es parecido al del actor.");
+  const res={score:pts,note:`melodía ${pts}%`};if(cfg.onEnd)return cfg.onEnd(res);
+  o.b.insertAdjacentHTML("beforeend",`<div style="text-align:center;margin-top:8px"><div class="gm-big">${pts}%</div><p>parecido con la melodía del actor</p></div><div class="gm-card"><ul class="gm-list">${fb.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></div><div data-ck></div><div data-snap></div><button class="gm-btn s" data-again>Otra línea</button><div class="gm-tip">${esc(tip(9))}</div>`);
+  o.b.querySelector("[data-st]").textContent="¡Listo!";check(o.b.querySelector("[data-ck]"));o.b.querySelector("[data-snap]").appendChild(snap(o,"Eco de entonación",[["Línea",e.who+": "+e.t],["Parecido de melodía",pts+"%"],["Final de la frase",fb[0]]],e.int));
+  o.b.querySelector("[data-again]").onclick=menu;cfg.onXP&&cfg.onXP(15,"Eco +15 XP")}
+ function scale(sc,base){const C=canvas();const seq=[];let t=0;sc.s.forEach(s=>{seq.push([t,s]);t+=sc.dur});const L=t;const tg=sc.gl?sc.s.map((s,i)=>[i/(sc.s.length-1),s]):seq.flatMap(([a,s])=>[[a/L,s],[(a+sc.dur*.96)/L,s],[(a+sc.dur*.97)/L,null]]);
+  o.b.innerHTML=`<span class="kk">${esc(sc.n).toUpperCase()} · BASE ${nn(base)}</span><h3 style="font-size:20px">${esc(sc.d)}</h3><div data-cv></div><div class="gm-hud"><span data-st>Escucha…</span><span data-ok></span></div><p style="font-size:13px">Violeta: notas objetivo. Rosa: tu voz. Cuenta como afinado si estás a menos de ½ tono, en cualquier octava.</p>`;
+  o.b.querySelector("[data-cv]").appendChild(C.cv);demoBtn(o,()=>base+2);const lo=Math.min(...sc.s)-3,hi=Math.max(...sc.s)+3;drawC(C,tg,[],lo,hi,null,"Escucha");
+  if(sc.gl)hum(sc.s.map((s,i)=>[i/(sc.s.length-1),s]),base,L,.14);else sc.s.forEach((s,i)=>tone(base+s,i*sc.dur+.05,sc.dur*.92));
+  setTimeout(()=>{[0,1,2].forEach(i=>setTimeout(()=>click(i===2),i*500))},L*1000+400);
+  setTimeout(()=>{o.b.querySelector("[data-st]").textContent="¡Canta!";const t0=performance.now(),me=[];let inT=0,all=0;
+   const st=o.loop(now=>{const tt=(now-t0)/1000,r=read(true),g=interp(tg,tt/L);let s=null;const gg=g!=null?g:(me.length&&me[me.length-1][1]!=null?me[me.length-1][1]:0);if(r.m&&r.rel>-4){s=r.m-base;while(s-gg>6)s-=12;while(gg-s>6)s+=12}
+    if(g!=null){all++;if(s!=null&&Math.abs(s-g)<=.5)inT++}me.push([tt/L,s]);drawC(C,tg,me,lo,hi,tt/L,"Tu turno");o.b.querySelector("[data-ok]").textContent=all?Math.round(inT/all*100)+"% afinado":"";
+    if(tt>L){st();const pts=all?Math.round(inT/all*100):0;const res={score:pts,note:`${pts}% afinado`};if(cfg.onEnd)return cfg.onEnd(res);
+     o.b.insertAdjacentHTML("beforeend",`<div style="text-align:center"><div class="gm-big">${pts}%</div><p>del tiempo dentro de ±½ tono</p></div><div class="gm-card" style="font-size:14px">${pts<40?"Escucha otra vez y canta más suave: la afinación mejora con menos aire y más dirección.":pts<75?"Vas bien. Cuida los saltos: piensa la nota antes de cantarla.":"¡Muy afinado! Prueba el siguiente ejercicio."}</div><div data-snap></div><button class="gm-btn s" data-again>Otro ejercicio</button><div class="gm-tip">${esc(tip(4))}</div>`);
+     o.b.querySelector("[data-snap]").appendChild(snap(o,"Afinación · "+sc.n,[["Ejercicio",sc.d],["Nota base",nn(base)],["Tiempo afinado",pts+"%"]]));o.b.querySelector("[data-again]").onclick=menu;cfg.onXP&&cfg.onXP(12,"Afinación +12 XP")}})},L*1000+2000)}
+ menu();return o}
+
+/* ====================== 4. TEST DE RANGO VOCAL ====================== */
+const TES=[["Soprano",60,84],["Mezzosoprano",57,81],["Contralto",55,77],["Tenor",50,69],["Barítono",43,64],["Bajo",40,64]];
+function classify(lo,hi){return TES.map(([n,a,b])=>({n,a,b,d:Math.abs(lo-a)+Math.abs(hi-b)*.8})).sort((p,q)=>p.d-q.d)}
+function piano(lo,hi,marks){const a=36,b=88,isB=m=>[1,3,6,8,10].includes(m%12);const wi=[];let n=0;for(let m=a;m<=b;m++){wi[m]=n;if(!isB(m))n++}
+ const ww=100/n,X=m=>isB(m)?wi[m]*ww-ww*.35:wi[m]*ww,Xc=m=>X(m)+(isB(m)?ww*.35:ww*.5);
+ let s=`<svg viewBox="0 0 100 30" style="width:100%;margin-top:8px" role="img" aria-label="Teclado con tu rango">`;
+ for(let m=a;m<=b;m++)if(!isB(m))s+=`<rect x="${X(m)+.1}" y="0" width="${ww-.2}" height="14" rx=".5" fill="${m>=lo&&m<=hi?"#ff7ae0":"#e5d4fa"}"/>`;
+ for(let m=a;m<=b;m++)if(isB(m))s+=`<rect x="${X(m)}" y="0" width="${ww*.7}" height="8.5" rx=".4" fill="${m>=lo&&m<=hi?"#b5179e":"#2a1a40"}"/>`;
+ for(let m=a;m<=b;m+=12)s+=`<text x="${X(m)+.3}" y="18.5" font-size="2.6" fill="#cdb8f2">Do${m/12-1}</text>`;
+ (marks||[]).forEach(([nm,x1,x2],i)=>{s+=`<rect x="${Xc(x1)}" y="${21+i*3}" width="${Xc(x2)-Xc(x1)}" height="2" rx="1" fill="#46e39a"/><text x="${Xc(x2)+1}" y="${22.8+i*3}" font-size="2.4" fill="#46e39a">${nm}</text>`});return s+"</svg>"}
+function rango(host,cfg={}){const o=shell(host,"Test de rango vocal");
+ o.b.innerHTML=`<span class="kk">CARNET DE VOZ</span><h3>Descubre tu tesitura</h3><p>La app toca una nota y tú la cantas en «a». Bajamos de medio tono en medio tono y después subimos, hasta donde estés cómodo.</p>
+  <div class="gm-card" style="font-size:14px">⚠️ Hazlo después del calentamiento. Nunca fuerces ni llegues al dolor: «cómodo» es la regla. El resultado es orientativo: la tesitura también depende del timbre y de dónde cambia tu voz.</div>
+  ${ST.carnet?`<div class="gm-card"><b>Tu carnet actual:</b> ${esc(ST.carnet.tes)} · ${nn(ST.carnet.lo)} a ${nn(ST.carnet.hi)}</div>`:""}
+  <button class="gm-btn p" data-go>Empezar test (2 minutos)</button><div class="gm-tip">${esc(tip(5))}</div>`;
+ o.b.querySelector("[data-go]").onclick=async()=>{await mic();start()};
+ async function start(){o.b.innerHTML=`<span class="kk">NOTA DE PARTIDA</span><h3>Di «aaa» en tu tono cómodo</h3><div class="gm-meter"><i data-m></i></div>`;demoBtn(o,()=>55);const v=[],t0=performance.now();
+  const st=o.loop(()=>{const r=read(true);o.b.querySelector("[data-m]").style.width=Math.min(100,Math.max(0,(r.db+70)*1.6))+"%";if(r.m)v.push(r.m);if(performance.now()-t0>2200){st();v.sort((a,b)=>a-b);const m0=v.length?Math.round(v[Math.floor(v.length/2)]):55;walk(m0,-1,m0,lo=>walk(m0+1,1,m0,hi=>done(lo,hi)))}})}
+ function walk(m,dir,m0,cb){let fails=0,best=dir<0?m0:m0;
+  function step(){o.b.innerHTML=`<span class="kk">${dir<0?"BAJANDO":"SUBIENDO"}</span><div class="gm-big" style="margin:10px 0">${nn(m)}</div><p data-s>Escucha la nota…</p><div class="gm-meter"><i data-m></i></div><div class="gm-hud"><span data-h>Sostén 0.5 s</span></div><button class="gm-btn s" data-stop>${dir<0?"Ya no estoy cómodo abajo":"Ya no estoy cómodo arriba"}</button><div class="gm-tip">${esc(tip(dir<0?13:6))}</div>`;
+   demoBtn(o,()=>m);o.b.querySelector("[data-stop]").onclick=()=>{stopAll();cb(best)};tone(m,0,1);let st=null;const tmo=setTimeout(()=>{o.b.querySelector("[data-s]").textContent="¡Canta «aaa»!";const t0=performance.now();let hold=0,last=t0;
+    st=o.loop(now=>{const dt=(now-last)/1000;last=now;const r=read(true);const ok=r.m&&Math.abs(r.m-m)<=.75;if(ok)hold+=dt;else hold=Math.max(0,hold-dt*.5);o.b.querySelector("[data-m]").style.width=Math.min(100,hold/.5*100)+"%";
+     o.b.querySelector("[data-h]").textContent=r.m?`Cantas ${nn(r.m)}`:"…";
+     if(hold>=.5){stopAll();best=m;fails=0;m+=dir;step()}else if(now-t0>3500){stopAll();fails++;if(fails>=2)cb(best);else{o.b.querySelector("[data-s]").textContent="Otra vez…";step()}}})},1100);
+   function stopAll(){clearTimeout(tmo);st&&st()}o.stops.push(stopAll)}
+  step()}
+ function done(lo,hi){if(hi<lo)hi=lo;const cl=classify(lo,hi),t=cl[0],span=hi-lo,c1=Math.round(lo+span*.25),c2=Math.round(hi-span*.25);
+  ST.carnet={lo,hi,tes:t.n,c1,c2,date:Date.now()};save();
+  o.b.innerHTML=`<span class="kk">TU CARNET DE VOZ</span><div class="gm-arq" style="text-align:left"><div class="k">TESITURA MÁS CERCANA</div><div class="n">${esc(t.n)}</div><div style="margin-top:6px">Rango: <b>${nn(lo)} a ${nn(hi)}</b> (${span} semitonos)<br>Zona cómoda para hablar y doblar: <b>${nn(c1)} a ${nn(c2)}</b></div></div>
+   ${piano(lo,hi,[[t.n,t.a,t.b]])}<p style="font-size:12.5px">Rosa: tu rango. Verde: rango de ${esc(t.n)} según la infografía del curso (${nn(t.a)} a ${nn(t.b)}).</p>
+   <div class="gm-card"><b>Las seis tesituras</b><ul class="gm-list">${cl.map(c=>`<li>${esc(c.n)}: ${nn(c.a)} a ${nn(c.b)}${c===t?" ← la tuya":""}</li>`).join("")}</ul></div>
+   <div data-ck></div><div data-snap></div><button class="gm-btn s" data-again>Repetir test</button><div class="gm-tip">${esc(tip(10))}</div>`;
+  check(o.b.querySelector("[data-ck]"));o.b.querySelector("[data-snap]").appendChild(snap(o,"Carnet de voz · "+t.n,[["Rango",nn(lo)+" a "+nn(hi)+" ("+span+" semitonos)"],["Zona cómoda",nn(c1)+" a "+nn(c2)],["Tesitura más cercana",t.n],["Segunda opción",cl[1].n]],"Resultado orientativo. Repetir después del calentamiento."));
+  o.b.querySelector("[data-again]").onclick=start;cfg.onXP&&cfg.onXP(30,"¡Carnet de voz listo! +30 XP")}
+ return o}
+
+/* ====================== 5. ARQUETIPOS + IKIGAI (registros) ====================== */
+function floorOf(m){const c=ST.carnet;const lo=c?c.lo:45,hi=c?c.hi:72;const p=(m-lo)/((hi-lo)||1);return p<.42?"Pecho":p<.68?"Mixta":"Cabeza"}
+function arq(host,cfg={}){const o=shell(host,cfg.duel?`Arquetipo · turno de ${cfg.duel}`:"Arquetipos y registros");let A,I;const pick={reg:"Mixta",ri:"Medio",in:"Media",res:"Máscara",at:"Suave"};
+ function intro(){o.b.innerHTML=`<span class="kk">ZONA LARINGE · REGISTROS</span><h3>Construye una voz</h3><p>La app lanza un arquetipo de Jung al azar con un estado del Ikigai. Tú propones la construcción vocal del personaje: registro (pecho, mixta o cabeza), ritmo, intensidad, resonancia y ataque. Después la pruebas con el micrófono.</p>
+  ${ST.carnet?"":`<div class="gm-card" style="font-size:14px">Consejo: haz primero el test de rango. Sin carnet, el ascensor de registros usa un rango general.</div>`}<button class="gm-btn p" data-go>Lanzar arquetipo</button><div class="gm-tip">${esc(tip(8))}</div>`;o.b.querySelector("[data-go]").onclick=roll}
+ function roll(){o.b.innerHTML=`<div class="gm-arq spin"><div class="k">ARQUETIPO</div><div class="n" data-n>…</div><div class="k" style="margin-top:10px">IKIGAI</div><div data-i style="font-weight:700">…</div></div>`;let k=0;
+  const iv=setInterval(()=>{o.b.querySelector("[data-n]").textContent=rnd(D.ARQ).n;o.b.querySelector("[data-i]").textContent=rnd(D.IKI).n;if(++k>14){clearInterval(iv);A=rnd(D.ARQ);I=rnd(D.IKI);build()}},90);o.stops.push(()=>clearInterval(iv))}
+ function sel(k,lbl,opts){return `<label>${lbl}</label><div class="gm-chips">${opts.map(v=>`<button data-k="${k}" data-v="${v}" class="${pick[k]===v?"on":""}">${v}</button>`).join("")}</div>`}
+ function build(){o.b.innerHTML=`<div class="gm-arq"><div class="k">ARQUETIPO</div><div class="n">${esc(A.n)}</div><div style="font-size:14px;margin-top:4px">Desea: ${esc(A.m)} · Teme: ${esc(A.miedo)}</div><div class="k" style="margin-top:12px">IKIGAI · ${esc(I.n).toUpperCase()}</div><div style="font-size:14px">${esc(I.d)}</div><div style="font-size:14px;margin-top:4px"><b>Se siente:</b> ${esc(I.e)}</div></div>
+  <div class="gm-card"><b>Tu propuesta de construcción vocal</b><div class="gm-sel">${sel("reg","Registro",["Pecho","Mixta","Cabeza"])}${sel("ri","Ritmo",["Lento","Medio","Rápido"])}${sel("in","Intensidad",["Suave","Media","Fuerte"])}${sel("res","Resonancia principal",["Pecho","Boca","Máscara"])}${sel("at","Ataque",["Suave","Firme"])}</div></div>
+  <div class="gm-card"><b>Línea para probar</b><div class="gm-tx" style="color:#1d1030">${esc(A.l)}</div></div><button class="gm-btn p" data-go>Probar mi voz</button><button class="gm-btn s" data-re>Lanzar otro</button>`;
+  o.b.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{pick[b.dataset.k]=b.dataset.v;b.parentNode.querySelectorAll("button").forEach(z=>z.classList.toggle("on",z===b))});
+  o.b.querySelector("[data-re]").onclick=roll;o.b.querySelector("[data-go]").onclick=async()=>{await mic();if(MIC.base===-38)calibrate(o,test,"Primero tu volumen normal, para medir la intensidad del personaje.");else test()}}
+ function test(){o.b.innerHTML=`<span class="kk">${esc(A.n).toUpperCase()} · ${esc(I.n).toUpperCase()}</span><div class="gm-tx" style="color:#1d1030">${esc(A.l)}</div><p data-s>Prepárate… 3, 2, 1</p>
+  <div class="gm-elev"><div class="gm-shaft"><i data-e></i></div><div class="gm-floors"><div data-f="Cabeza">Cabeza · terraza<br><small>vibra en frente y nariz</small></div><div data-f="Mixta">Mixta · piso del medio<br><small>vibra en la cara (máscara)</small></div><div data-f="Pecho">Pecho · planta baja<br><small>vibra en el esternón</small></div></div></div>`;
+  demoBtn(o,()=>pick.reg==="Pecho"?50:pick.reg==="Mixta"?60:68);[0,1,2].forEach(i=>setTimeout(()=>click(i===2),i*500));
+  setTimeout(()=>{o.b.querySelector("[data-s]").textContent="¡Dila con tu construcción!";const t0=performance.now(),ms=[],ls=[];let voiced=0,last=t0;
+   const st=o.loop(now=>{const dt=(now-last)/1000;last=now;const r=read(true);if(r.rel>-3){voiced+=dt;ls.push(r.rel)}if(r.m&&r.rel>-3)ms.push(r.m);
+    const c=ST.carnet,lo=c?c.lo:45,hi=c?c.hi:72;if(r.m){const p=Math.max(0,Math.min(1,(r.m-lo)/((hi-lo)||1)));o.b.querySelector("[data-e]").style.bottom=(p*166)+"px";const f=floorOf(r.m);o.b.querySelectorAll("[data-f]").forEach(d=>d.classList.toggle("on",d.dataset.f===f))}
+    if(now-t0>6000){st();evalr(ms,ls,voiced)}})},1500)}
+ function evalr(ms,ls,voiced){if(ms.length<10){o.b.querySelector("[data-s]").innerHTML="No escuché la línea. <button class='gm-btn s' data-r>Intentar otra vez</button>";o.b.querySelector("[data-r]").onclick=test;return}
+  ms.sort((a,b)=>a-b);const med=ms[Math.floor(ms.length/2)],reg=floorOf(med),syl=window.ADAPT?ADAPT.analyze(A.l).syl:16,sps=syl/Math.max(.8,voiced),ri=sps<3.6?"Lento":sps<5.6?"Medio":"Rápido";
+  ls.sort((a,b)=>a-b);const lv=ls.length?ls[Math.floor(ls.length*.7)]:0,inn=lv<4?"Suave":lv<12?"Media":"Fuerte";
+  const rows=[["Registro",pick.reg,reg],["Ritmo",pick.ri,ri],["Intensidad",pick.in,inn]];const match=rows.filter(r=>r[1]===r[2]).length;
+  const sug=[["Registro",A.reg],["Ritmo",A.ri],["Intensidad",A.in],["Resonancia",A.res],["Ataque",A.at]];
+  const res={score:match*30+10,note:`${A.n} · ${match}/3 coinciden`};
+  const body=()=>{o.b.innerHTML=`<span class="kk">TU CONSTRUCCIÓN VOCAL</span><h3>${esc(A.n)} · ${esc(I.n)}</h3>
+   <div class="gm-card"><table class="rb" style="width:100%"><tr><td><b>Aspecto</b></td><td><b>Propusiste</b></td><td><b>Se escuchó</b></td></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td style="color:${r[1]===r[2]?"#46e39a":"#ffd447"}">${r[2]}</td></tr>`).join("")}</table>
+   <p style="font-size:13px">Tono medio: ${nn(med)} · ${sps.toFixed(1)} sílabas por segundo</p></div>
+   <div class="gm-card"><b>Sugerencia para ${esc(A.n)}</b><div class="gm-chips">${sug.map(s=>`<span>${s[0]}: ${s[1]}</span>`).join("")}</div><p style="font-size:14px">${esc(A.tip)}</p><p style="font-size:14px"><b>Con el Ikigai «${esc(I.n)}»:</b> ${esc(I.v)}</p></div>
+   <div class="gm-card"><b>Qué debes sentir en ${esc(reg.toLowerCase())}</b><p style="font-size:14px">${reg==="Pecho"?"Vibración en el esternón, garganta libre. No empujes la laringe hacia abajo.":reg==="Mixta"?"Vibración en la cara, sensación de voz «adelante». Sin apretar al subir.":"Vibración en la frente y la nariz, voz ligera. Sin apretar el cuello para alcanzar la nota."}</p></div>
+   <div data-ck></div><div data-snap></div><button class="gm-btn s" data-re>Lanzar otro arquetipo</button><div class="gm-tip">${esc(tip())}</div>`;
+   check(o.b.querySelector("[data-ck]"),s=>{});o.b.querySelector("[data-snap]").appendChild(snap(o,"Construcción vocal · "+A.n,[["Ikigai",I.n+": "+I.e],["Propuesta",`${pick.reg} · ${pick.ri} · ${pick.in} · ${pick.res} · ataque ${pick.at.toLowerCase()}`],["Se escuchó",`${reg} · ${ri} · ${inn} · tono ${nn(med)}`],["Coincidencias",match+" de 3"]],A.l));
+   o.b.querySelector("[data-re]").onclick=roll;ST.arq=(ST.arq||[]).concat([{a:A.n,i:I.n,p:{...pick},reg,ri,inn,t:Date.now()}]).slice(-20);save();cfg.onXP&&cfg.onXP(20,"Construcción vocal +20 XP")};
+  if(cfg.onEnd){/* en duelo, el compañero califica si se cree el personaje */
+   o.b.innerHTML=`<span class="kk">CALIFICA EL COMPAÑERO</span><h3>¿Se creyó ${esc(A.n)}?</h3><p>${match} de 3 aspectos coincidieron con la propuesta.</p><div class="gm-chips">${[1,2,3,4,5].map(n=>`<button data-st="${n}">${"★".repeat(n)}</button>`).join("")}</div>`;
+   o.b.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>cfg.onEnd({score:res.score+ +b.dataset.st*20,note:`${A.n} · ${b.dataset.st}★ del compañero`}));return}
+  body()}
+ intro();return o}
+
+/* ---------- FICHA DE PERSONAJE (mapa del cuerpo) ---------- */
+const ZP={mente:[50,7,"Intención"],nariz:[50,22,"Nariz"],mascara:[50,17,"Máscara (cara)"],paladar:[60,24,"Paladar"],labios:[50,30,"Labios"],lengua:[42,27,"Lengua"],mandibula:[50,36,"Mandíbula"],faringe:[56,40,"Faringe"],laringe:[50,46,"Laringe"],cuello:[44,44,"Cuello"],hombros:[26,56,"Hombros"],pecho:[50,66,"Pecho"],costillas:[72,74,"Costillas"],diafragma:[50,84,"Diafragma"],abdomen:[50,96,"Abdomen"],salida:[78,30,"Salida del sonido"]};
+function bodyMap(on,off,w){on=on||[];off=off||[];let s=`<svg viewBox="0 0 100 110" style="width:${w||"100%"}" role="img" aria-label="Mapa del cuerpo: en verde lo que se activa, en rojo lo que se relaja">
+ <circle cx="50" cy="22" r="15" fill="#e5d4fa22" stroke="#b57bff" stroke-width=".8"/><rect x="43" y="37" width="14" height="12" fill="#e5d4fa22" stroke="#b57bff" stroke-width=".8"/>
+ <path d="M20 54 Q50 46 80 54 L76 106 L24 106Z" fill="#e5d4fa22" stroke="#b57bff" stroke-width=".8"/><path d="M36 60 Q32 76 40 84 M64 60 Q68 76 60 84" fill="none" stroke="#b57bff66" stroke-width=".8"/><path d="M34 86 Q50 80 66 86" fill="none" stroke="#b57bff" stroke-width=".8" stroke-dasharray="2 1.5"/>`;
+ if(on.includes("salida"))s+=`<path d="M70 26 q5 4 0 8 M75 22 q8 8 0 16 M80 18 q11 12 0 24" fill="none" stroke="#46e39a" stroke-width="1.4"/>`;
+ Object.entries(ZP).forEach(([k,[x,y]])=>{const a=on.includes(k),r=off.includes(k);if(!a&&!r||k==="salida")return;s+=`<circle cx="${x}" cy="${y}" r="${k==="diafragma"||k==="abdomen"||k==="pecho"?7:4.5}" fill="${a?"#46e39a":"#ff6b8a"}" opacity=".75"><title>${ZP[k][2]}</title></circle>`});
+ return s+"</svg>"}
+function ficha(host,who){const F=D.FICHAS[who];if(!F)return;const o=shell(host,"Ficha de voz · "+who);const zn=k=>ZP[k]?ZP[k][2]:k;
+ o.b.innerHTML=`<span class="kk">EXIGENCIA VOCAL ${"●".repeat(F.ex)}${"○".repeat(5-F.ex)}</span><h3>${esc(who)}</h3><p>${esc(F.dem)}</p>
+  <div class="gm-body"><div>${bodyMap(F.on,F.off)}<div class="gm-legend"><span style="--c:#46e39a">activa</span><span style="--c:#ff6b8a">relaja</span></div></div>
+   <div><b style="font-size:13px;color:#46e39a">ACTIVA</b><div style="font-size:14px">${F.on.map(zn).join(", ")}</div><b style="font-size:13px;color:#ff6b8a;display:block;margin-top:8px">RELAJA</b><div style="font-size:14px">${F.off.map(zn).join(", ")}</div></div></div>
+  <div class="gm-card"><b>Cómo hacerlo</b><ol class="gm-list">${F.how.map(h=>`<li>${esc(h)}</li>`).join("")}</ol><p style="font-size:14px;margin-top:8px"><b>Gesto:</b> ${esc(F.ges)}</p></div>
+  <div class="gm-do"><div class="y"><b>✓ QUÉ DEBES SENTIR</b>${esc(F.si)}</div><div class="n"><b>✗ QUÉ NO DEBES SENTIR</b>${esc(F.no)}</div></div>
+  <div class="gm-tip">${esc(D.HIG[F.hig])}</div><div data-snap></div>`;
+ o.b.querySelector("[data-snap]").appendChild(snap(o,"Ficha de voz · "+who,[["Exigencia",F.ex+" de 5 · "+F.dem],["Activa",F.on.map(zn).join(", ")],["Relaja",F.off.map(zn).join(", ")],["Debe sentir",F.si],["No debe sentir",F.no]],"Revisada por el estudiante antes de grabar"));
+ return o}
+function fichas(host){const o=shell(host,"Fichas de voz");o.b.innerHTML=`<span class="kk">BIBLIOTECA</span><h3>Fichas de personaje</h3><p>Qué activa y qué relaja cada personaje del curso. Toca uno.</p><div class="gm-chips">${Object.keys(D.FICHAS).map(k=>`<button data-w="${esc(k)}">${esc(k)} ${"●".repeat(D.FICHAS[k].ex)}</button>`).join("")}</div><div class="gm-tip">${esc(tip())}</div>`;
+ o.b.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>ficha(host,b.dataset.w));return o}
+
+const TITLES={salto:"Salto de proyección",lengua:"Trabalenguas turbo",eco:"Eco de entonación",rango:"Test de rango vocal",arq:"Arquetipos y registros",fichas:"Fichas de voz"};
+const OPEN={salto,lengua,eco,rango,arq,fichas};
+const DUEL=["salto","lengua","eco","arq"];
+return{closeAll,CSS,OPEN,TITLES,DUEL,duel,ficha,fichas,bodyMap,ST,MIC,tip,nn,_t:{classify,pitch,h2m}}})();
+
+</script>
+<script>{
+const {WARM,mountWarm,marks,esc,css}=VEA;document.head.insertAdjacentHTML("beforeend",`<style>${css}${ADUI.CSS}${GAMES.CSS}</style>`);const $=id=>document.getElementById(id);
+const W=window.WORLDS;let S={xp:0,done:{}};try{Object.assign(S,JSON.parse(localStorage.getItem("vea_worlds")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("vea_worlds",JSON.stringify(S))}catch(e){}};
+const setXP=()=>$("xp").textContent=S.xp+" XP";
+let tt;const toast=m=>{$("toast").textContent=m;$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),2200)};
+
+/* ilustraciones de cada mundo */
+function art(w,i){const g=`g${i}`;const icons={
+ city:`<rect x="70" y="50" width="26" height="60" rx="3" fill="url(#${g}b)"/><rect x="100" y="30" width="30" height="80" rx="3" fill="url(#${g}a)"/><rect x="134" y="58" width="24" height="52" rx="3" fill="url(#${g}b)"/>${[0,1,2,3,4].map(k=>`<rect x="107" y="${40+k*13}" width="6" height="6" fill="#fff9"/><rect x="118" y="${40+k*13}" width="6" height="6" fill="#fff6"/>`).join("")}<rect x="78" y="60" width="10" height="4" fill="#fff8"/><path d="M96 22 l18 -10 l18 10" stroke="#fff" stroke-width="3" fill="none"/>`,
+ isle:`<rect x="112" y="40" width="8" height="70" rx="4" fill="#7a4a1c"/><path d="M116 42 C90 30 74 40 70 54 C90 44 104 46 116 42 C128 30 150 30 160 46 C146 40 130 42 116 42 C112 26 120 14 132 10 C124 22 120 32 116 42Z" fill="url(#${g}b)"/><circle cx="150" cy="86" r="12" fill="url(#${g}a)"/><rect x="146" y="98" width="8" height="12" fill="#fff8"/>`,
+ volcano:`<path d="M60 110 L106 36 L126 36 L172 110Z" fill="url(#${g}a)"/><path d="M106 36 L126 36 L122 54 L114 46 L108 58Z" fill="#ffd447"/><circle cx="110" cy="20" r="8" fill="#fff5"/><circle cx="124" cy="10" r="6" fill="#fff4"/><circle cx="118" cy="26" r="5" fill="#ffb54799"/>`,
+ mount:`<path d="M50 110 L100 30 L130 76 L146 52 L184 110Z" fill="url(#${g}a)"/><path d="M100 30 L88 50 L100 46 L110 54Z M146 52 L138 64 L148 62Z" fill="#fff"/><path d="M98 16 l4 -10 l4 10 l-4 3z" fill="#ffd447"/>`,
+ valley:`<path d="M40 110 C70 60 100 60 120 90 C140 60 170 56 196 110Z" fill="url(#${g}a)"/><path d="M100 110 C110 96 124 96 130 110" fill="#7ad7ff"/><circle cx="160" cy="30" r="12" fill="#ffd447"/>`,
+ globe:`<circle cx="116" cy="64" r="40" fill="url(#${g}a)"/><path d="M90 40 C104 46 100 58 112 60 C124 62 120 76 108 82 C100 86 98 96 104 102 M132 30 C126 40 136 46 146 44 M140 70 C150 66 156 74 154 84" fill="none" stroke="#fff9" stroke-width="5" stroke-linecap="round"/><path d="M150 18 h40 a8 8 0 0 1 8 8 v16 a8 8 0 0 1 -8 8 h-24 l-10 10 v-10 h-6 a8 8 0 0 1 -8 -8 v-16 a8 8 0 0 1 8 -8z" fill="#fff"/><text x="170" y="40" font-size="16" font-weight="800" text-anchor="middle" fill="#ff4fa8" font-family="Poppins">jaja</text><path d="M40 24 h34 a8 8 0 0 1 8 8 v12 a8 8 0 0 1 -8 8 h-4 v8 l-8 -8 h-22 a8 8 0 0 1 -8 -8 v-12 a8 8 0 0 1 8 -8z" fill="#ffd447"/><text x="57" y="43" font-size="13" font-weight="800" text-anchor="middle" fill="#3a1600" font-family="Poppins">LOL</text>`,
+ arcade:`<rect x="78" y="34" width="76" height="62" rx="14" fill="url(#${g}a)"/><rect x="88" y="44" width="56" height="30" rx="6" fill="#12061f"/><path d="M98 66 l8 -12 l8 8 l8 -14 l10 18" fill="none" stroke="#ffd447" stroke-width="3"/><circle cx="96" cy="84" r="5" fill="#fff"/><circle cx="136" cy="84" r="5" fill="#ff4fa8"/><circle cx="124" cy="84" r="4" fill="#7ad7ff"/><path d="M60 30 l6 -8 M170 30 l-6 -8 M56 60 h-10 M176 60 h10" stroke="#fff8" stroke-width="3" stroke-linecap="round"/>`,
+ galaxy:`<circle cx="116" cy="60" r="32" fill="url(#${g}a)"/><ellipse cx="116" cy="62" rx="56" ry="12" fill="none" stroke="url(#${g}b)" stroke-width="5" transform="rotate(-14 116 62)"/>${[[60,20],[170,30],[180,90],[70,96],[150,12]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.4" fill="#fff"/>`).join("")}`};
+ return `<svg class="art" viewBox="0 0 232 150" aria-hidden="true"><defs><linearGradient id="${g}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${w.h2}"/><stop offset="1" stop-color="${w.h1}"/></linearGradient><linearGradient id="${g}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${w.h1}"/><stop offset="1" stop-color="${w.h2}"/></linearGradient></defs><ellipse cx="116" cy="128" rx="104" ry="20" fill="#000" opacity=".35"/><path d="M14 116 C20 100 70 96 116 98 C170 96 214 102 218 116 C214 134 170 140 116 140 C60 140 18 134 14 116Z" fill="${w.h1}"/><path d="M14 116 C20 100 70 96 116 98 C170 96 214 102 218 116 C190 112 150 110 116 110 C76 110 40 112 14 116Z" fill="#ffffff33"/>${icons[w.ico]}</svg>`}
+
+const doneIn=i=>W[i].levels.filter((_,k)=>S.done[i+"-"+k]).length;
+function renderMap(){$("worlds").innerHTML=`<svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M70 4 C20 14 20 22 30 30 S80 46 70 54 S20 70 30 78 S80 94 70 98" fill="none" stroke="#4a2a8c" stroke-width="2" stroke-dasharray="2 2.5" vector-effect="non-scaling-stroke"/></svg>`+W.map((w,i)=>{const d=doneIn(i),n=w.levels.length;return `<button class="wd" data-i="${i}" style="--h1:${w.h1};--h2:${w.h2}">${art(w,i)}<div><span class="k">${esc(w.c)}</span><h3>${esc(w.n)}</h3><span class="stars">${"★".repeat(Math.round(d/n*3))}${"☆".repeat(3-Math.round(d/n*3))}</span><div class="prog"><i style="width:${d/n*100}%"></i></div></div></button>`}).join("");
+ document.querySelectorAll(".wd").forEach(b=>b.onclick=()=>openWorld(+b.dataset.i))}
+
+let WI=0;
+function openWorld(i){WI=i;const w=W[i];document.body.style.setProperty("--h1",w.h1);document.body.style.setProperty("--h2",w.h2);
+ $("banner").innerHTML=`${art(w,"b"+i).replace('class="art"','style="width:120px"')}<div><span class="kk" style="color:#fff">${esc(w.c)}</span><h2>${esc(w.n)}</h2><p>${doneIn(i)} de ${w.levels.length} niveles completos</p></div>`+(w.z!=null?`<div style="grid-column:1/-1;display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;background:#12061f88;border-radius:16px;padding:8px 10px">${GAMES.bodyMap(GDATA.ZONES[w.z].z,[], "64px")}<div><span class="kk" style="color:#ffd447">${w.z<6?"ZONA "+(w.z+1)+" DE 6 · EL VIAJE DEL AIRE":"ZONA EXTRA"}</span><div style="font-weight:800">${esc(GDATA.ZONES[w.z].n)}</div><div style="font-size:13px;color:#efe6ff">${esc(GDATA.ZONES[w.z].d)}</div></div></div>`:"");
+ const firstOpen=w.levels.findIndex((_,k)=>!S.done[i+"-"+k]);
+ $("path").innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 0 C10 12 90 25 50 37 S10 62 50 75 S90 90 50 100" fill="none" stroke="#ffffff33" stroke-width="2" stroke-dasharray="2 2.5" vector-effect="non-scaling-stroke"/></svg>`+w.levels.map((l,k)=>`<div class="lvl ${["","l","","r"][k%4]}"><button class="node ${l.t}${S.done[i+"-"+k]?" done":""}${k===firstOpen?" next":""}" data-k="${k}" aria-label="${esc(l.n)}">${l.t==="w"?"♪":l.t==="x"?"★":l.t==="t"?"✎":l.t==="a"?"🌎":l.t==="g"?"🎮":k+1}</button><div class="t">${esc(l.n)}<small>${l.t==="w"?"Calentamiento":l.t==="a"?esc(l.sub)+" · "+l.ch.length+" retos":l.t==="x"?esc(l.sub):esc(l.sub)}</small></div></div>`).join("");
+ document.querySelectorAll("#path .node").forEach(b=>b.onclick=()=>openLevel(+b.dataset.k));
+ show("world");}
+
+function show(v){document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$("back").style.display=v==="world"?"inline-block":"none";$("hd").innerHTML=v==="world"?esc(W[WI].n):'Voces en <span>Acción</span>';if(v==="map")renderMap();scrollTo(0,0)}
+$("back").onclick=()=>show("map");
+
+/* nivel en reels */
+const G=k=>`linear-gradient(165deg,${k%2?"var(--h1)":"#2a0d4a"} -30%,#12061f 75%)`;
+let players={},io=null,gain=0,LK=0;
+function openLevel(k){LK=k;const w=W[WI],l=w.levels[k];gain=0;$("rxp").textContent="+0 XP";$("rtitle").textContent=l.n;
+ const R=[];
+ if(l.t==="w"){R.push({h:`<div class="w"><span class="kk">${esc(w.n).toUpperCase()} · CALENTAMIENTO</span><h2 style="font-size:36px">${esc(l.n)}</h2><p>${l.w.length} ejercicio${l.w.length>1?"s":""} · desliza hacia arriba</p><div class="chips">${l.w.map(id=>`<span>${esc(WARM.find(x=>x.id===id).n)}</span>`).join("")}</div></div><div class="hint">desliza ↑</div>`});
+  l.w.forEach(id=>{const x=WARM.find(z=>z.id===id);R.push({warm:x,h:`<div class="w"><div data-p></div></div><span class="kk">${esc(x.src)}</span><h2>${esc(x.n)}</h2><p>${esc(x.obj)}</p><p style="margin-top:6px">💡 ${esc(x.tips[0])}</p>`})})}
+ if(l.t==="e"){R.push({h:`<div class="w"><span class="kk">${esc(w.c).toUpperCase()}</span><h2 style="font-size:34px">${esc(l.n)}</h2><p>${esc(l.sub)}</p><div class="chips">${l.f.map(x=>`<span>${esc(x)}</span>`).join("")}</div><p style="margin-top:14px">Primero un calentamiento rápido, luego lees cada línea con sus marcas y al final grabas.</p></div><div class="hint">desliza ↑</div>`});
+  const x=WARM.find(z=>z.id===l.warm);R.push({warm:x,h:`<div class="w"><div data-p></div></div><span class="kk">CALENTAMIENTO RÁPIDO</span><h2>${esc(x.n)}</h2><p>${esc(x.obj)}</p>`});
+  l.lines.forEach((ln,j)=>R.push({line:ln,h:`<div class="w"><span class="kk">LÍNEA ${j+1} DE ${l.lines.length}</span><span class="who">${esc(ln[0])}</span><span class="tcx">${esc(ln[1])}</span><div class="paper" data-txt>${marks(ln[2])}</div><div class="read"><button data-rd="11">Leer lento</button><button data-rd="15">Ritmo natural</button></div>${ADLINES[ln[2]]?`<button class="cta s" data-ad="${j}" style="margin-top:8px">🌎 Adaptar esta línea</button>`:""}${GDATA.FICHAS[ln[0]]?`<button class="cta s" data-fi="${esc(ln[0])}" style="margin-top:8px">🫁 Ficha de voz de ${esc(ln[0])}</button>`:""}</div><p>Lee en voz alta siguiendo el resaltado. Respira en cada <b>/</b> y cierra en <b>//</b>.</p>`}));
+  R.push({h:`<div class="w"><span class="kk">¡A CABINA!</span><h2 style="font-size:34px">Graba la escena</h2><p>Elige tu personaje, carga el video sin voz y graba con el micrófono. La app califica la sincronía con la rúbrica.</p>${WI===0?`<a class="cta" href="cabina.html">Abrir cabina</a>`:`<button class="cta" data-ok>Marcar como grabada</button>`}</div>`})}
+ if(l.t==="a"){R.push({h:`<div class="w"><span class="kk">ADAPTACIÓN CULTURAL · HUMOR</span><h2 style="font-size:34px">${esc(l.n)}</h2><p>${esc(l.sub)}. Un chiste que funciona en un país puede no funcionar en otro. Te damos 3 adaptaciones: elige la mejor para Latinoamérica y después escribe la tuya.</p><div class="chips"><span>Métrica</span><span>Labiales</span><span>Vocales</span><span>Retórica</span><span>Humor</span></div></div><p>Desliza hacia arriba</p>`});
+  l.ch.forEach((ci,j)=>{const c=ADCHAL[ci];R.push({ch:ci,h:`<div class="w"><span class="kk">RETO ${j+1} DE ${l.ch.length} · ${esc(c.reg).toUpperCase()}</span><div class="flag" style="margin:6px 0">${c.fl}</div><span class="who">${esc(c.who)}</span><span class="tcx">${c.on?"(ON) boca en cámara":"(OFF) voz fuera de cuadro"} · ${esc(c.src)}</span><div class="og" style="margin-top:8px">«${esc(c.og)}»</div><div class="paper">${esc(c.lit)}</div><div class="chips"><span>${esc(c.hum)}</span></div><button class="cta" data-ch="${ci}">Resolver reto</button></div><p>🎬 ${esc(c.ctx)}</p>`})})}
+ if(l.t==="g"){const T=GAMES.TITLES[l.g],dz=GAMES.DUEL.includes(l.g);R.push({h:`<div class="w"><span class="kk">${w.z!=null&&w.z<6?"ZONA "+(w.z+1)+" · "+esc(GDATA.ZONES[w.z].n).toUpperCase():"MINIJUEGO"}</span><h2 style="font-size:34px">${esc(l.n)}</h2><p>${esc(l.sub)}</p>
+   <button class="cta" data-play="${l.g}" data-mode="${l.mode||""}" style="margin-top:16px">🎮 Jugar</button>${dz?`<button class="cta s" data-duel="${l.g}" data-mode="${l.mode||""}">⚔️ Duelo por turnos</button>`:""}
+   <p style="margin-top:12px;font-size:13.5px">Al terminar descargas una captura para el profe.</p></div><p>💧 ${esc(GAMES.tip())}</p>`})}
+ if(l.t==="t"){R.push({h:`<div class="w"><span class="kk">TALLER LIBRE</span><h2 style="font-size:32px">Adapta tu propio chiste</h2><p>Pega la traducción literal de una escena (o un chiste de cualquier país) y escribe tu versión para Latinoamérica. La app cuenta sílabas, labiales y vocales mientras escribes.</p>
+   <textarea class="ed" id="tl-o" style="margin-top:10px" placeholder="Traducción literal o texto original">El pavo de mamá está tan seco / que los peregrinos todavía lo mastican.</textarea>
+   <div class="tg"><button data-on="1" class="on">(ON) en cámara</button><button data-on="0">(OFF) fuera de cuadro</button></div>
+   <button class="cta" data-tl>Abrir taller</button></div>`})}
+ if(l.t==="x"){R.push({h:`<div class="w" style="text-align:center;align-items:center"><div class="big">★</div><span class="kk">ESCENA FINAL DEL MUNDO</span><h2 style="font-size:34px">${esc(l.n)}</h2><p>${esc(l.sub)}</p><p style="margin-top:10px">Se desbloquea al completar los niveles de este mundo. Vale +100 XP y una medalla.</p>${WI===0?`<a class="cta" href="cabina.html">Ir a cabina</a>`:`<button class="cta" data-ok>Marcar como grabada</button>`}</div>`})}
+ R.push({end:1,h:`<div class="w" style="text-align:center;align-items:center"><div class="big" style="color:#ffd447">★★★</div><h2 style="font-size:34px">¡Nivel completo!</h2><p id="endxp">Sumaste XP en este nivel.</p><button class="cta" data-next>${k+1<w.levels.length?"Siguiente nivel":"Volver al mundo"}</button><button class="cta s" data-close>Volver al mundo</button></div>`});
+ $("feed").innerHTML=R.map((r,i)=>`<section class="reel" style="--g:${G(i)}">${r.h}</section>`).join("");$("seg").innerHTML=R.map(()=>"<i></i>").join("");
+ $("feed").scrollTop=0;GAMES.closeAll();document.querySelectorAll("#reels .sheet,#reels .gm").forEach(x=>x.remove());Object.values(players).forEach(p=>p.stop&&p.stop());players={};io&&io.disconnect();
+ io=new IntersectionObserver(es=>es.forEach(en=>{const s=en.target,i=[...s.parentNode.children].indexOf(s),r=R[i];
+  if(en.isIntersecting){document.querySelectorAll("#seg i").forEach((x,q)=>x.classList.toggle("on",q<=i));
+   if(r.warm&&!players[i])players[i]=mountWarm(s.querySelector("[data-p]"),r.warm,{onDone:()=>add(10)});
+   if(r.end&&!S.done[WI+"-"+LK]){S.done[WI+"-"+LK]=1;add(25);save();s.querySelector("#endxp").textContent=`Sumaste ${gain} XP en este nivel.`}}
+  else if(players[i]&&players[i].stop)players[i].stop()}),{root:$("feed"),threshold:.6});
+ document.querySelectorAll("#feed .reel").forEach(r=>io.observe(r));
+ document.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>readAlong(b.closest(".reel").querySelector("[data-txt]"),+b.dataset.rd));
+ document.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{add(50);b.textContent="¡Grabada! +50 XP";b.disabled=true});
+ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeReels);
+ const host=document.querySelector("#reels .phone"),xp=(n,m)=>{add(n);toast(m)},sv=key=>r=>{S.adapt=S.adapt||{};const first=!S.adapt[key];S.adapt[key]=r;save();if(first)xp(r.done&&r.avg>=4?30:15,r.done&&r.avg>=4?"¡Adaptación aprobada! +30 XP":"Adaptación guardada +15 XP")};
+ document.querySelectorAll("[data-ad]").forEach(b=>b.onclick=()=>{const ln=l.lines[+b.dataset.ad],key="L|"+ln[2],on=/\((ON|OFF\/ON)\)/.test(ln[2])||(!/\(OFF\)/.test(ln[2])&&!/NARRA|V\.O|HOMBRE 1|MUJER/.test(ln[0]));
+  ADUI.open(host,{title:"Adaptar · "+ln[0],lit:ln[2],on,opts:ADLINES[ln[2]],draft:(S.adapt&&S.adapt[key]||{}).txt,onXP:xp,onSave:sv(key)})});
+ document.querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>{const c=ADCHAL[+b.dataset.ch],key="C|"+b.dataset.ch;
+  ADUI.open(host,Object.assign({title:c.who+" · "+c.src,opts:c.op,draft:(S.adapt&&S.adapt[key]||{}).txt,onXP:xp,onSave:sv(key)},c))});
+ document.querySelectorAll("[data-fi]").forEach(b=>b.onclick=()=>GAMES.ficha(host,b.dataset.fi));
+ document.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>GAMES.OPEN[b.dataset.play](host,{mode:b.dataset.mode||undefined,onXP:xp}));
+ document.querySelectorAll("[data-duel]").forEach(b=>b.onclick=()=>GAMES.duel(host,b.dataset.duel,{mode:b.dataset.mode||undefined,onXP:xp}));
+ document.querySelectorAll(".tg button").forEach(b=>b.onclick=()=>{b.parentNode.querySelectorAll("button").forEach(z=>z.classList.toggle("on",z===b))});
+ document.querySelectorAll("[data-tl]").forEach(b=>b.onclick=()=>{const t=$("tl-o").value.trim();if(!t)return;const on=document.querySelector(".tg .on").dataset.on==="1";
+  ADUI.open(host,{title:"Taller libre",lit:t,on,onXP:xp,onSave:sv("T|"+t)})});
+ document.querySelectorAll("[data-next]").forEach(b=>b.onclick=()=>{k+1<w.levels.length?openLevel(k+1):closeReels()});
+ $("reels").classList.add("on");document.body.style.overflow="hidden"}
+function add(n){gain+=n;S.xp+=n;save();setXP();$("rxp").textContent=`+${gain} XP`;toast(`+${n} XP`)}
+function closeReels(){GAMES.closeAll();Object.values(players).forEach(p=>p.stop&&p.stop());$("reels").classList.remove("on");document.body.style.overflow="";openWorld(WI)}
+$("rclose").onclick=closeReels;addEventListener("keydown",e=>{if(e.key==="Escape"&&$("reels").classList.contains("on"))closeReels()});
+/* lectura guiada: resalta el texto a la velocidad elegida (caracteres por segundo) */
+function readAlong(el,cps){if(!el.dataset.raw)el.dataset.raw=el.innerHTML;const txt=el.textContent;let t0=performance.now();cancelAnimationFrame(el._r);
+ const step=()=>{const n=Math.floor((performance.now()-t0)/1000*cps);el.innerHTML=`<span class="rd">${esc(txt.slice(0,n))}</span><span class="un">${esc(txt.slice(n))}</span>`;if(n<txt.length)el._r=requestAnimationFrame(step);else{el.innerHTML=el.dataset.raw;add(5)}};step()}
+setXP();show("map");
+}</script><script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}</script></body></html>
