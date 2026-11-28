@@ -27,3 +27,5 @@ NOTAS
 - En la cabina, el video sin voz se carga desde el dispositivo del estudiante.
 - En iPhone el reconocimiento de palabras del trabalenguas es menos confiable: el juego
   pasa solo al modo ritmo.
+
+Créditos de audio: muestras de piano "Salamander Grand Piano" de Alexander Holm (licencia CC-BY 3.0).
