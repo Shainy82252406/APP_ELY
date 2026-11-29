@@ -282,6 +282,7 @@ if(QW>0&&EXW[QW]&&EXW[QW].ex[QE]){const X=EXW[QW].ex[QE],ls=X.lines.map(l=>({who
  CAST=[...new Set(L.map(l=>l.who))].map(n=>[n,""]);DUR=Math.ceil(L[L.length-1].b+3);if(!CAST.some(c=>c[0]===me))me=CAST[0][0];
  setTimeout(()=>{const tg=document.querySelector("#v-cabina .tag");if(tg)tg.textContent=EXW[QW].c+" · "+X.n;const tk=document.querySelector(".trk");if(tk)tk.textContent="PISTA SIN VOCES · "+X.n.toUpperCase()+" · "+X.sub.toUpperCase()},0)}
 endAt=DUR;
+if(QP.has("w")){const _ab=()=>{const a=document.createElement("a");a.href="index.html#act="+QW;a.textContent="🎭 Ir a los retos de actuación";a.style.cssText="position:fixed;right:12px;bottom:12px;z-index:60;background:linear-gradient(90deg,#8a2be2,#e040c8);color:#fff;font-weight:800;padding:12px 16px;border-radius:999px;text-decoration:none;box-shadow:0 8px 24px #0008;font-family:Poppins,sans-serif;font-size:14px";document.body.appendChild(a)};document.readyState==="loading"?addEventListener("DOMContentLoaded",_ab):_ab()}
 const mine=()=>L.filter(l=>l.who===me);
 
 /* vistas */

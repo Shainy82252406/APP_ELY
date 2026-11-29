@@ -139,6 +139,17 @@ header .me{display:flex;align-items:center;gap:6px;border:0;background:none;padd
 .stm-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,var(--h1),var(--h2))}
 .stm-mic{background:#ffffff14;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4}
 @keyframes stmIn{from{opacity:0}to{opacity:1}}@keyframes stmCh{from{opacity:0;transform:translateX(-14px)}}
+
+.spl{min-height:calc(100vh - 90px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 8px 20px}
+.spl-orb{position:relative;width:250px;height:250px;margin-bottom:6px}
+.spl-orb span{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;animation:splOrb 18s linear infinite;animation-delay:calc(var(--i)*-3s);filter:drop-shadow(0 0 12px var(--c))}
+.spl-logo{position:absolute;inset:0;display:grid;place-items:center;animation:splPulse 2.4s ease-in-out infinite}
+.spl-logo svg{filter:drop-shadow(0 0 24px #ff7ae088)}
+.spl-k{letter-spacing:4px;color:#b57bff;font-size:11px}.spl-t{font-size:clamp(40px,11vw,64px);line-height:1;margin:6px 0;font-weight:800;animation:splIn .8s ease both}.spl-t span{background:linear-gradient(90deg,#ff7ae0,#ffd447);-webkit-background-clip:text;background-clip:text;color:transparent}
+.spl-p{color:var(--mute);max-width:360px;margin:4px 0 14px}.spl-me{display:flex;gap:10px;align-items:center;background:#ffffff12;border-radius:16px;padding:8px 14px;margin-bottom:12px;text-align:left}.spl-me small{display:block;color:var(--mute)}
+.spl-go{max-width:360px;font-size:18px;animation:splGlow 2s ease-in-out infinite}.spl .cta.s{max-width:360px}.spl-f{font-size:12.5px;color:var(--mute);margin-top:12px}
+@keyframes splOrb{from{transform:rotate(0) translateX(108px) rotate(0)}to{transform:rotate(360deg) translateX(108px) rotate(-360deg)}}
+@keyframes splPulse{50%{transform:scale(1.07)}}@keyframes splIn{from{opacity:0;transform:translateY(16px)}}@keyframes splGlow{50%{box-shadow:0 0 28px #ff7ae099}}
 </style></head><body>
 <header><button class="back" id="back" aria-label="Volver al mapa">←</button><h1 id="hd">Voces en <span>Acción</span></h1><div class="pills"><button class="me" id="meb" aria-label="Cambiar avatar"></button><button class="pill mu" id="mu" aria-label="Música de fondo">🔊</button><span class="pill x" id="xp">0 XP</span></div></header>
 <section class="view" id="v-start"><div class="onb" id="onb"></div></section>
@@ -307,7 +318,7 @@ window.WORLDS=[
   {t:"w",n:"Calentamiento",sub:"Video de la clase + pulmón de acero",w:["shh","resp","hum"]},
   {t:"g",n:"Escalada de un aliento",sub:"Frases largas sin respirar",g:"escalada"},
   {t:"g",n:"Batalla de proyección",sub:"Proyecta, sostén y lanza gestos",g:"salto",mode:"batalla"},
-  {t:"g",n:"Eco de la montaña",sub:"Copia la intención, intervalos y glissandos",g:"eco"},
+  {t:"g",n:"Eco de la montaña",sub:"Resonadores M, N, NG, V y D para voz épica",g:"reso"},
   {t:"a",n:"Adaptación y preguntas",sub:"5 chistes del mundo + 5 preguntas"},
   {t:"x",n:"Grabación final",sub:"Ejercicios 1 y 2 en cabina + reto de actuación",ex:[
    {n:"Ejercicio 1",sub:"Narración épica · narrador",f:["Aire para frases largas","Intención"],warm:"shh",lines:[["NARRACIÓN","00:00:05:10","El mundo entero ha recibido la noticia de Cell / y está realmente conmocionado. //"],["NARRACIÓN","00:00:12:20","Finalmente, / la policía y el ejército de todos los países / se dieron cuenta de que Cell es un enemigo invencible / y no pueden hacer nada al respecto. //"]]},
@@ -1004,7 +1015,7 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const tip=i=>D.HIG[i==null?Math.floor(Math.random()*D.HIG.length):i];
 
 /* ---------- MOTOR DE MICRÓFONO ---------- */
-const MIC={ok:false,demo:false,base:-38,dl:0,dh:0};
+const MIC={ok:false,demo:false,base:-38,dl:0,dh:0,speak:false,f0n:0};
 async function mic(){if(MIC.ok){if(MIC.ctx.state==="suspended")await MIC.ctx.resume();return true}
  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const ctx=new (window.AudioContext||window.webkitAudioContext)();const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(st).connect(an);
@@ -1017,11 +1028,12 @@ function pitch(b,sr){const n=b.length,minL=Math.floor(sr/1000),maxL=Math.min(n-6
  if(mx<.55)return{hz:0,clar:mx};const thr=mx*.9;let bl=0;for(let l=minL+1;l<=maxL;l++)if(r[l]>=thr&&r[l]>=r[l-1]&&r[l]>=r[l+1]){bl=l;break}
  if(!bl)return{hz:0,clar:mx};const a=r[bl-1],c=r[bl+1],bb=r[bl],sh=(a-c)/(2*(a-2*bb+c)||1);return{hz:sr/(bl+(isFinite(sh)?sh:0)),clar:r[bl]}}
 function read(wantPitch){
- if(!MIC.ok){const db=MIC.dl?MIC.base+MIC.dl:-80;return{db,rel:MIC.dl||-40,peak:MIC.dl>34?1:.3,hz:MIC.dh,m:MIC.dh?h2m(MIC.dh):0}}
+ if(!MIC.ok){const db=MIC.dl?MIC.base+MIC.dl:-80;return{db,rel:MIC.dl||-40,peak:MIC.dl>34?1:.3,hz:MIC.dh,m:MIC.dh?h2m(MIC.dh):0,z:MIC.dz||.02}}
  MIC.an.getFloatTimeDomainData(MIC.buf);const b=MIC.buf;let s=0,pk=0;for(let i=0;i<b.length;i++){const v=b[i];s+=v*v;const a=v<0?-v:v;if(a>pk)pk=a}
- const db=20*Math.log10(Math.sqrt(s/b.length)+1e-9);let hz=0;
+ const db=20*Math.log10(Math.sqrt(s/b.length)+1e-9);let hz=0,zc=0;for(let i=1;i<b.length;i++)if((b[i]>=0)!==(b[i-1]>=0))zc++;const z=zc/b.length;
  if(wantPitch&&db>MIC.base-12){const d=MIC.ds;for(let i=0;i<1024;i++)d[i]=(b[2*i]+b[2*i+1])*.5;hz=pitch(d,MIC.ctx.sampleRate/2).hz}
- return{db,rel:db-MIC.base,peak:pk,hz,m:hz?h2m(hz):0}}
+ if(hz&&MIC.speak&&db-MIC.base>-6){const m=Math.round(h2m(hz));if(m>=33&&m<=80){ST.f0=ST.f0||{};ST.f0[m]=(ST.f0[m]||0)+1;if(++MIC.f0n%120===0)save()}}
+ return{db,rel:db-MIC.base,peak:pk,hz,m:hz?h2m(hz):0,z}}
 /* sonidos de guía */
 /* piano real: muestras Salamander Grand Piano (Alexander Holm, CC-BY 3.0) cada 3 semitonos, afinadas a La 440 con playbackRate exacto */
 const PNO={buf:{},ld:0};const PN=["C","Ds","Fs","A"];
@@ -1094,7 +1106,7 @@ const CSS=`
 
 /* ---------- ARMAZÓN ---------- */
 const OPENED=new Set();const closeAll=()=>[...OPENED].forEach(o=>o.close());
-function shell(host,title){const el=document.createElement("div");el.className="gm";el.innerHTML=`<div class="gm-h"><button data-gx aria-label="Cerrar">✕</button><b>${esc(title)}</b></div><div class="gm-b"></div>`;
+function shell(host,title){MIC.speak=false;const el=document.createElement("div");el.className="gm";el.innerHTML=`<div class="gm-h"><button data-gx aria-label="Cerrar">✕</button><b>${esc(title)}</b></div><div class="gm-b"></div>`;
  host.appendChild(el);const o={el,b:el.querySelector(".gm-b"),stops:[],close(){o.stops.forEach(f=>{try{f()}catch(e){}});o.stops=[];el.remove();o.onClose&&o.onClose()},
   loop(fn){let on=true,id;const f=t=>{if(!on)return;fn(t);id=requestAnimationFrame(f)};id=requestAnimationFrame(f);const s=()=>{on=false;cancelAnimationFrame(id)};o.stops.push(s);return s}};
  el.querySelector("[data-gx]").onclick=()=>o.close();OPENED.add(o);const oc=o.close;o.close=()=>{OPENED.delete(o);oc()};return o}
@@ -1107,9 +1119,9 @@ function calibrate(o,next,txt){o.b.innerHTML=`<span class="kk">PASO 1 · CALIBRA
  <div class="gm-card"><div class="gm-meter"><i data-m></i></div><p data-c style="margin-top:8px">Toca «Empezar» y mantén «maaa» 2 segundos.</p></div><button class="gm-btn p" data-go>Empezar</button>${MIC.base!==-38?`<button class="gm-btn s" data-skip>Usar la calibración anterior</button>`:""}<div class="gm-tip">${esc(tip(3))}</div>`;
  const sk=o.b.querySelector("[data-skip]");if(sk)sk.onclick=next;
  o.b.querySelector("[data-go]").onclick=async e=>{e.target.disabled=true;await mic();demoBtn(o);const v=[];const t0=performance.now();o.b.querySelector("[data-c]").textContent="Escuchando…";
-  const st=o.loop(()=>{const r=read(false);o.b.querySelector("[data-m]").style.width=Math.max(0,Math.min(100,(r.db+70)*1.6))+"%";if(r.db>-60)v.push(r.db);
+  MIC.speak=true;const st=o.loop(()=>{const r=read(true);o.b.querySelector("[data-m]").style.width=Math.max(0,Math.min(100,(r.db+70)*1.6))+"%";if(r.db>-60)v.push(r.db);
    if(performance.now()-t0>2300){st();if(v.length<10&&MIC.ok){o.b.querySelector("[data-c]").textContent="No te escuché. Acércate al micrófono e inténtalo otra vez.";e.target.disabled=false;return}
-    v.sort((a,b)=>a-b);if(v.length)MIC.base=v[Math.floor(v.length*.6)]-2;next()}})}}
+    MIC.speak=false;v.sort((a,b)=>a-b);if(v.length)MIC.base=v[Math.floor(v.length*.6)]-2;next()}})}}
 
 /* ---------- CAPTURA PARA EL PROFE ---------- */
 function snap(){const d=document.createElement("div");d.hidden=true;return d}
@@ -1239,14 +1251,15 @@ function lengua(host,cfg={}){const o=shell(host,cfg.duel?`Trabalenguas · turno 
  const syl=()=>window.ADAPT?words().map(w=>Math.max(1,ADAPT.analyze(w).syl)):words().map(w=>Math.max(1,(w.match(/[aeiouáéíóúü]+/gi)||[]).length));
  /* modo micrófono: cuenta núcleos silábicos (picos de energía) y mide la duración real de la lectura */
  function playM(){const sy=syl(),exp=sy.reduce((a,b)=>a+b,0);let a=0,b=0,peaks=0,env=-90,lastPk=0,rising=false,minSince=99,ended=false;const t0=performance.now();
-  o.b.innerHTML=`<span class="kk">NIVEL ${D.CPS[lv][0]} · META ${D.CPS[lv][2]} CPS</span><h3>Lee el trabalenguas</h3>${txt([])}<div class="gm-hud"><span data-t>0.0 s</span><span data-c>0 de ${exp} sílabas</span></div><div class="gm-meter"><i data-m></i></div><p data-s>Empieza cuando quieras: te escucho.</p><button class="gm-btn s" data-stop>Terminé</button>`;demoBtn(o);
+  const goal=chars()/D.CPS[lv][2];o.b.innerHTML=`<span class="kk">NIVEL ${D.CPS[lv][0]} · ${esc(D.CPS[lv][1]).toUpperCase()} · META ${D.CPS[lv][2]} CPS</span><h3>Lee el trabalenguas</h3><p style="font-size:13px;margin:0">La palabra resaltada en amarillo marca la velocidad del nivel: síguela. Meta: terminar en <b>${goal.toFixed(1)} s</b>.</p>${txt([])}<div class="gm-hud"><span data-t>0.0 s</span><span data-c>0 de ${exp} sílabas</span></div><div class="gm-meter"><i data-m></i></div><p data-s>Empieza cuando quieras: te escucho.</p><button class="gm-btn s" data-stop>Terminé</button>`;demoBtn(o);
   const st=o.loop(now=>{const t=(now-t0)/1000,r=read(false),rel=r.rel;o.b.querySelector("[data-m]").style.width=Math.max(0,Math.min(100,(rel+10)*2.5))+"%";
    const voiced=rel>-8;if(voiced){if(!a)a=t;b=t}
    const prev=env;env=env*.45+rel*.55;
    if(env<minSince)minSince=env;
    if(env>prev+.4)rising=true;else if(rising&&env<prev-.2){/* pico */if(prev>-4&&t-lastPk>.085&&prev-minSince>=2.5){peaks++;lastPk=t;minSince=env}rising=false}
-   if(a){const pr=Math.min(1,peaks/exp),wi=Math.floor(pr*words().length);o.b.querySelector(".gm-tx").outerHTML=txt(words().map((_,i)=>i<wi?"ok":i===wi?"cur":""));
-    o.b.querySelector("[data-t]").textContent=(b-a).toFixed(1)+" s";o.b.querySelector("[data-c]").textContent=`${Math.min(peaks,exp*2)} de ${exp} sílabas`}
+   if(a){const W2=words(),pr=Math.min(1,peaks/exp),wi=Math.floor(pr*W2.length);let cc=0,gi=W2.length;const gch=(t-a)*D.CPS[lv][2];for(let i=0;i<W2.length;i++){cc+=W2[i].replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,"").length;if(cc>gch){gi=i;break}}
+    o.b.querySelector(".gm-tx").outerHTML=txt(W2.map((_,i)=>i===gi?"cur":i<wi?"ok":""));
+    o.b.querySelector("[data-t]").textContent=(b-a).toFixed(1)+" s de "+goal.toFixed(1)+" s";o.b.querySelector("[data-c]").textContent=`${Math.min(peaks,exp*2)} de ${exp} sílabas`}
    if((a&&t-b>1.6&&b-a>.6)||t>40)fin()});
   o.b.querySelector("[data-stop]").onclick=fin;
   function fin(){if(ended)return;ended=true;st();if(!a||b-a<.4){o.b.querySelector("[data-s]").innerHTML="No te escuché. Acércate al micrófono. <button class='gm-btn s' data-r>Intentar de nuevo</button>";o.b.querySelector("[data-r]").onclick=()=>calibrate(o,playM);return}
@@ -1277,11 +1290,11 @@ function lengua(host,cfg={}){const o=shell(host,cfg.duel?`Trabalenguas · turno 
     o.b.querySelector(".gm-tx").outerHTML=txt(words().map((_,i)=>i<wi?"ok":i===wi?"cur":""));o.b.querySelector("[data-b]").textContent=`Golpe ${b+1} de ${total}`}
    if(now>t0+total*beat+.4){st();const beats=[...Array(total)].map((_,i)=>t0+i*beat);hits=beats.filter(bt=>onsets.some(q=>Math.abs(q-bt)<Math.min(.16,beat*.45))).length;
     result({acc:Math.round(hits/total*100),cps:D.CPS[lv][2]*(hits/total),mode:"Ritmo de sílabas"})}})}
- function result(r){const tgt=D.CPS[lv][2],lvl=D.CPS.reduce((a,c,i)=>r.cps>=c[2]*.92?i:a,0),sp=r.cps>=tgt*.92?100:Math.round(r.cps/tgt*100),score=Math.max(0,Math.min(100,Math.round(r.acc*.6+sp*.4))),stars=score>=85?3:score>=60?2:score>=30?1:0,grade=score>=85?"Excelente":score>=70?"Muy bien":score>=50?"Bien":"A mejorar";
+ function result(r){const tgt=D.CPS[lv][2],lvl=D.CPS.reduce((a,c,i)=>r.cps>=c[2]*.92?i:a,0),sp=Math.max(0,Math.round(100-Math.abs(r.cps-tgt)/tgt*160)),score=Math.max(0,Math.min(100,Math.round(r.acc*.6+sp*.4))),stars=score>=85?3:score>=60?2:score>=30?1:0,grade=score>=85?"Excelente":score>=70?"Muy bien":score>=50?"Bien":"A mejorar";
   const res={score,note:`${r.acc}% precisión · ${r.cps.toFixed(1)} cps`};if(cfg.onEnd)return cfg.onEnd(res);
   o.b.innerHTML=`<div style="text-align:center"><span class="kk">CALIFICACIÓN · ${esc(r.mode).toUpperCase()}</span><div class="gm-big" style="margin:8px 0">${score}<small style="font-size:24px">/100</small></div><div style="font-size:30px;color:#ffd447;letter-spacing:4px">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><p style="font-weight:800">${grade}</p></div>
-   <div class="gm-res"><div><strong>${r.acc}%</strong>limpieza (sílabas completas)</div><div><strong>${r.cps.toFixed(1)}</strong>caracteres por segundo · alcanzaste ${D.CPS[lvl][0]}</div></div>${r.extra?`<p style="font-size:13px;text-align:center">${esc(r.extra)}</p>`:""}
-   <div class="gm-card" style="font-size:14px">${r.acc<70?"Te comiste sílabas: baja un nivel de velocidad y articula cada una. Primero limpio, después rápido.":r.cps<tgt*.9?"Limpio pero lento: sube el ritmo sin tensar la mandíbula.":"¡Limpio y a la velocidad objetivo! Prueba el siguiente nivel."}</div>
+   <div class="gm-res"><div><strong>${r.acc}%</strong>limpieza (sílabas completas)</div><div><strong>${r.cps.toFixed(1)}</strong>caracteres por segundo · meta ${tgt} (${D.CPS[lv][0]}) · tu velocidad equivale a ${D.CPS[lvl][0]}</div></div>${r.extra?`<p style="font-size:13px;text-align:center">${esc(r.extra)}</p>`:""}
+   <div class="gm-card" style="font-size:14px">${r.acc<70?"Te comiste sílabas: articula cada una. Primero limpio, después rápido.":r.cps<tgt*.88?`Limpio pero lento para ${D.CPS[lv][0]}: leíste a ${r.cps.toFixed(1)} y la meta es ${tgt}. Sigue la palabra amarilla.`:r.cps>tgt*1.12?`Muy rápido para ${D.CPS[lv][0]}: leíste a ${r.cps.toFixed(1)} y la meta es ${tgt}. Controla la velocidad.`:`¡Limpio y justo a la velocidad de ${D.CPS[lv][0]}! Prueba el siguiente nivel.`}</div>
    <div data-ck></div><button class="gm-btn s" data-again>Otra vez</button><div class="gm-tip">${esc(tip(12))}</div>`;
   check(o.b.querySelector("[data-ck]"));ST.best.lengua=Math.max(ST.best.lengua||0,score);save();o.b.querySelector("[data-again]").onclick=menu;cfg.onXP&&cfg.onXP(15,"Trabalenguas +15 XP");cfg.onScore&&cfg.onScore(score,"lengua")}
  menu();return o}
@@ -1312,7 +1325,7 @@ function eco(host,cfg={}){pnoLoad();const o=shell(host,cfg.duel?`Eco · turno de
   o.b.querySelector("[data-cv]").appendChild(C.cv);demoBtn(o,()=>base+3);const tg=e.c,lo=-6,hi=10;drawC(C,tg,[],lo,hi,null,"Escucha");o.b.querySelector("[data-rep]").onclick=()=>say(e.t.replace(/\s*\/+\s*/g,", "),{rate:.95});
   o.b.querySelector("[data-st]").textContent="🔊 La voz guía dice la línea con la intención…";const vv=tg.filter(p=>p[1]!=null).map(p=>p[1]),rng=Math.max(...vv)-Math.min(...vv),endUp=tg[tg.length-1][1]-interp(tg,.7);
   say(e.t.replace(/\s*\/+\s*/g,", "),{rate:.95,pitch:Math.max(.6,Math.min(1.6,1+(avg(tg)/12)+(endUp>1?.1:0))),lang:"es"}).then(()=>{if(!o.b.isConnected)return;o.b.querySelector("[data-st]").textContent="Prepárate: 3, 2, 1…";[0,1,2].forEach(i=>setTimeout(()=>click(i===2),i*500));
-  setTimeout(()=>{o.b.querySelector("[data-st]").textContent="¡Tu turno! Di la frase con esa melodía";const raw=[],t0=performance.now(),L=e.dur*1.6;
+  setTimeout(()=>{MIC.speak=true;o.b.querySelector("[data-st]").textContent="¡Tu turno! Di la frase con esa melodía";const raw=[],t0=performance.now(),L=e.dur*1.6;
    const st=o.loop(now=>{const t=(now-t0)/1000,r=read(true);raw.push([t,r.m&&r.rel>-4?r.m:null]);
     const v=raw.filter(p=>p[1]);const med=v.length?v.map(p=>p[1]).sort((a,b)=>a-b)[Math.floor(v.length/2)]:base;
     drawC(C,tg,raw.map(([tt,m])=>[tt/L,m==null?null:m-med+avg(tg)]),lo,hi,t/L,"Tu turno");if(t>L){st();score(e,raw,tg,C,lo,hi)}})},1600)})}
@@ -1345,8 +1358,10 @@ function eco(host,cfg={}){pnoLoad();const o=shell(host,cfg.duel?`Eco · turno de
  menu();return o}
 
 /* ====================== 4. TEST DE RANGO VOCAL ====================== */
-const TES=[["Soprano",60,84],["Mezzosoprano",57,81],["Contralto",55,77],["Tenor",50,69],["Barítono",43,64],["Bajo",40,64]];
-function classify(lo,hi){return TES.map(([n,a,b])=>({n,a,b,d:Math.abs(lo-a)+Math.abs(hi-b)*.8})).sort((p,q)=>p.d-q.d)}
+/* Tesituras (rango cómodo entrenable, MIDI) y frecuencia típica de la voz hablada (F0 media, MIDI). La voz hablada pesa más que los extremos: en voces no entrenadas el agudo depende del falsete y el grave de la técnica. */
+const TES=[["Soprano",60,84,57],["Mezzosoprano",57,81,55],["Contralto",53,77,53],["Tenor",48,72,47.5],["Barítono",45,69,44],["Bajo",40,64,41]];
+function f0Stats(){const h=ST.f0||{},ks=Object.keys(h).map(Number).sort((a,b)=>a-b),n=ks.reduce((a,k)=>a+h[k],0);if(n<40)return null;let c=0,med=null,p10=null,p90=null;for(const k of ks){c+=h[k];if(p10==null&&c>=n*.1)p10=k;if(med==null&&c>=n*.5)med=k;if(p90==null&&c>=n*.9)p90=k}return{med,p10,p90,n,secs:Math.round(n/60)}}
+function classify(lo,hi,sf,raw){if(sf!=null&&!raw)sf-=1.5;/* la voz en los juegos sale más animada que la de reposo */return TES.map(([n,a,b,f],i)=>{let d=0,w=0;if(sf!=null){d+=1.8*Math.abs(sf-f);w+=1.8}if(lo!=null){d+=1.5*Math.max(0,Math.abs(lo-a)-1);w+=1.5;if(i<3&&lo<50)d+=3*(50-lo)/* un grave por debajo de Re3 es muy raro en voces agudas */}if(hi!=null){d+=.35*Math.max(0,Math.abs(hi-b)-2);w+=.35}return{n,a,b,f,d:w?d/w:99}}).sort((p,q)=>p.d-q.d)}
 function piano(lo,hi,marks){const a=36,b=88,isB=m=>[1,3,6,8,10].includes(m%12);const wi=[];let n=0;for(let m=a;m<=b;m++){wi[m]=n;if(!isB(m))n++}
  const ww=100/n,X=m=>isB(m)?wi[m]*ww-ww*.35:wi[m]*ww,Xc=m=>X(m)+(isB(m)?ww*.35:ww*.5);
  let s=`<svg viewBox="0 0 100 30" style="width:100%;margin-top:8px" role="img" aria-label="Teclado con tu rango">`;
@@ -1357,7 +1372,7 @@ function piano(lo,hi,marks){const a=36,b=88,isB=m=>[1,3,6,8,10].includes(m%12);c
 function rango(host,cfg={}){pnoLoad();const o=shell(host,"Test de rango vocal");
  o.b.innerHTML=`<span class="kk">PRUEBA 1 DEL CARNET DE VOZ</span><h3>Descubre tu tesitura</h3><p>La app toca una nota real de piano y tú la cantas en «a». Bajamos de medio tono en medio tono y después subimos, hasta donde estés cómodo.</p>
   <div class="gm-card" style="font-size:14px">⚠️ Hazlo después del calentamiento. Nunca fuerces ni llegues al dolor: «cómodo» es la regla. El resultado es orientativo: la tesitura también depende del timbre y de dónde cambia tu voz.</div>
-  ${ST.carnet?`<div class="gm-card"><b>Tu carnet actual:</b> ${esc(ST.carnet.tes)} · ${nn(ST.carnet.lo)} a ${nn(ST.carnet.hi)}</div>`:""}
+  ${ST.carnet?`<div class="gm-card"><b>Tu rango anterior:</b> ${nn(ST.carnet.lo)} a ${nn(ST.carnet.hi)}</div>`:""}
   <button class="gm-btn p" data-go>Empezar test (2 minutos)</button><div class="gm-tip">${esc(tip(5))}</div>`;
  o.b.querySelector("[data-go]").onclick=async()=>{await mic();start()};
  async function start(){o.b.innerHTML=`<span class="kk">NOTA DE PARTIDA</span><h3>Di «aaa» en tu tono cómodo</h3><div class="gm-meter"><i data-m></i></div>`;demoBtn(o,()=>55);const v=[],t0=performance.now();
@@ -1365,41 +1380,77 @@ function rango(host,cfg={}){pnoLoad();const o=shell(host,"Test de rango vocal");
  function walk(m,dir,m0,cb){let fails=0,best=dir<0?m0:m0;
   function step(){o.b.innerHTML=`<span class="kk">${dir<0?"BAJANDO":"SUBIENDO"}</span><div class="gm-big" style="margin:10px 0">${nn(m)}</div>${piano(m,m)}<p data-s>Escucha la nota del piano…</p><button class="gm-btn s" data-rep style="min-height:40px">🎹 Escuchar la nota otra vez</button><div class="gm-meter"><i data-m></i></div><div class="gm-hud"><span data-h>Sostén 0.5 s</span></div><button class="gm-btn s" data-stop>${dir<0?"Ya no estoy cómodo abajo":"Ya no estoy cómodo arriba"}</button><div class="gm-tip">${esc(tip(dir<0?13:6))}</div>`;
    demoBtn(o,()=>m);o.b.querySelector("[data-stop]").onclick=()=>{stopAll();cb(best)};o.b.querySelector("[data-rep]").onclick=()=>tone(m,0,1.4);tone(m,0,1.4);let st=null;const tmo=setTimeout(()=>{o.b.querySelector("[data-s]").textContent="¡Canta «aaa»!";const t0=performance.now();let hold=0,last=t0;
-    st=o.loop(now=>{const dt=(now-last)/1000;last=now;const r=read(true);const ok=r.m&&Math.abs(r.m-m)<=.75;if(ok)hold+=dt;else hold=Math.max(0,hold-dt*.5);o.b.querySelector("[data-m]").style.width=Math.min(100,hold/.5*100)+"%";
-     o.b.querySelector("[data-h]").textContent=r.m?`Cantas ${nn(r.m)}`:"…";
+    st=o.loop(now=>{const dt=(now-last)/1000;last=now;const r=read(true);const dd=r.m?((r.m-m)%12+18)%12-6:9,ok=r.m&&Math.abs(dd)<=.75;if(ok)hold+=dt;else hold=Math.max(0,hold-dt*.5);o.b.querySelector("[data-m]").style.width=Math.min(100,hold/.5*100)+"%";
+     o.b.querySelector("[data-h]").textContent=r.m?(Math.abs(dd)<=.75?"¡Afinado! sostén…":dd>0?"Un poco alto: baja":"Un poco bajo: sube"):"…";
      if(hold>=.5){stopAll();best=m;fails=0;m+=dir;step()}else if(now-t0>3500){stopAll();fails++;if(fails>=2)cb(best);else{o.b.querySelector("[data-s]").textContent="Otra vez…";step()}}})},1900);
    function stopAll(){clearTimeout(tmo);st&&st()}o.stops.push(stopAll)}
   step()}
- function done(lo,hi){if(hi<lo)hi=lo;const cl=classify(lo,hi),t=cl[0],span=hi-lo,c1=Math.round(lo+span*.25),c2=Math.round(hi-span*.25);
-  ST.carnet={lo,hi,tes:t.n,c1,c2,date:Date.now()};save();
-  o.b.innerHTML=`<span class="kk">RESULTADO DEL TEST DE RANGO</span><p style="font-size:13px">Este resultado se suma a tu <b>Carnet de voz</b>, el último ítem de la Isla Arcade.</p><div class="gm-arq" style="text-align:left"><div class="k">TESITURA MÁS CERCANA</div><div class="n">${esc(t.n)}</div><div style="margin-top:6px">Rango: <b>${nn(lo)} a ${nn(hi)}</b> (${span} semitonos)<br>Zona cómoda para hablar y doblar: <b>${nn(c1)} a ${nn(c2)}</b></div></div>
-   ${piano(lo,hi,[[t.n,t.a,t.b]])}<p style="font-size:12.5px">Rosa: tu rango. Verde: rango de ${esc(t.n)} según la infografía del curso (${nn(t.a)} a ${nn(t.b)}).</p>
-   <div class="gm-card"><b>Las seis tesituras</b><ul class="gm-list">${cl.map(c=>`<li>${esc(c.n)}: ${nn(c.a)} a ${nn(c.b)}${c===t?" ← la tuya":""}</li>`).join("")}</ul></div>
-   <div data-ck></div><div data-snap></div><button class="gm-btn s" data-again>Repetir test</button><div class="gm-tip">${esc(tip(10))}</div>`;
-  check(o.b.querySelector("[data-ck]"));o.b.querySelector("[data-snap]").appendChild(snap(o,"Carnet de voz · "+t.n,[["Rango",nn(lo)+" a "+nn(hi)+" ("+span+" semitonos)"],["Zona cómoda",nn(c1)+" a "+nn(c2)],["Tesitura más cercana",t.n],["Segunda opción",cl[1].n]],"Resultado orientativo. Repetir después del calentamiento."));
-  o.b.querySelector("[data-again]").onclick=start;cfg.onXP&&cfg.onXP(30,"Test de rango listo +30 XP");cfg.onScore&&cfg.onScore(100)}
+ function done(lo,hi){if(hi<lo)hi=lo;const span=hi-lo,c1=Math.round(lo+span*.25),c2=Math.round(hi-span*.25);
+  ST.carnet={lo,hi,c1,c2,date:Date.now()};save();
+  o.b.innerHTML=`<span class="kk">PRUEBA DE RANGO TERMINADA</span><div class="gm-arq" style="text-align:left"><div class="k">TU RANGO MEDIDO</div><div class="n">${nn(lo)} a ${nn(hi)}</div><div style="margin-top:6px">${span} semitonos · zona cómoda: <b>${nn(c1)} a ${nn(c2)}</b></div></div>
+   ${piano(lo,hi)}<div class="gm-card" style="font-size:14px">🔒 Tu <b>registro vocal</b> no se dice aquí. Se calcula con todos tus ejercicios grabados (cómo suena tu voz hablada en los juegos, este rango y tu afinación) y se revela al final, en el <b>Carnet de voz</b> de la Isla Arcade.</div>
+   <div data-ck></div><button class="gm-btn s" data-again>Repetir prueba</button><div class="gm-tip">${esc(tip(10))}</div>`;
+  check(o.b.querySelector("[data-ck]"));o.b.querySelector("[data-again]").onclick=start;cfg.onXP&&cfg.onXP(30,"Prueba de rango +30 XP");cfg.onScore&&cfg.onScore(100)}
  return o}
 
 /* ====================== CARNET DE VOZ FINAL: reúne los resultados de las pruebas ====================== */
 const ROLES={Soprano:"Niñas y niños, heroínas jóvenes, hadas y personajes de caricatura brillantes.",Mezzosoprano:"Protagonistas adultas, villanas elegantes y narración cálida.",Contralto:"Villanas, personajes de autoridad y muchos niños varones de animación.",Tenor:"Héroes jóvenes, galanes y personajes enérgicos o cómicos.",Barítono:"Protagonistas adultos, narración documental y voces de marca.",Bajo:"Villanos, narración épica, tráileres y gigantes."};
+const hzOf=m=>Math.round(440*Math.pow(2,(m-69)/12));
+/* Diagnóstico como lo haría un profesor de técnica vocal: pesa sobre todo la tesitura hablada
+   (dónde vive la voz en los ejercicios), luego la nota grave alcanzada (la más estable) y por último el agudo. */
+function voiceReport(){const c=ST.carnet,f=f0Stats(),cps=ST.cps||{};
+ if(!c&&!f)return null;
+ const r=classify(c?.lo,c?.hi,f?.med),a=r[0],b=r[1],gap=b.d-a.d;
+ const conf=(c&&f)?(gap>1.2?"alta":gap>.5?"media":"baja"):"baja";
+ const near=gap<.6?b.n:null;
+ const name=a.n+(near?` (con color de ${near.toLowerCase()})`:"");
+ const span=c?c.hi-c.lo:null;
+ const notes=[];
+ if(f)notes.push(`Tu voz hablada se mueve entre ${nn(f.p10)} y ${nn(f.p90)}, con centro en ${nn(f.med)} (${hzOf(f.med)} Hz).`);
+ if(c)notes.push(`Rango cantado ${nn(c.lo)} a ${nn(c.hi)}: ${span} semitonos${span>=24?", una extensión amplia":span>=17?", una extensión buena":", todavía corta; se abre con calentamiento"}.`);
+ if(f&&c){const pos=(f.med-c.lo)/Math.max(1,span);notes.push(pos<.18?"Hablas pegado al grave de tu rango: sube un poco el tono para no cansar la voz.":pos>.5?"Hablas en la mitad alta de tu rango: cuida no apretar la garganta.":"Hablas en una zona sana de tu rango (cerca del primer tercio), justo donde se apoya la voz.")}
+ if(!c)notes.push("Falta el test de rango con piano para confirmar el resultado.");
+ if(!f)notes.push("Faltan más ejercicios hablados (Montaña rusa, Termómetro, Eco) para medir tu tono de habla.");
+ const cl=cps.max>=24?"D6 · muy rápido":cps.max>=20?"D5 · rápido":cps.max>=17?"D4 · dinámico":cps.max>=13?"D3 · conversacional":cps.max?"D1-D2 · pausado":null;
+ return{name,reg:a.n,near,conf,c,f,span,notes,cl}}
 function carnet(host,cfg={}){const o=shell(host,"Carnet de voz");
  const me=(()=>{try{return JSON.parse(localStorage.getItem("vea_worlds")||"{}").me||""}catch(e){return""}})();
- const c=ST.carnet,cps=ST.cps||{},pr=ST.best.salto_batalla,tn=ST.tune,it=ST.intent,lg=ST.best.lengua;
- const tests=[["🎹","Rango con piano","rango",c?`${esc(c.tes)} · ${nn(c.lo)} a ${nn(c.hi)}`:null],["🎯","Afinación con piano","eco",tn!=null?tn+"% afinado":null],["⚡","Reto de velocidad CPS-V","cpsaudio",cps.max?`hasta ${cps.max} cps`:null],["👅","Trabalenguas turbo","lengua",lg!=null?lg+"/100":null],["🛡️","Batalla de proyección","salto",pr!=null?pr+" pts":null],["🎭","Eco de intención","eco",it!=null?it+"%":null]];
- const done=tests.filter(t=>t[3]).length;
- const lvl=cps.max>=24?"D6 · muy rápido":cps.max>=20?"D5 · rápido":cps.max>=17?"D4 · dinámico":cps.max>=13?"D3 · conversacional":cps.max?"D1-D2 · pausado":null;
+ const c=ST.carnet,cps=ST.cps||{},pr=ST.best.salto_batalla,tn=ST.tune,it=ST.intent,lg=ST.best.lengua,R=voiceReport(),f=R&&R.f;
+ const tests=[["🎹","Rango con piano","rango",c?`${nn(c.lo)} a ${nn(c.hi)}`:null],["🗣️","Voz hablada en los juegos",null,f?`${f.secs||1} s analizados`:null],["🎯","Afinación con piano","eco",tn!=null?tn+"% afinado":null],["⚡","Reto de velocidad CPS-V","cpsaudio",cps.max?`hasta ${cps.max} cps`:null],["👅","Trabalenguas turbo","lengua",lg!=null?lg+"/100":null],["🛡️","Batalla de proyección","salto",pr!=null?pr+" pts":null],["🎭","Eco de intención","eco",it!=null?it+"%":null]];
+ const done=tests.filter(t=>t[3]).length,ready=c&&f;
  o.b.innerHTML=`<span class="kk">RESULTADO FINAL DE TUS PRUEBAS</span><div class="gm-arq" style="text-align:left;background:linear-gradient(135deg,#2fbf8f,#5b3cf5 60%,#1a0833)"><div class="k">CARNET DE VOZ${me?" · "+esc(me).toUpperCase():""}</div>
-  <div class="n">${c?esc(c.tes):"Registro por descubrir"}</div><div style="margin-top:6px;font-size:14px">${c?`Registro vocal: <b>${esc(c.tes)}</b> · rango ${nn(c.lo)} a ${nn(c.hi)} (${c.hi-c.lo} semitonos)<br>Zona cómoda para doblar: <b>${nn(c.c1)} a ${nn(c.c2)}</b>`:"Haz el test de rango con piano: es la prueba que define tu registro vocal."}</div>
-  <div style="margin-top:8px;font-size:13px">${done} de ${tests.length} pruebas completas</div></div>
+  <div class="n">${R?esc(R.name):"Registro por descubrir"}</div><div style="margin-top:6px;font-size:14px">${R?`Registro vocal: <b>${esc(R.reg)}</b> · confianza ${R.conf}${c?`<br>Zona cómoda para doblar: <b>${nn(c.c1)} a ${nn(c.c2)}</b>`:""}`:"Haz el test de rango con piano y algunos juegos hablados: con esos datos se calcula tu registro."}</div>
+  <div style="margin-top:8px;font-size:13px">${done} de ${tests.length} pruebas con datos</div></div>
   ${c?piano(c.lo,c.hi):""}
-  <div class="gm-card"><b>Tus pruebas</b><ul class="gm-list" style="list-style:none;padding:0">${tests.map(([ic,n,g,v])=>`<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:6px 0"><span>${ic} ${esc(n)}</span>${v?`<b>${v}</b>`:`<button class="gm-btn s" data-g="${g}" style="width:auto;min-height:34px;margin:0;padding:0 10px">Hacer</button>`}</li>`).join("")}</ul></div>
-  ${c?`<div class="gm-card"><b>🎬 Personajes que te quedan</b><p style="font-size:14px;margin:4px 0 0">${esc(ROLES[c.tes]||"")}</p></div>`:""}
-  ${lvl?`<div class="gm-card"><b>⚡ Velocidad de dicción</b><p style="font-size:14px;margin:4px 0 0">Llegas a ${esc(lvl)}${cps.max>=17?": puedes con comedia y anime.":": entrena con el reto de velocidad para subir de nivel."}</p></div>`:""}
+  ${R?`<div class="gm-card"><b>🩺 Lectura de tu voz</b><ul class="gm-list" style="font-size:14px;margin:6px 0 0">${R.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>${!ready?`<p style="font-size:13px;margin:6px 0 0;color:var(--mute)">Resultado provisional: completa lo que falta para confirmarlo.</p>`:""}</div>`:""}
+  <div class="gm-card"><b>Tus pruebas</b><ul class="gm-list" style="list-style:none;padding:0">${tests.map(([ic,n,g,v])=>`<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:6px 0"><span>${ic} ${esc(n)}</span>${v?`<b>${v}</b>`:g?`<button class="gm-btn s" data-g="${g}" style="width:auto;min-height:34px;margin:0;padding:0 10px">Hacer</button>`:`<span style="font-size:12.5px;color:var(--mute)">juega Montaña rusa o Termómetro</span>`}</li>`).join("")}</ul></div>
+  ${R?`<div class="gm-card"><b>🎬 Personajes que te quedan</b><p style="font-size:14px;margin:4px 0 0">${esc(ROLES[R.reg]||"")}${R.near?" También puedes probar: "+esc(ROLES[R.near].toLowerCase()):""}</p></div>`:""}
+  ${R&&R.cl?`<div class="gm-card"><b>⚡ Velocidad de dicción</b><p style="font-size:14px;margin:4px 0 0">Llegas a ${esc(R.cl)}${cps.max>=17?": puedes con comedia y anime.":": entrena con el reto de velocidad para subir de nivel."}</p></div>`:""}
   ${tn!=null?`<div class="gm-card"><b>🎯 Oído</b><p style="font-size:14px;margin:4px 0 0">${tn>=75?"Oído muy afinado: listo para voz cantada y ADR musical.":tn>=45?"Buen oído: practica los saltos de intervalo.":"Practica la afinación con piano unos minutos al día."}</p></div>`:""}
+  ${R?`<button class="gm-btn" data-dl>⬇️ Descargar mi carnet de voz</button>`:""}
   <p style="font-size:12.5px;color:var(--mute)">Resultado orientativo, guardado en este celular. Repite las pruebas después del calentamiento para afinarlo.</p>`;
  o.b.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{OPEN[b.dataset.g](host,Object.assign({},cfg,{onScore:null}))});
- if(c&&done>=3){cfg.onXP&&cfg.onXP(20,"Carnet de voz +20 XP");cfg.onScore&&cfg.onScore(Math.round(done/tests.length*100))}
+ const dl=o.b.querySelector("[data-dl]");if(dl)dl.onclick=()=>carnetPNG(R,me,tests,tn,cps);
+ if(R&&done>=3){cfg.onXP&&cfg.onXP(20,"Carnet de voz +20 XP");cfg.onScore&&cfg.onScore(Math.round(done/tests.length*100))}
  return o}
+function carnetPNG(R,me,tests,tn,cps){const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
+ const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,"#2fbf8f");gr.addColorStop(.55,"#5b3cf5");gr.addColorStop(1,"#1a0833");g.fillStyle=gr;g.fillRect(0,0,W,H);
+ g.fillStyle="rgba(255,255,255,.08)";for(let i=0;i<7;i++){g.beginPath();g.arc(900-i*40,180+i*30,220-i*25,0,7);g.fill()}
+ const F=(s,w)=>`${w||700} ${s}px Inter,system-ui,sans-serif`;
+ const wrap=(t,x,y,mw,lh)=>{const ws=String(t).split(" ");let l="";for(const w of ws){const tt=l?l+" "+w:w;if(g.measureText(tt).width>mw&&l){g.fillText(l,x,y);y+=lh;l=w}else l=tt}g.fillText(l,x,y);return y+lh};
+ g.fillStyle="#fff";g.font=F(30,800);g.fillText("VOCES EN ACCIÓN · CARNET DE VOZ",70,100);
+ g.font=F(34,600);g.globalAlpha=.85;g.fillText(me||"Estudiante de doblaje",70,150);g.globalAlpha=1;
+ g.font=F(96,900);let y=wrap(R.reg,70,280,940,100);
+ g.font=F(34,600);if(R.near){g.fillText("con color de "+R.near.toLowerCase(),70,y-30);y+=20}
+ g.font=F(30,500);g.fillText("Confianza del resultado: "+R.conf,70,y);y+=60;
+ const box=(t,h)=>{g.fillStyle="rgba(10,4,30,.38)";g.beginPath();g.roundRect?g.roundRect(60,y,W-120,h,28):g.rect(60,y,W-120,h);g.fill();g.fillStyle="#fff";g.font=F(30,800);g.fillText(t,95,y+52);return y+90};
+ let yy=box("Tu voz",300);g.font=F(28,500);
+ const lines=[];if(R.c)lines.push(`Rango: ${nn(R.c.lo)} a ${nn(R.c.hi)} (${R.span} semitonos)`,`Zona cómoda para doblar: ${nn(R.c.c1)} a ${nn(R.c.c2)}`);if(R.f)lines.push(`Tono de habla: ${nn(R.f.med)} · ${hzOf(R.f.med)} Hz`);if(R.cl)lines.push("Velocidad: "+R.cl);if(tn!=null)lines.push(`Afinación: ${tn}%`);
+ lines.slice(0,5).forEach(l=>{g.fillText("• "+l,95,yy);yy+=44});y+=330;
+ yy=box("Personajes que te quedan",175);g.font=F(28,500);wrap(ROLES[R.reg]||"",95,yy,W-200,38);y+=200;
+ yy=box("Pruebas",300);g.font=F(26,500);tests.forEach(([ic,n,_,v],i)=>{const x=95+(i%2)*460,ty=yy+Math.floor(i/2)*52;g.fillText((v?"✔ ":"○ ")+n,x,ty);if(v){g.globalAlpha=.75;g.font=F(22,500);g.fillText(v,x+30,ty+26);g.font=F(26,500);g.globalAlpha=1}});
+ g.font=F(22,500);g.globalAlpha=.8;g.fillText("Audiovisual Cube Productions · "+new Date().toLocaleDateString("es-CO"),70,H-28);g.globalAlpha=1;
+ cv.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="carnet-de-voz.png";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)},"image/png")}
 
 /* ====================== 5. ARQUETIPOS + IKIGAI (registros) ====================== */
 function floorOf(m){const c=ST.carnet;const lo=c?c.lo:45,hi=c?c.hi:72;const p=(m-lo)/((hi-lo)||1);return p<.42?"Pecho":p<.68?"Mixta":"Cabeza"}
@@ -1464,7 +1515,7 @@ function fichas(host){const o=shell(host,"Fichas de voz");o.b.innerHTML=`<span c
 const TITLES={carnet:"Carnet de voz",salto:"Salto de proyección",lengua:"Trabalenguas turbo",eco:"Eco de entonación",rango:"Test de rango vocal",arq:"Arquetipos y registros",fichas:"Fichas de voz"};
 const OPEN={salto,lengua,eco,rango,arq,fichas,carnet};
 const DUEL=["salto","lengua","eco","arq"];
-return{closeAll,CSS,OPEN,TITLES,DUEL,duel,ficha,fichas,bodyMap,ST,MIC,tip,nn,_t:{classify,pitch,h2m},_x:{shell,mic,read,calibrate,demoBtn,tone,hum,click,say,check,mkRand,rnd2,save,ST,nn,piano,D,rr,m2h,h2m,MIC,GN}}})();
+return{closeAll,CSS,OPEN,TITLES,DUEL,duel,ficha,fichas,bodyMap,ST,MIC,tip,nn,_t:{classify,pitch,h2m,voiceReport},_x:{shell,mic,read,calibrate,demoBtn,tone,hum,click,say,check,mkRand,rnd2,save,ST,nn,piano,D,rr,m2h,h2m,MIC,GN}}})();
 
 </script><script>
 /* JUEGOS TEMÁTICOS POR ISLA (12 nuevos). Cada isla tiene 3 juegos propios; ninguno se repite entre islas. */
@@ -1517,7 +1568,7 @@ reg("semaforo","Semáforo de entrada",function(host,cfg={}){const o=shell(host,c
    if(v&&t>gs-.8){if(!cur){cur={a:t};segs.push(cur);const e=document.createElement("div");e.className="v";tl.appendChild(e);cur.e=e}cur.b=t;cur.e.style.left=sc(cur.a);cur.e.style.width=sc(Math.max(.03,cur.b-cur.a))}else if(!v&&cur&&t-cur.b>.25)cur=null;
    o.b.querySelector("[data-h]").style.left=sc(t);
    if(t>=TT){st();const S=segs.filter(s=>s.b-s.a>.08);let pts=0,msg;if(!S.length){msg="No escuché la línea."}else{const a=S[0].a,b=S[S.length-1].b,ei=a-gs,eo=b-ge;pts=clamp(100-(Math.abs(ei)+Math.abs(eo))*110,0,100);msg=`Entrada ${ei>=0?"+":""}${Math.round(ei*1000)} ms · salida ${eo>=0?"+":""}${Math.round(eo*1000)} ms`}
-    rounds[k].pts=pts;rounds[k].msg=msg;o.b.querySelector("[data-s]").textContent=msg+(pts>=70?" · ¡clavado!":"");sfx(pts>=70?"ok":"bad");setTimeout(()=>{k++;k<5?round():fin()},1500)}})}
+    rounds[k].pts=pts;rounds[k].msg=msg;o.b.querySelector("[data-s]").textContent=msg+(pts>=70?" · ¡clavado!":"");sfx(pts>=70?"ok":"bad");setTimeout(()=>{k++;k<5?round():fin()},3200)}})}
  function fin(){const avg=rounds.reduce((a,r)=>a+r.pts,0)/5;result(o,cfg,"semaforo",avg,"SEMÁFORO DE ENTRADA",[["Promedio",Math.round(avg)+" de 100"],["Rondas clavadas",rounds.filter(r=>r.pts>=70).length+" de 5"]],avg>=70?"Entras y sales como en un estudio profesional.":"Prepara el aire en el amarillo y suelta la voz en el instante del verde.",()=>{rounds=shuf(SEM).slice(0,5);k=0;round()})}
  return o},1);
 
@@ -1525,13 +1576,13 @@ reg("semaforo","Semáforo de entrada",function(host,cfg={}){const o=shell(host,c
 const BOCA=[["¡Ho","la!"],["Dis","cul","pen"],["¿La","co","no","ces?"],["¿Una","de","las","qué?"],["Bue","no,","mi","ren"],["Es","tu","vi","mos","jun","tas"]];
 reg("boca","Boca a boca",function(host,cfg={}){const o=shell(host,cfg.duel?"Boca a boca · turno de "+cfg.duel:"Boca a boca");let set=[],k=0,tot=[];
  intro(o,"ZONA 1 · LABIOS","Boca a boca",`<p>Una boca animada dice una línea sin sonido. Tú pones la voz: di cada sílaba en el instante en que la boca se abre. Así se entrena el (ON), cuando la boca se ve en cámara.</p>`,()=>calibrate(o,()=>{set=shuf(BOCA).slice(0,3);k=0;tot=[];round()}));
- function round(){const syl=set[k];let t=1;const times=syl.map(()=>{const a=t;t+=.32+Math.random()*.28;return a});const TT=t+1;
+ function round(){const syl=set[k];let t=1;const times=syl.map(()=>{const a=t;t+=.42+Math.random()*.25;return a});const TT=t+1;
   o.b.innerHTML=`<div class="gm-hud"><span>Línea ${k+1}/3</span><span data-sc>—</span></div><svg viewBox="0 0 200 120" style="width:100%;max-height:34vh;background:#1a0833;border-radius:18px"><ellipse cx="100" cy="60" rx="80" ry="50" fill="#f2b8a0"/><ellipse data-lo cx="100" cy="66" rx="46" ry="6" fill="#7a1f35"/><rect data-te x="66" y="56" width="68" height="8" rx="3" fill="#fff" opacity="0"/><ellipse cx="70" cy="34" rx="7" ry="5" fill="#2a0d4a"/><ellipse cx="130" cy="34" rx="7" ry="5" fill="#2a0d4a"/></svg><div class="g2-seg" data-tx>${syl.map((s,i)=>`<span data-i="${i}">${esc(s)}</span>`).join(" ")}</div><p data-s style="text-align:center;font-weight:700">Mira la boca…</p>`;demoBtn(o);
   const lo=o.b.querySelector("[data-lo]"),te=o.b.querySelector("[data-te]"),sp=[...o.b.querySelectorAll("[data-i]")],on=vt();let prev=false;const got=syl.map(()=>null);
   count(o,()=>{const t0=performance.now();const st=o.loop(now=>{const tt=(now-t0)/1000,r=read(false),v=on(r);
-   const open=times.findIndex(a=>tt>=a&&tt<a+.2);lo.setAttribute("ry",open>=0?24:6);te.setAttribute("opacity",open>=0?.9:0);sp.forEach((s,i)=>s.classList.toggle("cur",i===open));
-   if(v&&!prev){let best=-1,bd=.3;times.forEach((a,i)=>{if(got[i]==null&&Math.abs(tt-a)<bd){bd=Math.abs(tt-a);best=i}});if(best>=0){got[best]=tt-times[best];sp[best].className=Math.abs(got[best])<.15?"ok":"bad"}}prev=v;
-   if(tt>TT){st();const p=got.map(e=>e==null?0:clamp(1-Math.abs(e)/.3,0,1));const pts=p.reduce((a,b)=>a+b,0)/p.length*100;tot.push(pts);o.b.querySelector("[data-s]").textContent=`${got.filter(e=>e!=null&&Math.abs(e)<.15).length} de ${syl.length} sílabas clavadas`;sfx(pts>=60?"ok":"bad");setTimeout(()=>{k++;k<3?round():fin()},1400)}})},"Di cada sílaba con la boca")}
+   const open=times.findIndex(a=>tt>=a&&tt<a+.26);lo.setAttribute("ry",open>=0?24:6);te.setAttribute("opacity",open>=0?.9:0);sp.forEach((s,i)=>s.classList.toggle("cur",i===open));
+   if(v&&!prev){let best=-1,bd=.45;times.forEach((a,i)=>{if(got[i]==null&&Math.abs(tt-a)<bd){bd=Math.abs(tt-a);best=i}});if(best>=0){got[best]=tt-times[best];sp[best].className=Math.abs(got[best])<.25?"ok":Math.abs(got[best])<.38?"cur":"bad"}}prev=v;
+   if(tt>TT){st();const p=got.map(e=>e==null?0:Math.abs(e)<.25?1:clamp(1-(Math.abs(e)-.25)/.25,0,1));const pts=p.reduce((a,b)=>a+b,0)/p.length*100;tot.push(pts);o.b.querySelector("[data-s]").textContent=`${got.filter(e=>e!=null&&Math.abs(e)<.25).length} de ${syl.length} sílabas a tiempo`;sfx(pts>=60?"ok":"bad");setTimeout(()=>{k++;k<3?round():fin()},3200)}})},"Di cada sílaba con la boca")}
  function fin(){const avg=tot.reduce((a,b)=>a+b,0)/tot.length;result(o,cfg,"boca",avg,"BOCA A BOCA",[["Sincronía",Math.round(avg)+"%"],["Líneas",tot.length]],avg>=60?"Tu voz va pegada a la boca: así se dobla en (ON).":"Anticípate: la consonante empieza un instante antes de que la boca se abra del todo.",()=>{set=shuf(BOCA).slice(0,3);k=0;tot=[];round()})}
  return o},1);
 
@@ -1542,7 +1593,7 @@ reg("onoff","Cazador ON / OFF",function(host,cfg={}){const o=shell(host,"Cazador
  function card(){const [d,a,why]=deck[k];o.b.innerHTML=`<div class="gm-hud"><span>${k+1}/10</span><span>Racha ${streak}🔥</span><span>${pts} pts</span></div><div class="g2-card">${esc(d)}</div><div class="g2-timer"><i data-t></i></div><div class="g2-opts">${["ON","OFF","OFF/ON"].map(v=>`<button data-v="${v}">(${v})</button>`).join("")}</div><p data-w style="min-height:44px"></p>`;
   const t0=performance.now();let done=false;const st=o.loop(now=>{const f=1-(now-t0)/6000;o.b.querySelector("[data-t]").style.width=Math.max(0,f*100)+"%";if(f<=0&&!done)ans(null)});
   function ans(v){if(done)return;done=true;st();const good=v===a;o.b.querySelectorAll("[data-v]").forEach(b=>{b.disabled=true;if(b.dataset.v===a)b.className="ok";else if(b.dataset.v===v)b.className="bad"});
-   if(good){ok++;streak++;pts+=8+Math.min(6,streak);sfx("ok")}else{streak=0;sfx("bad")}o.b.querySelector("[data-w]").textContent=(good?"¡Bien! ":"Era ("+a+"). ")+why;setTimeout(()=>{k++;k<10?card():fin()},1300)}
+   if(good){ok++;streak++;pts+=8+Math.min(6,streak);sfx("ok")}else{streak=0;sfx("bad")}o.b.querySelector("[data-w]").textContent=(good?"¡Bien! ":"Era ("+a+"). ")+why;setTimeout(()=>{k++;k<10?card():fin()},3200)}
   o.b.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>ans(b.dataset.v))}
  function fin(){result(o,cfg,"onoff",pts,"CAZADOR ON / OFF",[["Aciertos",ok+" de 10"],["Puntos",pts]],ok>=8?"Ya lees el plano como un director de doblaje.":"Pregúntate siempre: ¿se ve la boca de quien habla?",()=>{deck=shuf(OO).slice(0,10);k=0;ok=0;streak=0;pts=0;card()})}
  return o});
@@ -1568,18 +1619,30 @@ reg("globo","Globo de aire",function(host,cfg={}){const o=shell(host,cfg.duel?"G
 
 /* 2B. Faro de pausas: respeta / y // al narrar */
 const FARO=["En lo profundo del océano, / donde la luz no llega, / un pequeño pez / fabrica su propio sol. // Cada noche / enciende su linterna / y espera. //","El café está entre las bebidas más populares del mundo. // Pero el cambio climático / amenaza su producción. // ¿Cómo salvar / a millones de caficultores? //"];
-reg("faro","Faro de pausas",function(host,cfg={}){const o=shell(host,"Faro de pausas");
- intro(o,"ZONA 2 · RESPIRACIÓN","Faro de pausas",`<p>Narra el texto en voz alta. El faro escucha tus pausas: en <em style="color:#b57bff">/</em> haz una pausa corta (un respiro) y en <em style="color:#b57bff">//</em> una pausa larga. Si respetas la marca, el faro se enciende.</p>`,()=>calibrate(o,()=>play(R(FARO))));
- function play(txt){const segs=[];txt.replace(/([^/]+?)\s*(\/\/|\/)/g,(m,a,b)=>segs.push([a.trim(),b]));let k=0,voiced=0,sil=0,talking=false,res=[];
-  o.b.innerHTML=`<div class="gm-hud"><span data-n>1/${segs.length}</span><span data-lh>🗼 apagado</span></div><svg viewBox="0 0 200 90" style="width:100%;background:#0d1a3a;border-radius:18px"><polygon data-beam points="100,30 200,0 200,60" fill="#ffd447" opacity="0"/><rect x="90" y="30" width="20" height="50" fill="#fff"/><rect x="90" y="42" width="20" height="8" fill="#e040c8"/><rect x="86" y="22" width="28" height="10" fill="#ffd447"/><rect x="0" y="80" width="200" height="10" fill="#1a5b9a"/></svg><div class="g2-seg" data-tx>${segs.map((s,i)=>`<span data-i="${i}">${esc(s[0])}</span> <em>${s[1]}</em>`).join(" ")}</div><p data-s style="font-weight:700;text-align:center">Empieza a narrar</p>`;demoBtn(o);
-  const sp=[...o.b.querySelectorAll("[data-i]")],beam=o.b.querySelector("[data-beam]"),on=vt();let last=performance.now();sp[0].classList.add("cur");
-  const st=o.loop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const v=on(read(false));
-   if(v){if(!talking&&sil>0&&voiced>0)judge(sil);talking=true;voiced+=dt;sil=0}else{if(talking)sil+=dt;if(sil>1.6&&voiced>0)judge(sil)}
-   beam.setAttribute("opacity",Math.max(0,+beam.getAttribute("opacity")-dt*.8))});
-  function judge(p){const [s,mk]=segs[k],need=s.length/26;if(voiced<need*.5){sil=0;return}const ok=mk==="/"?p>=.2&&p<.85:p>=.7;res.push(ok);sp[k].className=ok?"ok":"bad";
-   if(ok){beam.setAttribute("opacity",.9);sfx("ok")}else sfx("bad");o.b.querySelector("[data-s]").textContent=ok?(mk==="/"?"Pausa corta perfecta":"Pausa larga perfecta"):(mk==="/"?(p>=.85?"Esa pausa fue muy larga para un /":"Falta un respiro en el /"):"En // la pausa es más larga");
-   o.b.querySelector("[data-lh]").textContent=`🗼 ${res.filter(Boolean).length} luces`;k++;voiced=0;sil=0;talking=false;
-   if(k>=segs.length){st();const p=res.filter(Boolean).length/segs.length*100;setTimeout(()=>result(o,cfg,"faro",p,"FARO DE PAUSAS",[["Pausas correctas",res.filter(Boolean).length+" de "+segs.length]],p>=70?"Tus pausas guían al oyente como un faro.":"La / es un respiro; la // es un punto y aparte: deja que la idea aterrice.",()=>play(R(FARO))),700)}else{sp[k].classList.add("cur");o.b.querySelector("[data-n]").textContent=`${k+1}/${segs.length}`}}}
+reg("faro","Faro de pausas",function(host,cfg={}){const o=shell(host,"Faro de pausas");let ti=0;
+ intro(o,"ZONA 2 · RESPIRACIÓN","Faro de pausas",`<p>Narra el texto en voz alta mientras la app te graba. El faro escucha tus pausas: en <em style="color:#b57bff">/</em> haz una pausa corta (un respiro) y en <em style="color:#b57bff">//</em> una pausa larga. Cada pausa bien hecha enciende el faro. Al final puedes escuchar tu narración.</p>`,()=>calibrate(o,()=>ready(FARO[ti%FARO.length])));
+ function segsOf(txt){const segs=[];txt.replace(/([^/]+?)\s*(\/\/|\/)/g,(m,a,b)=>segs.push([a.trim(),b]));return segs}
+ function view(segs){return `<div class="gm-hud"><span data-n>0/${segs.length}</span><span data-lh>🗼 0 luces</span></div><svg viewBox="0 0 200 90" style="width:100%;background:#0d1a3a;border-radius:18px"><polygon data-beam points="100,30 200,0 200,60" fill="#ffd447" opacity="0"/><rect x="90" y="30" width="20" height="50" fill="#fff"/><rect x="90" y="42" width="20" height="8" fill="#e040c8"/><rect x="86" y="22" width="28" height="10" fill="#ffd447"/><rect x="0" y="80" width="200" height="10" fill="#1a5b9a"/></svg><div class="g2-seg" data-tx>${segs.map((s,i)=>`<span data-i="${i}">${esc(s[0])}</span> <em>${s[1]}</em>`).join(" ")}</div>`}
+ function ready(txt){const segs=segsOf(txt);o.b.innerHTML=view(segs)+`<div class="gm-meter"><i data-m></i></div><button class="gm-btn p" data-go>🎙 Iniciar narración</button><button class="gm-btn s" data-ot>Otro texto</button>`;
+  o.b.querySelector("[data-ot]").onclick=()=>{ti++;ready(FARO[ti%FARO.length])};o.b.querySelector("[data-go]").onclick=()=>play(txt)}
+ async function play(txt){await mic();const segs=segsOf(txt);o.b.innerHTML=view(segs)+`<div class="gm-meter"><i data-m></i></div><p data-s style="font-weight:700;text-align:center">🔴 Grabando… empieza a narrar</p><button class="gm-btn s" data-end>⏹ Terminé</button>`;demoBtn(o);
+  let recd=null,chunks=[];try{if(X.MIC.st&&window.MediaRecorder){recd=new MediaRecorder(X.MIC.st);recd.ondataavailable=e=>chunks.push(e.data);recd.start()}}catch(e){recd=null}
+  const sp=[...o.b.querySelectorAll("[data-i]")],beam=o.b.querySelector("[data-beam]"),on=vt(),pauses=[];let k=0,last=performance.now(),voiced=0,silA=null,talk=false,ended=false;const t0=last;sp[0].classList.add("cur");
+  const mk=(i,c)=>{if(sp[i])sp[i].className=c};
+  const st=o.loop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000,r=read(false),v=on(r);o.b.querySelector("[data-m]").style.width=Math.max(0,Math.min(100,(r.rel+14)*3))+"%";
+   if(v){if(silA!=null&&talk){const d=t-silA;if(d>=.15&&voiced>=.35){pauses.push(d);judge(d)}}silA=null;talk=true;voiced+=dt}
+   else if(talk&&silA==null)silA=t;
+   beam.setAttribute("opacity",Math.max(0,+beam.getAttribute("opacity")-dt*.7));
+   if(talk&&silA!=null&&t-silA>2.6)finish(t-silA);if(t>90)finish(0)});
+  o.b.querySelector("[data-end]").onclick=()=>finish(silA!=null?(performance.now()-t0)/1000-silA:1);
+  function judge(d){if(k>=segs.length)return;const m=segs[k][1],ok=m==="/"?d<1.1:d>=.55;mk(k,ok?"ok":"bad");if(ok){beam.setAttribute("opacity",.95);sfx("ok")}else sfx("bad");
+   o.b.querySelector("[data-s]").textContent=ok?(m==="/"?`Respiro de ${d.toFixed(1)} s ✓`:`Pausa larga de ${d.toFixed(1)} s ✓`):(m==="/"?`Pausa de ${d.toFixed(1)} s: muy larga para un /`:`Pausa de ${d.toFixed(1)} s: en // deja más silencio`);
+   segs[k].ok=ok;segs[k].d=d;k++;voiced=0;o.b.querySelector("[data-n]").textContent=`${k}/${segs.length}`;o.b.querySelector("[data-lh]").textContent=`🗼 ${segs.filter(x=>x.ok).length} luces`;if(sp[k])sp[k].classList.add("cur")}
+  function finish(lastP){if(ended)return;ended=true;st();if(k<segs.length&&voiced>.3){const m=segs[k][1];if(m==="//"&&lastP>=.55){segs[k].ok=true;mk(k,"ok")}else mk(k,"bad");k++}
+   const good=segs.filter(x=>x.ok).length,p=good/segs.length*100;
+   const done=url=>{result(o,cfg,"faro",p,"FARO DE PAUSAS",[["Pausas correctas",good+" de "+segs.length],["Pausas detectadas",String(pauses.length)]],p>=70?"Tus pausas guían al oyente como un faro.":"La / es un respiro; la // es un punto y aparte: deja que la idea aterrice.",()=>ready(txt));
+    if(url){o.b.insertAdjacentHTML("afterbegin",`<div class="gm-card"><b>🎧 Escucha tu narración</b><audio controls src="${url}" style="width:100%;margin-top:6px"></audio></div>`)}};
+   if(recd&&recd.state==="recording"){recd.onstop=()=>done(URL.createObjectURL(new Blob(chunks,{type:recd.mimeType||"audio/webm"})));recd.stop()}else done(null)}}
  return o});
 
 /* 2C. Voz sobre voz: el original en inglés (voz de IA) baja de volumen y entras tú en español */
@@ -1606,7 +1669,7 @@ reg("vsv","Voz sobre voz",function(host,cfg={}){const o=shell(host,cfg.duel?"Voz
     segs.forEach(sg=>{sg.e.style.left=sg.a/TT*100+"%";sg.e.style.width=Math.max(.5,(sg.b-sg.a)/TT*100)+"%"});
     if((end!=null&&t>end+1.6)||t>40){st();const S=segs.filter(s=>s.b-s.a>.15);let p=0,msg="No escuché tu entrada.";if(S.length){const a=S[0].a,b=S[S.length-1].b,de=a-duck;p=(de<-.2?Math.max(0,50+de*60):de<=1.2?50:Math.max(0,50-(de-1.2)*40))+(b<=end+.3?30:Math.max(0,30-(b-end-.3)*30))+Math.min(20,(S.reduce((q,s)=>q+s.b-s.a,0)/((b-a)||1))*20);
      msg=de<-.2?`Entraste ${Math.abs(de).toFixed(1)} s antes de que bajara el original`:de<=1.2?`Entraste a tiempo (${Math.max(0,de).toFixed(1)} s después de la bajada)`:`Entraste ${de.toFixed(1)} s tarde`;msg+=b<=end+.3?" · terminaste antes que el original ✓":" · terminaste después del original"}
-     tot.push(p);o.b.querySelector("[data-s]").textContent=msg;sfx(p>=60?"ok":"bad");setTimeout(()=>{k++;k<3?round():fin()},2200)}})},"Lee en español cuando baje")}}
+     tot.push(p);o.b.querySelector("[data-s]").textContent=msg;sfx(p>=60?"ok":"bad");setTimeout(()=>{k++;k<3?round():fin()},3800)}})},"Lee en español cuando baje")}}
  function fin(){const avg=tot.reduce((a,b)=>a+b,0)/tot.length;result(o,cfg,"vsv",avg,"VOZ SOBRE VOZ",[["Promedio",Math.round(avg)+"/100"],["Tomas",3]],"Regla del voice over: entra unas 3 o 4 palabras después del original y termina antes que él.",()=>{lines=shuf(VSV).slice(0,3);k=0;tot=[];round()})}
  return o},1);
 
@@ -1615,17 +1678,19 @@ reg("vsv","Voz sobre voz",function(host,cfg={}){const o=shell(host,cfg.duel?"Voz
 const TERMO=[["Alegría",2,"¡Hola! ¡Qué bueno verte!"],["Enojo",4,"¡Te dije que la cena está servida!"],["Tristeza",1,"No… no quiero enfrentarlo sola."],["Miedo",3,"¿Quién anda ahí?"],["Euforia",5,"¡Lo logramos, lo logramos!"],["Ironía",2,"Bueno… salió de maravilla, ¿no?"],["Rabia contenida",3,"¡Déjame en paz! ¿Quieres?"],["Ternura",1,"Ven, pequeño, ya pasó."]];
 reg("termo","Termómetro emocional",function(host,cfg={}){const o=shell(host,cfg.duel?"Termómetro · turno de "+cfg.duel:"Termómetro emocional");let set,k,tot;
  intro(o,"ZONA 3 · EMOCIÓN","Termómetro emocional",`<p>Ni sobreactuar ni quedarse corto. El volcán te pide una emoción con una intensidad del 1 al 5. Di la línea y el termómetro mide la energía de tu voz: tienes que llegar a la raya exacta.</p><div class="gm-card" style="font-size:14px">1 susurro íntimo · 2 suave · 3 conversación con energía · 4 fuerte · 5 explosión (¡con apoyo del abdomen, sin raspar!)</div>`,()=>calibrate(o,()=>{set=shuf(TERMO).slice(0,5);k=0;tot=[];round()}));
- function lvOf(r){return r<-7?1:r<-1.5?2:r<3.5?3:r<8.5?4:5}
- function round(){const [emo,tg,line]=set[k];o.b.innerHTML=`<div class="gm-hud"><span>${k+1}/5</span><span>${esc(emo)} · nivel ${tg}</span></div><div class="g2-thermo"><div class="g2-th"><i data-f></i><s style="bottom:${(tg-.5)/5*100}%"></s></div><div><div class="g2-line" style="font-size:19px">${esc(line)}</div><p data-s style="font-weight:700">Prepárate…</p></div></div>`;demoBtn(o);
-  const f=o.b.querySelector("[data-f]"),on=vt(),vals=[];let sat=0;
-  count(o,()=>{o.b.querySelector("[data-s]").textContent="¡Dila ahora!";const t0=performance.now();const st=o.loop(now=>{const r=read(false),v=on(r);if(v)vals.push(r.rel);if(r.peak>.99)sat++;f.style.height=clamp((r.rel+14)/30,0,1)*100+"%";
-   if(now-t0>4000){st();vals.sort((a,b)=>a-b);let p=0,msg="No escuché la línea.";if(vals.length>8){const e=vals[Math.floor(vals.length*.85)],lv=lvOf(e);p=clamp(100-Math.abs(lv-tg)*35,0,100);if(sat>6){p=Math.max(0,p-30)}msg=`Llegaste al nivel ${lv}`+(lv===tg?" · ¡exacto!":lv>tg?" · te pasaste":" · te quedaste corto")+(sat>6?" · saturaste: menos garganta, más abdomen":"");f.style.height=(lv-.5)/5*100+"%"}
-    tot.push(p);o.b.querySelector("[data-s]").textContent=msg;sfx(p>=65?"ok":"bad");setTimeout(()=>{k++;k<5?round():fin()},1600)}})},emo+" · nivel "+tg)}
+ function lvOf(e,vr){if(vr<.3&&e<-2)return 1;return e<-10?1:e<-4?2:e<2.5?3:e<8?4:5}
+ function round(){const [emo,tg,line]=set[k];o.b.innerHTML=`<div class="gm-hud"><span>${k+1}/5</span><span>${esc(emo)} · nivel ${tg}</span></div><div class="g2-thermo"><div class="g2-th"><i data-f></i><s style="bottom:${(tg-.5)/5*100}%"></s>${[1,2,3,4,5].map(n=>`<b style="position:absolute;left:-18px;bottom:${(n-.5)/5*100-4}%;font-size:11px;color:${n===tg?"#ffd447":"#cdb8f2"}">${n}</b>`).join("")}</div><div><div class="g2-line" style="font-size:19px">${esc(line)}</div><div style="font-size:42px;font-weight:800;text-align:center" data-lv>–</div><p data-s style="font-weight:700">Prepárate…</p></div></div>`;demoBtn(o);
+  const f=o.b.querySelector("[data-f]"),on=vt(),vals=[];let sat=0,vo=0,un=0,a=0,b=0,sm=-30;
+  count(o,()=>{X.MIC.speak=true;o.b.querySelector("[data-s]").textContent="¡Dila ahora!";const t0=performance.now();const st=o.loop(now=>{const t=(now-t0)/1000,r=read(true),v=on(r)||r.rel>-12;if(v&&r.rel>-14){vals.push(r.rel);if(r.hz)vo++;else un++;if(!a)a=t;b=t}if(r.peak>.99)sat++;sm=sm*.8+r.rel*.2;
+   const lvNow=lvOf(sm,1);f.style.height=clamp((sm+16)/30,0,1)*100+"%";o.b.querySelector("[data-lv]").textContent=v?lvNow:"–";
+   if((a&&t-b>1.1&&b-a>.5)||t>6){st();vals.sort((x,y)=>x-y);let p=0,msg="No escuché la línea.";if(vals.length>8){const e=vals[Math.floor(vals.length*.75)],vr=vo/((vo+un)||1),lv=lvOf(e,vr),d=Math.abs(lv-tg);p=d===0?100:d===1?65:d===2?25:0;if(sat>6){p=Math.max(0,p-30)}
+     msg=`Llegaste al nivel ${lv}`+(lv===tg?" · ¡exacto!":lv>tg?" · te pasaste":" · te quedaste corto")+(lv===1&&tg>1?" (sonó a susurro)":"")+(sat>6?" · saturaste: menos garganta, más abdomen":"");f.style.height=(lv-.5)/5*100+"%";o.b.querySelector("[data-lv]").textContent=lv}
+    tot.push(p);o.b.querySelector("[data-s]").textContent=msg;sfx(p>=65?"ok":"bad");setTimeout(()=>{k++;k<5?round():fin()},3200)}})},emo+" · nivel "+tg)}
  function fin(){const avg=tot.reduce((a,b)=>a+b,0)/tot.length;result(o,cfg,"termo",avg,"TERMÓMETRO EMOCIONAL",[["Precisión",Math.round(avg)+"%"],["Exactas",tot.filter(p=>p>=99).length+" de 5"]],"La emoción se dosifica: decide el nivel antes de abrir la boca.",()=>{set=shuf(TERMO).slice(0,5);k=0;tot=[];round()})}
  return o},1);
 
 /* 3B. Erupción de esfuerzos estilo «ninja de frutas»: cada fruta pide un gesto de voz y tu voz la corta */
-const ERU={ha:["¡JA!","golpe corto","#ffd447"],ris:["JA-JA-JA","risa: 3 o más «ja» rápidos","#7ad7ff"],nng:["¡NNNGH!","esfuerzo de ½ a 1 s","#ff9a3c"],aah:["¡AAAAH!","caída: grito largo (más de 1 s)","#ff5c8a"]};
+const ERU={ha:["¡JA!","golpe corto","#ffd447"],air:["¡FFFUH!","explosión de aire: soplido fuerte, sin voz","#7ad7ff"],nng:["¡NNNGH!","esfuerzo de ½ a 1 s","#ff9a3c"],aah:["¡AAAAH!","caída: grito largo (más de 1 s)","#ff5c8a"]};
 const FRUT=["🍉","🍍","🥥","🍊","🍎","🍑","🥭","🍋"];
 function slashSnd(){try{const c=ac(),t=c.currentTime,n=c.createBuffer(1,Math.floor(c.sampleRate*.18),c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const src=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();src.buffer=n;bp.type="bandpass";bp.Q.value=2;bp.frequency.setValueAtTime(5000,t);bp.frequency.exponentialRampToValueAtTime(900,t+.17);g.gain.value=.35;src.connect(bp).connect(g).connect(c.destination);src.start(t)}catch(e){}}
 reg("erupcion","Erupción de esfuerzos",function(host,cfg={}){const o=shell(host,cfg.duel?"Erupción · turno de "+cfg.duel:"Erupción de esfuerzos");
@@ -1638,14 +1703,13 @@ reg("erupcion","Erupción de esfuerzos",function(host,cfg={}){const o=shell(host
    cand.dead=t;cut++;combo++;best=Math.max(best,combo);slashSnd();sfx("ok");const ang=Math.random()*Math.PI;slashes.push({x:cand.x,y:cand.y,a:ang,t});
    for(let i=0;i<14;i++)parts.push({x:cand.x,y:cand.y,vx:(Math.random()-.5)*.8,vy:Math.random()*.9,c:ERU[kind][2],t});parts.push({half:1,e:cand.e,x:cand.x,y:cand.y,vx:-.25,vy:.3,t,r:-1},{half:2,e:cand.e,x:cand.x,y:cand.y,vx:.25,vy:.3,t,r:1});
    o.b.querySelector("[data-s]").textContent=`✂️ ¡Corte! ${ERU[kind][0]}${combo>1?" · combo x"+combo:""}`}
-  function classify(t){/* agrupa impulsos cortos */if(!group.length)return;const g=group;group=[];if(g.length>=3)return slice("ris",t);g.forEach(()=>slice("ha",t))}
-  const st=o.loop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000,r=read(false);
+  const st=o.loop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000,r=read(true);
    if(t>1&&Math.floor((t-1)/2.4)>=sp)spawn(t);
    /* gestos */
-   if(!cur&&r.rel>-3)cur={a:t,held:false};
-   if(cur&&!cur.held&&t-cur.a>=1.0){cur.held=true;slice("aah",t)}
-   if(cur&&r.rel<-9){const d=t-cur.a;if(!cur.held){if(d<.42){group.push(d);lastEnd=t}else if(d<1.0)slice("nng",t)}cur=null}
-   if(group.length&&!cur&&t-lastEnd>.38)classify(t);
+   if(!cur&&r.rel>-3)cur={a:t,held:false,vo:0,un:0};
+   if(cur){if(r.hz>0)cur.vo++;else cur.un++}
+   if(cur&&!cur.held&&t-cur.a>=1.0&&cur.vo>=cur.un){cur.held=true;slice("aah",t)}
+   if(cur&&r.rel<-9){const d=t-cur.a,unv=cur.un/((cur.vo+cur.un)||1);if(!cur.held){if(unv>.65&&d>=.22)slice("air",t);else if(d<.42)slice("ha",t);else if(d<1.0)slice("nng",t);else if(unv>.5)slice("air",t)}cur=null}
    /* física */
    fr.forEach(f=>{if(f.dead)return;f.vy-=dt*.62;f.y+=f.vy*dt;f.x+=f.vx*dt;if(f.y<-.08&&f.vy<0){f.dead=t;f.lost=1;miss++;combo=0;lives--;sfx("bad");o.b.querySelector("[data-s]").textContent=`Se cayó una fruta: era ${ERU[f.k][0]}`}});
    parts.forEach(p=>{p.vy-=dt*1.2;p.y+=p.vy*dt;p.x+=p.vx*dt});parts=parts.filter(p=>t-p.t<1.4);slashes=slashes.filter(z=>t-z.t<.35);
@@ -1675,7 +1739,7 @@ reg("escalada","Escalada de un aliento",function(host,cfg={}){const o=shell(host
    const {x,W,H}=C;const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#ffd447");g.addColorStop(1,"#b8580f");x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle="#5a2a07";x.beginPath();x.moveTo(0,H);x.lineTo(W*.5,H*.08);x.lineTo(W,H);x.fill();x.fillStyle="#fff";x.beginPath();x.moveTo(W*.5,H*.08);x.lineTo(W*.42,H*.24);x.lineTo(W*.58,H*.24);x.fill();
    [1/3,2/3].forEach(c=>{x.fillStyle=camp>=c?"#46e39a":"#fff8";x.fillRect(W*(.1+.4*c)-3,H-(H*.92*c)-14,6,14)});
    const px=W*(.1+.4*prog),py=H-H*.92*prog;x.fillStyle="#2f6be0";x.beginPath();x.arc(px,py-10,7,0,7);x.fill();x.fillRect(px-4,py-4,8,10);
-   if(prog>=1||(now-t0)/1000>need*2.4+4){st();const p=prog*100*Math.max(0,1-br*.25);tot.push(p);if(prog>=1)sfx("win");o.b.querySelector("[data-s]").textContent=prog>=1?(br?`¡Cumbre! con ${br} respiro${br>1?"s":""}`:"¡Cumbre de un solo aliento!"):"Se acabó el tiempo";setTimeout(()=>{k++;k<3?round():fin()},1600)}})},"Llena el aire")}
+   if(prog>=1||(now-t0)/1000>need*2.4+4){st();const p=prog*100*Math.max(0,1-br*.25);tot.push(p);if(prog>=1)sfx("win");o.b.querySelector("[data-s]").textContent=prog>=1?(br?`¡Cumbre! con ${br} respiro${br>1?"s":""}`:"¡Cumbre de un solo aliento!"):"Se acabó el tiempo";setTimeout(()=>{k++;k<3?round():fin()},3200)}})},"Llena el aire")}
  function fin(){const avg=tot.reduce((a,b)=>a+b,0)/tot.length;result(o,cfg,"escalada",avg,"ESCALADA DE UN ALIENTO",[["Promedio",Math.round(avg)+"/100"]],avg>=80?"Pulmón de acero: listo para tráileres épicos.":"Inhala con el abdomen (no con los hombros) y dosifica: el aire se gasta al final de la frase.",()=>{k=0;tot=[];round()})}
  return o},1);
 
@@ -1688,7 +1752,7 @@ reg("regio","Cazador de regionalismos",function(host,cfg={}){const o=shell(host,
  function card(){const [s,w,neu,why]=deck[k];const wrong=shuf(pool.filter(p=>p[1]!==w)).slice(0,2).map(p=>p[1]);const opts=shuf([neu,...wrong]);
   o.b.innerHTML=`<div class="gm-hud"><span>${k+1}/10</span><span>${pts} pts</span></div><div class="g2-card">${esc(s).replace("{w}",`<b style="color:#ff7ae0;text-decoration:underline">${esc(w)}</b>`)}</div><div class="g2-timer"><i data-t></i></div><div class="g2-opts">${opts.map(v=>`<button data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div><p data-w style="min-height:44px"></p>`;
   const t0=performance.now();let done=false;const st=o.loop(now=>{const f=1-(now-t0)/8000;o.b.querySelector("[data-t]").style.width=Math.max(0,f*100)+"%";if(f<=0&&!done)ans(null)});
-  function ans(v){if(done)return;done=true;st();const good=v===neu;o.b.querySelectorAll("[data-v]").forEach(b=>{b.disabled=true;if(b.dataset.v===neu)b.className="ok";else if(b.dataset.v===v)b.className="bad"});if(good){ok++;pts+=10;sfx("ok")}else sfx("bad");o.b.querySelector("[data-w]").textContent=(good?"¡Neutro! ":"La neutra era «"+neu+"». ")+(why||"");setTimeout(()=>{k++;k<10?card():fin()},1500)}
+  function ans(v){if(done)return;done=true;st();const good=v===neu;o.b.querySelectorAll("[data-v]").forEach(b=>{b.disabled=true;if(b.dataset.v===neu)b.className="ok";else if(b.dataset.v===v)b.className="bad"});if(good){ok++;pts+=10;sfx("ok")}else sfx("bad");o.b.querySelector("[data-w]").textContent=(good?"¡Neutro! ":"La neutra era «"+neu+"». ")+(why||"");setTimeout(()=>{k++;k<10?card():fin()},3200)}
   o.b.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>ans(b.dataset.v))}
  function fin(){result(o,cfg,"regio",pts,"CAZADOR DE REGIONALISMOS",[["Aciertos",ok+" de 10"]],"Español neutro no es hablar sin gracia: es elegir palabras que todo el continente entiende.",()=>{deck=shuf(pool).slice(0,10);k=0;ok=0;pts=0;card()})}
  return o});
@@ -1710,28 +1774,121 @@ function tren(host,cfg={}){const reto=!!cfg.audioOnly;const o=shell(host,reto?"R
     if(!reto){const n=Math.floor(t*tg);cs.forEach((s,i)=>s.className=i<n?"ok":i===n?"cur":"");o.b.querySelector("[data-tr]").style.left=`calc(${Math.min(1,t/dur)*100}% - ${Math.min(1,t/dur)*40}px)`}
     else{const bs=a?(t-a):0;o.b.querySelector("[data-bar]").style.width=Math.min(100,bs/dur*100)+"%"}
     if((a&&t-b>1.2&&t>dur*.5)||t>dur*2.5+3){st();let p=0,msg="No escuché la lectura.";if(a&&b-a>.5){const c=txt.length/(b-a);cpsAll.push(c);p=clamp(100-Math.abs(c-tg)/tg*150,0,100);msg=`Leíste a ${c.toFixed(1)} cps (meta ${tg}). `+(Math.abs(c-tg)/tg<.1?"¡Velocidad exacta!":c>tg?(reto?"Muy rápido: bájale un poco.":"Muy rápido: el tren se descarriló."):(reto?"Muy lento: acelera un poco.":"Muy lento: el tren te dejó."))}
-     tot.push(p);o.b.querySelector("[data-s]").textContent=msg;sfx(p>=65?"ok":"bad");setTimeout(()=>{k++;k<3?round():fin()},1800)}})},"Lee en voz alta")}}
+     tot.push(p);o.b.querySelector("[data-s]").textContent=msg;sfx(p>=65?"ok":"bad");setTimeout(()=>{k++;k<3?round():fin()},3400)}})},"Lee en voz alta")}}
  function fin(){const avg=tot.reduce((a,b)=>a+b,0)/tot.length;if(cpsAll.length){const ST=X.ST;const mx=Math.max(...cpsAll);ST.cps=ST.cps||{};ST.cps.max=Math.max(ST.cps.max||0,+mx.toFixed(1));ST.cps.last=+(cpsAll.reduce((a,b)=>a+b,0)/cpsAll.length).toFixed(1);ST.cps.lv=Math.max(ST.cps.lv||0,avg>=65?lv:0);X.save()}
   result(o,cfg,reto?"cpsaudio":"tren",avg,reto?"RETO DE VELOCIDAD CPS-V":"TREN DE VELOCIDAD",[["Precisión de velocidad",Math.round(avg)+"%"],["Nivel",LV[lv][0]+" · "+LV[lv][2]+" cps"]],"D3 es conversación natural; D6 es anime y comedia rápida. Cambia de nivel para entrenar el rango completo.",menu)}
  menu();return o}
 reg("tren","Tren de velocidad CPS-V",tren,1);reg("cpsaudio","Reto de velocidad CPS-V",(h,c={})=>tren(h,Object.assign({},c,{audioOnly:true})),1);
 
+
+/* 4D. Eco de la montaña: resonadores D, V, M, N, NG para voz épica y ADR */
+const RESO=[
+ {k:"M",c:"#ff7ae0",n:"M · la máscara",how:"Labios cerrados, dientes separados y lengua suelta. Di «mmmm» y siente cosquillas en labios, nariz y pómulos.",why:"La M despierta la resonancia de la máscara: es la base del timbre épico que atraviesa la mezcla.",task:"Sostén «mmmm» firme y parejo 3 segundos.",mode:"hold",need:3},
+ {k:"N",c:"#7ad7ff",n:"N · la sirena",how:"Punta de la lengua detrás de los dientes de arriba. Haz «nnnn» deslizando del grave al agudo, como una sirena.",why:"La sirena en N une los registros sin quiebres: así un grito de ADR sube sin rasparte.",task:"Sube al menos 5 semitonos con «nnnn» sin cortar el sonido.",mode:"glide",need:5},
+ {k:"NG",c:"#ffd447",n:"NG · el cuerno",how:"La parte de atrás de la lengua toca el paladar blando, como al final de «tengo» o en «ding dong». El sonido sale solo por la nariz.",why:"La NG abre la resonancia del fondo de la boca y da ese color grave y oscuro de narración épica.",task:"Escucha el cuerno de la montaña e iguala su nota con «nggg» 2 segundos.",mode:"match",need:2},
+ {k:"V",c:"#5fe3a1",n:"V · el motor",how:"Apoya suave los dientes de arriba sobre el labio inferior y suena con voz: «vvvv», como un motor. Es la V vibrante que se usa en ADR y en inglés.",why:"La V entrena el apoyo de aire con voz: zumbido parejo, sin empujar desde la garganta.",task:"Sostén «vvvv» con zumbido 2,5 segundos.",mode:"buzz",need:2.5},
+ {k:"D",c:"#ff9a3c",n:"D · el tambor",how:"La punta de la lengua golpea detrás de los dientes: «DA» corto, con voz y desde el abdomen.",why:"La D marca el ataque preciso: en épico cada golpe de texto cae con la acción en pantalla.",task:"Golpea «DA» con cada tambor de guerra: 8 golpes.",mode:"drum",need:8}];
+reg("reso","Eco de la montaña: resonadores",function(host,cfg={}){const o=shell(host,"Eco de la montaña");let k=0,sc=[],lit=[],mz=[],homeM=null;
+ intro(o,"ZONA 4 · ÉPICO Y ADR","Eco de la montaña: resonadores",`<p>La montaña guarda una puerta sellada con <b>5 piedras de resonancia</b>: <b>M, N, NG, V y D</b>. Cada piedra se enciende solo si haces vibrar tu voz en el lugar correcto. Cuando enciendas las cinco, la montaña te devuelve tu grito épico con eco.</p><p style="font-size:13px">Ponte de pie, hombros sueltos y usa audífonos si puedes.</p>`,()=>calibrate(o,()=>{k=0;sc=[];lit=[];stage()}),"Calibrar y subir a la montaña");
+ const zf=r=>r.z*((X.MIC.ctx&&X.MIC.ctx.sampleRate)||48000)/2;
+ function scene(C,st){const {x,W,H}=C,t=performance.now()/1000;const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0b0626");g.addColorStop(1,"#2a1050");x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(let i=0;i<40;i++){x.fillStyle=`rgba(255,255,255,${.25+.25*Math.sin(t*2+i)})`;x.fillRect((i*97)%W,(i*53)%(H*.5),2,2)}
+  const au=Math.max(0,Math.min(1,(st.lv||0)));x.strokeStyle=`rgba(122,215,255,${.15+au*.5})`;x.lineWidth=3;x.beginPath();for(let X_=0;X_<=W;X_+=8){const y=H*.18+Math.sin(X_/40+t*2)*8*(1+au*3);X_?x.lineTo(X_,y):x.moveTo(X_,y)}x.stroke();
+  x.fillStyle="#1a0d33";x.beginPath();x.moveTo(0,H);x.lineTo(W*.18,H*.45);x.lineTo(W*.32,H*.6);x.lineTo(W*.5,H*.2);x.lineTo(W*.68,H*.6);x.lineTo(W*.82,H*.42);x.lineTo(W,H);x.fill();
+  x.fillStyle="#ffffff22";x.beginPath();x.moveTo(W*.5,H*.2);x.lineTo(W*.45,H*.3);x.lineTo(W*.55,H*.3);x.fill();
+  const all=lit.length===5,op=st.open||0;x.fillStyle=all?`rgba(255,212,71,${.35+op*.6})`:"#0a0518";x.beginPath();x.moveTo(W*.44,H*.86);x.lineTo(W*.44,H*.62);x.quadraticCurveTo(W*.5,H*.5,W*.56,H*.62);x.lineTo(W*.56,H*.86);x.fill();
+  if(all){x.fillStyle=`rgba(255,212,71,${op*.25})`;x.beginPath();x.moveTo(W*.46,H*.6);x.lineTo(W*.2,0);x.lineTo(W*.8,0);x.lineTo(W*.54,H*.6);x.fill()}
+  RESO.forEach((R,i)=>{const cx=W*(.12+i*.19),cy=H*.9,on=lit.includes(i),cur=i===k&&!all,rr=Math.min(W,H)*.075;
+   if(on||cur){x.shadowColor=R.c;x.shadowBlur=on?24:10+8*Math.sin(t*5)}x.fillStyle=on?R.c:cur?"#3a2466":"#241540";x.beginPath();x.moveTo(cx-rr,cy+rr*.6);x.lineTo(cx-rr*.8,cy-rr);x.lineTo(cx+rr*.8,cy-rr*1.1);x.lineTo(cx+rr,cy+rr*.6);x.fill();x.shadowBlur=0;
+   x.fillStyle=on?"#1a0820":"#fff";x.font=`900 ${rr*.9}px Poppins,sans-serif`;x.textAlign="center";x.fillText(R.k,cx,cy+rr*.25);
+   if(cur&&st.p!=null){x.strokeStyle=R.c;x.lineWidth=4;x.beginPath();x.arc(cx,cy-rr*.2,rr*1.45,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,st.p));x.stroke()}});
+  if(st.tgt!=null&&st.m){const y0=H*.45,sy=v=>y0-(v-st.tgt)*6;x.strokeStyle="#ffd44788";x.setLineDash([6,6]);x.beginPath();x.moveTo(W*.1,y0);x.lineTo(W*.9,y0);x.stroke();x.setLineDash([]);x.fillStyle=Math.abs(st.m-st.tgt)<=1?"#5fe3a1":"#ff5c8a";x.beginPath();x.arc(W*.5,Math.max(10,Math.min(H-10,sy(st.m))),8,0,7);x.fill()}
+  if(st.beats){st.beats.forEach((b,i)=>{const cx=W*(.1+i*.8/7),cy=H*.36;x.fillStyle=b===1?"#5fe3a1":b===2?"#ff5c8a":i===st.bi?"#ffd447":"#ffffff33";x.beginPath();x.arc(cx,cy,b?9:6+(i===st.bi?4:0),0,7);x.fill()})}
+  x.textAlign="left"}
+ function echo(m){const mm=Math.max(40,Math.min(76,Math.round(m||55)));[0,.38,.76].forEach((d,i)=>tone(mm,d,.5,.14/(i+1)))}
+ function drum(at,big){try{const c=X.MIC.ctx||new AudioContext(),t=c.currentTime+at,os=c.createOscillator(),g=c.createGain();os.type="sine";os.frequency.setValueAtTime(big?110:90,t);os.frequency.exponentialRampToValueAtTime(40,t+.25);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);os.connect(g).connect(c.destination);os.start(t);os.stop(t+.32)}catch(e){}}
+ function stage(){if(k>=5)return finale();const R=RESO[k];o.b.innerHTML=`<div class="gm-hud"><span>Piedra ${k+1}/5</span><span>🔥 ${lit.length} encendidas</span></div>`;const C=cvs(o,.62);scene(C,{});
+  o.b.insertAdjacentHTML("beforeend",`<div class="gm-card"><b style="color:${R.c}">${esc(R.n)}</b><p style="font-size:14px;margin:6px 0 0"><b>Cómo:</b> ${esc(R.how)}</p><p style="font-size:13.5px;margin:6px 0 0"><b>Para qué:</b> ${esc(R.why)}</p><p style="font-size:14px;margin:6px 0 0"><b>🎯 Reto:</b> ${esc(R.task)}</p></div><p data-s style="text-align:center;font-weight:700"></p><button class="gm-btn p" data-go>🎙 Encender la piedra ${R.k}</button>`);demoBtn(o,()=>R.mode==="drum"?0:200);
+  const sEl=o.b.querySelector("[data-s]");let tgt=null;
+  if(R.mode==="match"){tgt=homeM!=null?Math.round(homeM-2):50;sEl.textContent="🎺 Escucha el cuerno…";setTimeout(()=>{tone(tgt,0,1.4,.2);tone(tgt-12,0,1.4,.1)},300)}
+  o.b.querySelector("[data-go]").onclick=e=>{e.target.remove();count(o,()=>run(R,C,sEl,tgt),R.mode==="drum"?"Escucha los tambores":"Prepara la "+R.k)}}
+ function run(R,C,sEl,tgt){const t0=performance.now();let last=t0,acc=0,q=[],lo=null,hi=null,warn=0,ms=[],done=false;X.MIC.speak=R.mode!=="drum";
+  if(R.mode==="match"){const rp=setInterval(()=>{if(done)clearInterval(rp);else tone(tgt,0,1.2,.08)},1600);o.stops.push(()=>clearInterval(rp))}
+  if(R.mode==="drum")return runDrum(R,C,sEl);
+  sEl.textContent=R.mode==="glide"?"«nnnn» del grave al agudo ↗":R.mode==="match"?"Iguala la nota con «nggg»":R.mode==="buzz"?"«vvvv» con zumbido":"«mmmm» firme";
+  const st=o.loop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000,r=read(true),voiced=r.m&&r.rel>-9,f=zf(r);let p=0;
+   if(voiced){ms.push(r.m);if(R.mode==="hold"){mz.push(f);const w=ms.slice(-12),mean=w.reduce((a,b)=>a+b,0)/w.length,sd=Math.sqrt(w.reduce((a,b)=>a+(b-mean)**2,0)/w.length);if(f<900&&sd<1.6){acc+=dt;q.push(1)}else{q.push(0);warn=f>=900?1:2}}
+    else if(R.mode==="glide"){if(f<1100){lo=lo==null?r.m:Math.min(lo,r.m);hi=hi==null?r.m:Math.max(hi,r.m);acc=Math.max(0,(hi-lo))}else warn=1}
+    else if(R.mode==="match"){const dd=((r.m-tgt)%12+18)%12-6;if(Math.abs(dd)<=1.1&&f<1100){acc+=dt;q.push(1)}else{q.push(0);warn=dd>0?3:4}}
+    else if(R.mode==="buzz"){const nz=mz.length?mz.reduce((a,b)=>a+b,0)/mz.length:500;if(f>Math.max(1100,nz*1.8)){acc+=dt;q.push(1)}else{acc+=dt*.35;q.push(0);warn=5}}}
+   p=acc/R.need;scene(C,{lv:voiced?(r.rel+12)/16:0,p,tgt,m:voiced?(tgt!=null?tgt+(((r.m-tgt)%12+18)%12-6):r.m):0});
+   const hint={1:"Suena muy abierto: cierra la boca y deja que vibre en la nariz.",2:"Mantén el tono quieto, sin temblar.",3:"Un poco alto: baja hacia el cuerno.",4:"Un poco bajo: sube hacia el cuerno.",5:"Más zumbido: apoya los dientes en el labio y deja pasar aire con voz."}[warn];if(warn&&hint&&!voiced===false)sEl.textContent=hint;warn=0;
+   if(p>=1||t>14){st();done=true;X.MIC.speak=false;const ok=p>=1,quality=q.length?q.filter(Boolean).length/q.length:ok?1:0,s=Math.round(Math.min(1,p)*70+quality*30);
+    if(R.mode==="hold"&&ms.length){const so=[...ms].sort((a,b)=>a-b);homeM=so[Math.floor(so.length/2)]}
+    sc.push(s);if(ok||p>=.6){lit.push(k);sfx("ok");echo(homeM);let op=0;const an=o.loop(()=>{op+=.03;scene(C,{p:1,lv:Math.max(0,1-op)});if(op>=1)an()})}else sfx("bad");
+    sEl.innerHTML=(ok?`✅ ¡Piedra ${R.k} encendida! La montaña te devuelve el eco.`:p>=.6?`🔥 Piedra ${R.k} encendida a medias (${Math.round(p*100)}%).`:`La piedra ${R.k} no despertó (${Math.round(p*100)}%).`)+(R.mode==="glide"&&hi!=null?` Subiste ${(hi-lo).toFixed(1)} semitonos.`:"");
+    o.b.insertAdjacentHTML("beforeend",`<button class="gm-btn s" data-rt>🔁 Repetir piedra ${R.k}</button><button class="gm-btn p" data-nx>${k<4?"Siguiente piedra":"Abrir la montaña"}</button>`);
+    o.b.querySelector("[data-rt]").onclick=()=>{sc.pop();lit=lit.filter(i=>i!==k);stage()};o.b.querySelector("[data-nx]").onclick=()=>{k++;stage()}}})}
+ function runDrum(R,C,sEl){const c=X.MIC.ctx,beat=.62,lead=2,N=8,ons=[],beats=Array(N).fill(0);let prev=-60,armed=true;sEl.textContent="Dos tambores de entrada… y ¡DA!";
+  for(let i=0;i<lead+N;i++)drum(i*beat+.1,i<lead);const t0=performance.now()+100;
+  const st=o.loop(now=>{const t=(now-t0)/1000,r=read(false);if(armed&&r.rel>-3&&r.rel-prev>4){ons.push(t);armed=false}if(r.rel<-9)armed=true;prev=r.rel;
+   const bt=(t-lead*beat)/beat,bi=Math.round(bt);scene(C,{lv:(r.rel+12)/16,p:Math.max(0,Math.min(1,bt/N)),beats,bi});
+   if(t>(lead+N)*beat+.8){st();const tb=[...Array(N)].map((_,i)=>(lead+i)*beat),offs=tb.map(b=>{const n=ons.reduce((a,o_)=>Math.abs(o_-b)<Math.abs(a-b)?o_:a,1e9);return n-b}).filter(d=>Math.abs(d)<.3).sort((a,b)=>a-b),lat=offs.length?Math.max(0,Math.min(.25,offs[Math.floor(offs.length/2)])):0;
+    let hits=0;tb.forEach((b,i)=>{const h=ons.some(o_=>Math.abs(o_-lat-b)<=.16);beats[i]=h?1:2;if(h)hits++});const extra=Math.max(0,ons.length-N-1);scene(C,{beats,p:1});
+    const s=Math.round(Math.max(0,hits/N*100-extra*6));sc.push(s);const ok=hits>=6;if(ok||hits>=4){lit.push(k);sfx("ok");echo(homeM)}else sfx("bad");
+    sEl.innerHTML=`${ok?"✅ ¡Piedra D encendida!":hits>=4?"🔥 Piedra D encendida a medias.":"La piedra D no despertó."} ${hits} de ${N} golpes a tiempo${extra?`, ${extra} de más`:""}.`;
+    o.b.insertAdjacentHTML("beforeend",`<button class="gm-btn s" data-rt>🔁 Repetir piedra D</button><button class="gm-btn p" data-nx>Abrir la montaña</button>`);
+    o.b.querySelector("[data-rt]").onclick=()=>{sc.pop();lit=lit.filter(i=>i!==k);stage()};o.b.querySelector("[data-nx]").onclick=()=>{k++;stage()}}})}
+ function finale(){const LINE="¡Desde el valle hasta la cumbre, mi voz no se rinde!";o.b.innerHTML=`<div class="gm-hud"><span>Grito épico</span><span>🔥 ${lit.length}/5 piedras</span></div>`;const C=cvs(o,.62);let op=0;const an=o.loop(()=>{op=Math.min(1,op+.01);scene(C,{open:op,lv:.4})});
+  o.b.insertAdjacentHTML("beforeend",`${lit.length===5?"":`<p style="text-align:center;font-size:14px">La puerta se abrió a medias: enciende las 5 piedras para abrirla completa.</p>`}<div class="g2-line">${esc(LINE)}</div><div class="gm-card" style="font-size:14px">Usa todo: la <b>M</b> en «mi», la <b>N</b> en «no» y «rinde», la <b>D</b> en «desde» y «valle»… Proyecta sin gritar desde la garganta. La montaña te devuelve tu voz con eco.</div><p data-s style="text-align:center;font-weight:700"></p><button class="gm-btn p" data-go>🎙 Grabar mi grito épico</button><button class="gm-btn s" data-sk>Ver resultado sin grabar</button>`);
+  o.b.querySelector("[data-sk]").onclick=fin;
+  o.b.querySelector("[data-go]").onclick=async e=>{e.target.remove();o.b.querySelector("[data-sk]").remove();await mic();const sEl=o.b.querySelector("[data-s]");let recd=null,ch=[];try{if(X.MIC.st&&window.MediaRecorder){recd=new MediaRecorder(X.MIC.st);recd.ondataavailable=ev=>ch.push(ev.data);recd.start()}}catch(er){recd=null}
+   sEl.textContent="🔴 ¡Grita a la montaña!";const on=vt(),t0=performance.now();let a=0,b=0,pk=-60;const st=o.loop(now=>{const t=(now-t0)/1000,r=read(false);if(on(r)){if(!a)a=t;b=t;pk=Math.max(pk,r.rel)}
+    if((a&&t-b>1.2)||t>8){st();const stop=()=>{if(!recd){fin();return}recd.onstop=async()=>{const blob=new Blob(ch,{type:recd.mimeType||"audio/webm"});try{const c=X.MIC.ctx,buf=await c.decodeAudioData(await blob.arrayBuffer());
+      const play=()=>{const s=c.createBufferSource();s.buffer=buf;const dl=c.createDelay(2),fb=c.createGain(),wet=c.createGain(),lp=c.createBiquadFilter();dl.delayTime.value=.42;fb.gain.value=.45;wet.gain.value=.7;lp.type="lowpass";lp.frequency.value=2600;s.connect(c.destination);s.connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(wet).connect(c.destination);s.start()};play();
+      o.b.insertAdjacentHTML("beforeend",`<button class="gm-btn s" data-pl>🔊 Escuchar otra vez con eco</button>`);o.b.querySelector("[data-pl]").onclick=play}catch(er){o.b.insertAdjacentHTML("beforeend",`<audio controls src="${URL.createObjectURL(blob)}" style="width:100%"></audio>`)}
+      sEl.textContent=pk>6?"¡La montaña tembló! Así suena tu voz épica.":"Bien, pero dale más apoyo: la montaña casi no te oyó.";o.b.insertAdjacentHTML("beforeend",`<button class="gm-btn p" data-fn>Ver resultado</button>`);o.b.querySelector("[data-fn]").onclick=fin};recd.stop()};stop()}})}}
+ function fin(){const avg=sc.length?sc.reduce((a,b)=>a+b,0)/5:0;result(o,cfg,"reso",avg,"ECO DE LA MONTAÑA · RESONADORES",[["Piedras encendidas",lit.length+" de 5"]].concat(RESO.map((R,i)=>[R.k,(sc[i]!=null?sc[i]:0)+"%"])),"Calienta siempre con M, N y NG antes de una sesión épica o de ADR: la voz resuena más y se cansa menos.",()=>{k=0;sc=[];lit=[];stage()})}
+ return o});
+
 /* ============ ISLA 6 · GALAXIA EDUCA ============ */
 /* 6A. Montaña rusa de entonación: analiza cómo dijiste la frase y sugiere cómo mejorarla */
 const PQ=[["¿Ya terminaste la tarea?","?"],["Hoy aprendimos los planetas.","."],["¡Qué gran descubrimiento!","!"],["¿Sabes cuántos brazos tiene un pulpo?","?"],["El agua hierve a cien grados.","."],["¡Lo logramos!","!"],["¿Les gusta hacer dibujos?","?"],["La Tierra gira alrededor del Sol.","."],["¿Quién quiere viajar al espacio?","?"],["¡Mira cuántas estrellas!","!"],["Las plantas necesitan luz para vivir.","."],["¿Y si lo intentamos otra vez?","?"]];
 const KIND={"?":"pregunta","." :"afirmación","!":"exclamación"};
-function pqAnalyze(pts,dbs,secs,txt){const n=pts.length,ms=pts.map(q=>q[1]),av=v=>v.reduce((q,w)=>q+w,0)/v.length,head=ms.slice(0,Math.ceil(n*.55)),tail=ms.slice(Math.floor(n*.78)),d=av(tail)-av(head),rng=Math.max(...ms)-Math.min(...ms),pk=Math.max(...dbs),e1=av(dbs.slice(0,Math.ceil(dbs.length/3))),e2=av(dbs.slice(-Math.ceil(dbs.length/3))),cps=txt.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,"").length/Math.max(.4,secs);
- const heard=(rng>5.5&&pk>5)||(pk>8&&e1>e2+3)?"!":d>1.5?"?":d<-1?".":"~";return{d,rng,pk,e1,e2,cps,heard}}
-function pqTips(r,want,txt){const last=(txt.replace(/[¿?¡!.]/g,"").trim().split(/\s+/).pop()||"").toUpperCase(),tips=[];
- if(want==="?"&&r.heard!=="?")tips.push(`Para que suene a pregunta, sube la voz en la última palabra («${last} ↗») unos 3 o 4 semitonos, como si esperaras la respuesta.`);
- if(want==="."&&r.heard==="?")tips.push(`Tu final subió y suena a duda. Deja caer «${last} ↘» como quien cierra una puerta.`);
+const PQWH=/^¿\s*(qué|quién|quiénes|cuál|cuáles|cuánto|cuántos|cuánta|cuántas|dónde|cómo|cuándo|por qué)\b/i;
+/* Rasgos prosódicos del español:
+   pregunta total (sí/no): el final sube desde el valle de la última sílaba acentuada (≥ 2.5 st).
+   pregunta abierta (qué, quién...): pico alto al inicio en la palabra interrogativa y final que cae.
+   exclamación: tono general más alto que tu voz habitual, ataque rápido, pico de energía y mucha melodía, final circunflejo.
+   afirmación: declinación suave, caída final al grave y energía estable. */
+function pqAnalyze(pts,dbs,secs,txt){
+ const av=v=>v.reduce((q,w)=>q+w,0)/Math.max(1,v.length),md=v=>{const q=[...v].sort((x,y)=>x-y);return q[Math.floor(q.length/2)]||0};
+ let ms=pts.map(q=>q[1]);const m0=md(ms);ms=ms.map(m=>{while(m-m0>8)m-=12;while(m0-m>8)m+=12;return m});
+ ms=ms.map((_,i)=>md(ms.slice(Math.max(0,i-2),i+3)));const n=ms.length,M=md(ms),S=f=>Math.floor(n*f);
+ const first=ms.slice(0,Math.max(2,S(.25))),mid=ms.slice(S(.25),S(.7)),last=ms.slice(S(.85)),valley=Math.min(...ms.slice(S(.55),S(.88)).concat([M]));
+ const onset=Math.max(...first)-M,fin=av(last)-valley,d=av(last)-av(mid.length?mid:ms),rng=(()=>{const q=[...ms].sort((x,y)=>x-y);return q[Math.floor(n*.95)]-q[Math.floor(n*.05)]})();
+ const dm=md(dbs),pk=Math.max(...dbs),ec=pk-dm,k=Math.max(1,Math.floor(dbs.length*.15)),att=av(dbs.slice(0,k))-dm,eEnd=av(dbs.slice(-k))-dm;
+ const fs=X.ST.f0?(()=>{const h=X.ST.f0;let t=0,c=0;const ks=Object.keys(h).map(Number).sort((a,b)=>a-b);ks.forEach(q=>t+=h[q]);for(const q of ks){c+=h[q];if(c>=t/2)return q}})():null,elev=fs!=null?M-fs:0;
+ const cps=txt.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,"").length/Math.max(.4,secs),wh=PQWH.test(txt);
+ const sc={"?":0,"!":0,".":0};
+ sc["?"]+=fin>=2.5?3:fin>=1.5?1.6:0;sc["?"]+=d>1.5?1.2:0;if(wh&&onset>2&&d<0)sc["?"]+=3.4;
+ const ex=(rng>7?1.5:rng>5?.8:0)+(elev>2?1.2:elev>1?.5:0)+(!wh&&onset>3?.8:!wh&&onset>1.8?.4:0),en=(ec>12?1.3:ec>9?.6:0)+(att>4?.9:att>2.5?.4:0);
+ sc["!"]+=ex+(ex>=.8?en:en*.3);if(fin>=2.5)sc["!"]-=1;
+ sc["."]+=d<-1?1.6:d<-.3?.8:0;if(d<-.3){sc["."]+=fin<1?1:0;sc["."]+=rng<6?.6:0;sc["."]+=ec<9?.6:0}sc["."]+=eEnd<-3?.4:0;if(rng>8)sc["."]-=.8;
+ const ord=Object.entries(sc).sort((p,q)=>q[1]-p[1]),heard=ord[0][1]<1.4?"~":ord[0][0];
+ return{d,fin,onset,rng,pk:ec,att,elev,cps,heard,wh,sc}}
+function pqTips(r,want,txt){const last=(txt.replace(/[¿?¡!.]/g,"").trim().split(/\s+/).pop()||"").toUpperCase(),first=(txt.replace(/[¿?¡!.]/g,"").trim().split(/\s+/)[0]||"").toUpperCase(),tips=[];
+ if(want==="?"&&r.heard!=="?"){if(r.wh)tips.push(`Es una pregunta abierta: el peso va al inicio. Empieza alto en «${first} ↑» y deja caer el final con curiosidad.`);else tips.push(`Pregunta de sí o no: sube la voz en la última palabra («${last} ↗») unos 3 o 4 semitonos desde lo más bajo, como si esperaras la respuesta. Subiste ${r.fin.toFixed(1)}.`)}
+ if(want==="?"&&r.heard==="!")tips.push("Sonó más a sorpresa que a pregunta: baja la energía y deja que la melodía haga el trabajo.");
+ if(want==="."&&r.heard==="?")tips.push(`Tu final subió (${r.fin.toFixed(1)} semitonos) y suena a duda. Deja caer «${last} ↘» como quien cierra una puerta.`);
  if(want==="."&&r.heard==="~")tips.push(`El final quedó plano. Baja un poco en «${last}» para que la idea se sienta terminada.`);
- if(want==="!"&&r.heard!=="!")tips.push("Le falta impulso: arranca más arriba, apoya desde el abdomen y marca la palabra clave.");
+ if(want==="."&&r.heard==="!")tips.push("Sonó a exclamación: arranca en tu tono normal y no remarques tanto el volumen. La afirmación es serena.");
+ if(want==="!"&&r.heard!=="!"){const f=[];if(r.elev<1)f.push("sube todo el tono un poco por encima de tu voz habitual");if(r.att<2)f.push("arranca con un ataque más rápido desde el abdomen");if(r.rng<6)f.push("abre más la melodía y marca la palabra clave");if(r.fin>=2.5)f.push("no subas al final, que suena a pregunta");tips.push("Para que sea exclamación: "+(f.join(", ")||"pon más emoción")+".")}
  if(r.rng<3)tips.push(`Melodía plana (${r.rng.toFixed(1)} semitonos). En contenido educativo exagera un poco las curvas: los niños entienden primero la melodía.`);
- else if(r.rng>12)tips.push("Te moviste mucho de tono: cuida que no suene a caricatura.");
+ else if(r.rng>13)tips.push("Te moviste mucho de tono: cuida que no suene a caricatura.");
  if(r.cps>17)tips.push(`Vas rápido (${r.cps.toFixed(0)} caracteres por segundo). Para educativo infantil, baja a unos 11 a 14.`);else if(r.cps<8)tips.push("Vas muy lento: dale un poco más de ritmo para no perder la atención.");
- if(want!=="!"&&r.pk>9)tips.push("Bajaste a gritar: en educativo la energía va en la sonrisa, no en el volumen.");
- if(!tips.length)tips.push(want==="?"?"¡Pregunta clarísima! Prueba ahora con una sonrisa en la voz.":want==="."?"Afirmación limpia y segura. Prueba otra con más calidez.":"¡Exclamación con energía y control!");return tips}
+ if(want!=="!"&&r.pk>12)tips.push("Hubo un golpe de volumen fuerte: en educativo la energía va en la sonrisa, no en el volumen.");
+ if(!tips.length)tips.push(want==="?"?(r.wh?"¡Pregunta abierta perfecta: inicio alto y final que cae!":"¡Pregunta clarísima! Prueba ahora con una sonrisa en la voz."):want==="."?"Afirmación limpia y segura. Prueba otra con más calidez.":"¡Exclamación con energía y control!");return tips}
 reg("pregunta","Montaña rusa de entonación",function(host,cfg={}){const o=shell(host,cfg.duel?"Entonación · turno de "+cfg.duel:"Montaña rusa de entonación");let set,k,tot;
  const SAY=GAMES._x.say;
  intro(o,"ZONA 6 · EDUCATIVO","Montaña rusa de entonación",`<p>Di cada frase. La app analiza <b>cómo la dijiste</b>: si al final subiste o bajaste, cuánta melodía usaste, tu energía y tu velocidad. Después te dice cómo sonó y qué cambiar para mejorarla. Tu voz se convierte en la vía de la montaña rusa.</p>`,()=>calibrate(o,()=>{set=shuf(PQ).slice(0,5);k=0;tot=[];round()}));
@@ -1744,9 +1901,9 @@ reg("pregunta","Montaña rusa de entonación",function(host,cfg={}){const o=shel
   o.b.querySelector("[data-ex]").onclick=()=>SAY(s,{rate:.92,pitch:t==="!"?1.25:t==="?"?1.1:.95});
   o.b.querySelector("[data-go]").onclick=e=>{e.target.remove();o.b.querySelector("[data-ex]").remove();speechSynthesis&&speechSynthesis.cancel();
   const on=vt(),pts=[],dbs=[];let a=0,b=0;
-  count(o,()=>{o.b.querySelector("[data-s]").textContent="¡Dila!";const t0=performance.now();const st=o.loop(now=>{const tt=(now-t0)/1000,r=read(true),v=on(r);if(v){if(!a)a=tt;b=tt;dbs.push(r.rel);if(r.m)pts.push([tt,r.m])}draw(C,pts);
+  count(o,()=>{X.MIC.speak=true;o.b.querySelector("[data-s]").textContent="¡Dila!";const t0=performance.now();const st=o.loop(now=>{const tt=(now-t0)/1000,r=read(true),v=on(r);if(v){if(!a)a=tt;b=tt;dbs.push(r.rel);if(r.m)pts.push([tt,r.m])}draw(C,pts);
    if((a&&tt-b>.9)||tt>6){st();let p=0;if(pts.length>6){const r=pqAnalyze(pts,dbs,b-a,s),tips=pqTips(r,t,s),ok=r.heard===t;p=clamp((ok?70:r.heard==="~"?30:15)+Math.min(30,r.rng*4),0,100);
-     o.b.querySelector("[data-an]").innerHTML=`<div class="gm-res"><div><strong>${r.heard==="~"?"plana":KIND[r.heard]}</strong>así sonó</div><div><strong>${r.d>0?"+":""}${r.d.toFixed(1)}</strong>semitonos al final</div><div><strong>${r.rng.toFixed(1)}</strong>semitonos de melodía</div><div><strong>${r.cps.toFixed(0)}</strong>caracteres por segundo</div></div><div class="gm-card" style="font-size:14px"><b>${ok?"✅ Sonó a "+KIND[t]:"💡 Cómo mejorarla"}</b><ul class="gm-list">${tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
+     o.b.querySelector("[data-an]").innerHTML=`<div class="gm-res"><div><strong>${r.heard==="~"?"plana":KIND[r.heard]}</strong>así sonó</div><div><strong>${r.wh?(r.onset>0?"+":"")+r.onset.toFixed(1):(r.fin>0?"+":"")+r.fin.toFixed(1)}</strong>${r.wh?"semitonos de pico al inicio":"semitonos de subida final"}</div><div><strong>${r.elev>0?"+":""}${r.elev.toFixed(1)}</strong>tono frente a tu voz habitual</div><div><strong>${r.rng.toFixed(1)}</strong>semitonos de melodía</div><div><strong>${r.cps.toFixed(0)}</strong>caracteres por segundo</div></div><div class="gm-card" style="font-size:14px"><b>${ok?"✅ Sonó a "+KIND[t]:"💡 Cómo mejorarla"}</b><ul class="gm-list">${tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
      o.b.querySelector("[data-s]").textContent=ok?"¡Bien dicha!":"Casi: mira la sugerencia";sfx(p>=60?"ok":"bad");let c=0;const an=o.loop(()=>{c+=.02;draw(C,pts,c);if(c>=1)an()})}
     else{o.b.querySelector("[data-s]").textContent="No escuché la frase. Acércate al micrófono."}
     tot.push(p);o.b.insertAdjacentHTML("beforeend",`<button class="gm-btn s" data-rt>🔁 Repetir esta frase</button><button class="gm-btn p" data-nx>${k<4?"Siguiente frase":"Ver resultado"}</button>`);
@@ -1767,7 +1924,15 @@ const AD=[{n:"El parque",bg:["#7ad7ff","#bff0c8"],T:25,
  {n:"Despegue",bg:["#0b0630","#3a1f7a"],T:25,stars:1,
   act:{astro:["👩‍🚀",[[0,.25,.72],[4,.25,.72],[8,.55,.72],[8.5,.55,.72],[8.6,-1,-1]]],cohete:["🚀",[[0,.6,.66],[12,.6,.66],[16,.6,-.3]]],luna:["🌕",[[0,.85,.18]]]},
   dlg:[[0,4,"astro","Control, aquí Vega. Todo listo."],[8.5,12,"off","Vega, tienes luz verde. Cuenta regresiva."],[16,19,"off","¡Despegue confirmado!"],[22.5,25,"off","Buen viaje, Vega."]],
-  gaps:[[4,8.5,"La astronauta camina hacia el cohete y sube a bordo."],[12,16,"Los motores rugen y el cohete se eleva entre humo."],[19,22.5,"La nave atraviesa las nubes rumbo a la Luna."]]}];
+  gaps:[[4,8.5,"La astronauta camina hacia el cohete y sube a bordo."],[12,16,"Los motores rugen y el cohete se eleva entre humo."],[19,22.5,"La nave atraviesa las nubes rumbo a la Luna."]]},
+ {n:"El gol",bg:["#6fc8ff","#3fae5a"],T:25,
+  act:{porteria:["🥅",[[0,.88,.66]]],arquero:["🧍",[[0,.84,.7],[11.5,.84,.7],[12.3,.8,.5],[13.2,.84,.72]]],nino:["🧒",[[0,.18,.72],[4,.18,.72],[7.8,.4,.72],[18,.4,.72],[20,.7,.72]]],balon:["⚽",[[0,.46,.8],[8,.46,.8],[11,.66,.66],[13,.86,.5],[14.5,.88,.66]]],amigos:["👫",[[0,-1,-1],[18,-1,-1],[18.01,.05,.74],[20.5,.58,.74]]]},
+  dlg:[[0,4,"off","¡Último minuto, Tomás! ¡Tú puedes!"],[8,11,"arquero","¡Esta no pasa!"],[15,18,"off","¡Goooool!"],[22,24.5,"nino","¡Lo logramos!"]],
+  gaps:[[4,8,"Tomás toma impulso y corre hacia el balón."],[11,15,"El balón pasa por encima del arquero y entra al arco."],[18,22,"Sus amigos corren a abrazarlo."]]},
+ {n:"El cumpleaños",bg:["#ffb36b","#ffe2b8"],T:24.5,dark:[3.5,13],
+  act:{abuelo:["👴",[[0,.25,.72]]],mesa:["🪑",[[0,.42,.8]]],nina:["👧",[[0,1.2,.72],[3.5,1.2,.72],[7.5,.62,.72],[24,.62,.72]]],pastel:["🎂",[[0,1.1,.64],[3.5,1.1,.64],[7.5,.5,.64],[24,.5,.64]]],globo:["🎈",[[0,-1,-1],[13,-1,-1],[13.01,.8,.9],[17,.82,.2]]],regalo:["🎁",[[0,-1,-1],[18,-1,-1],[18.01,.66,.8],[21,.34,.78],[24,.34,.78]]]},
+  dlg:[[0,3.5,"abuelo","¿Dónde se metieron todos?"],[7.5,11,"nina","¡Feliz cumpleaños, abuelo!"],[15,18,"abuelo","¡Pensé que lo habían olvidado!"],[21.5,24,"nina","¡Ábrelo, abuelo!"]],
+  gaps:[[3.5,7.5,"Se apaga la luz. Sofía entra con un pastel de velas encendidas."],[11,15,"El abuelo sopla las velas, vuelve la luz y aparece un globo."],[18,21.5,"Sofía le entrega un regalo envuelto."]]}];
 function adPos(k,t){let a=k[0];for(const p of k){if(p[0]>=t){const f=(t-a[0])/((p[0]-a[0])||1);return[a[1]+(p[1]-a[1])*f,a[2]+(p[2]-a[2])*f]}a=p}return[a[1],a[2]]}
 function adDraw(C,sc,t){const {x,W,H}=C,g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,sc.bg[0]);g.addColorStop(1,sc.bg[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
  x.fillStyle="#00000022";x.fillRect(0,H*.82,W,H*.18);
@@ -1777,6 +1942,7 @@ function adDraw(C,sc,t){const {x,W,H}=C,g=x.createLinearGradient(0,0,0,H);g.addC
  const pos={};Object.entries(sc.act).forEach(([k,[e,kf]])=>{const h=sc.hide&&sc.hide[k];if(h&&t>=h[0]&&t<h[1])return;const [px,py]=adPos(kf,t);if(py<-.5)return;pos[k]=[px*W,py*H];
   if(k==="cohete"&&t>12&&t<17){x.fillStyle="#ffb54788";x.beginPath();x.arc(px*W,py*H+fs*.6,fs*.35+Math.random()*6,0,7);x.fill()}
   x.save();const bob=(sc.dlg.some(([a,b,w])=>w===k&&t>=a&&t<b))?Math.sin(t*18)*3:0;x.translate(px*W,py*H+bob);x.fillText(e,0,0);x.restore()});
+ if(sc.dark&&t>=sc.dark[0]&&t<sc.dark[1]){x.fillStyle="rgba(10,5,30,.42)";x.fillRect(0,0,W,H);if(pos.pastel){const gg=x.createRadialGradient(pos.pastel[0],pos.pastel[1],4,pos.pastel[0],pos.pastel[1],H*.4);gg.addColorStop(0,"rgba(255,200,90,.55)");gg.addColorStop(1,"rgba(255,200,90,0)");x.fillStyle=gg;x.fillRect(0,0,W,H)}}
  const d=sc.dlg.find(([a,b])=>t>=a&&t<b);if(d){const [,,w,tx]=d;x.font="600 "+Math.round(H*.065)+"px Poppins,sans-serif";const tw=Math.min(W*.8,x.measureText(tx).width+24),bh=H*.12;let bx=w==="off"||!pos[w]?W/2:pos[w][0],by=w==="off"||!pos[w]?H*.12:pos[w][1]-fs*.85;bx=clamp(bx,tw/2+6,W-tw/2-6);by=Math.max(bh/2+4,by);
   x.fillStyle="#fff";rr(x,bx-tw/2,by-bh/2,tw,bh,12);x.fill();x.fillStyle="#2a0d4a";x.fillText((w==="off"?"🔈 ":"")+tx,bx,by,W*.78)}
  x.textAlign="left";x.textBaseline="alphabetic"}
@@ -1800,12 +1966,12 @@ reg("ia","Detector de IA",function(host,cfg={}){const o=shell(host,cfg.duel?"Det
  intro(o,"ZONA 6 · VOZ E IA","Detector de IA",`<p>Una voz sintética puede leer bien, pero suele sonar plana. El detector escucha tu melodía, tus cambios de energía y tus pausas. Interpreta cada línea con intención para demostrar que hay un humano en la cabina.</p>`,()=>calibrate(o,()=>{set=shuf(IA).slice(0,4);k=0;tot=[];round()}));
  function round(){const s=set[k];o.b.innerHTML=`<div class="gm-hud"><span>${k+1}/4</span><span data-h>¿Humano?</span></div><div class="g2-line">${esc(s)}</div><button class="gm-btn s" data-ai>🤖 Escuchar cómo la diría una IA plana</button><button class="gm-btn p" data-go>🎙 Interpretar</button><div class="gm-res" data-r></div><p data-s style="text-align:center;font-weight:700"></p>`;demoBtn(o,()=>200+Math.random()*80);
   o.b.querySelector("[data-ai]").onclick=()=>{const S=window.speechSynthesis;if(!S)return;S.cancel();const u=new SpeechSynthesisUtterance(s);u.lang="es-MX";u.pitch=1;u.rate=1;S.speak(u)};
-  o.b.querySelector("[data-go]").onclick=e=>{e.target.disabled=true;speechSynthesis&&speechSynthesis.cancel();count(o,()=>{const on=vt(),ms=[],dbs=[];let pauses=0,was=false,silT=0,a=0,last=performance.now();const t0=last;
+  o.b.querySelector("[data-go]").onclick=e=>{e.target.disabled=true;speechSynthesis&&speechSynthesis.cancel();count(o,()=>{X.MIC.speak=true;const on=vt(),ms=[],dbs=[];let pauses=0,was=false,silT=0,a=0,last=performance.now();const t0=last;
    const st=o.loop(now=>{const dt=(now-last)/1000;last=now;const tt=(now-t0)/1000,r=read(true),v=on(r);if(v){if(!a)a=tt;if(was===false&&silT>.25&&a<tt-.3)pauses++;silT=0;dbs.push(r.rel);if(r.m)ms.push(r.m)}else silT+=dt;was=v;
     if((a&&silT>1.2)||tt>7){st();let p=0,msg="No escuché la línea.";if(ms.length>8){const av=ms.reduce((q,w)=>q+w,0)/ms.length,sd=Math.sqrt(ms.reduce((q,w)=>q+(w-av)*(w-av),0)/ms.length),dm=dbs.reduce((q,w)=>q+w,0)/dbs.length,dsd=Math.sqrt(dbs.reduce((q,w)=>q+(w-dm)*(w-dm),0)/dbs.length);
      const m1=clamp(sd/3.2,0,1)*50,m2=clamp(dsd/6,0,1)*30,m3=pauses?20:8;p=m1+m2+m3;o.b.querySelector("[data-r]").innerHTML=`<div><strong>${sd.toFixed(1)}</strong>variación de tono (semitonos)</div><div><strong>${dsd.toFixed(1)} dB</strong>cambios de energía</div><div><strong>${pauses}</strong>pausas con intención</div><div><strong>${Math.round(p)}%</strong>humanidad</div>`;
      msg=p>=70?"🧑 ¡Voz humana con intención!":p>=45?"🙂 Casi: dale más curvas a la melodía":"🤖 Suena a IA: muy plana, juega con el tono y la energía";o.b.querySelector("[data-h]").textContent=p>=70?"🧑 Humano":"🤖 IA"}
-     tot.push(p);o.b.querySelector("[data-s]").textContent=msg;sfx(p>=60?"ok":"bad");setTimeout(()=>{k++;k<4?round():fin()},2200)}})},"Interpreta")}}
+     tot.push(p);o.b.querySelector("[data-s]").textContent=msg;sfx(p>=60?"ok":"bad");setTimeout(()=>{k++;k<4?round():fin()},3800)}})},"Interpreta")}}
  function fin(){const avg=tot.reduce((a,b)=>a+b,0)/tot.length;result(o,cfg,"ia",avg,"DETECTOR DE IA",[["Humanidad promedio",Math.round(avg)+"%"]],"La IA copia sonidos; tú aportas intención. Esa es la diferencia que paga un cliente.",()=>{set=shuf(IA).slice(0,4);k=0;tot=[];round()})}
  return o},1);
 
@@ -1949,13 +2115,32 @@ const QUIZ=[
   ["Dato técnico · La especificación técnica ISO/IEC TS 20071-21 (2015) da pautas sobre…",["Audiodescripción","Formatos de video","Micrófonos"],0,"Está entre las lecturas de la clase."],
   ["Dato técnico · Velocidad recomendada para audiodescripción:",["130 a 150 palabras por minuto","300 palabras por minuto","50 palabras por minuto"],0,"Clara, neutra y solo en los silencios."]]];
 /* --- retos de actuación (antes «taller libre») --- */
+const A_=(s,e,l,t)=>({s,e,l,t});
 const ACT=[
- {sit:["Te equivocaste de sala y entraste a la reunión del jefe","Tu mejor amiga llega con un corte de pelo horrible","Descubres que la pantalla gigante muestra tu cara"],emo:["vergüenza","ironía","sorpresa","nervios"],lin:["¡Hola! Creo que me perdí…","¡Te ves… diferente!","¿Esa soy yo?"]},
- {sit:["Narras el amanecer en una isla para un documental","Presentas un café nuevo en un comercial","Cuentas la historia de un pescador anciano"],emo:["calma","calidez","asombro","nostalgia"],lin:["Cada mañana, el mar despierta antes que nosotros.","Ilumina tu día. Despierta distinto.","Sus manos conocen el mar mejor que nadie."]},
- {sit:["Tu hermano rompió tu objeto favorito","Recibes la noticia de que ganaste un concurso","Una sombra se mueve en tu cuarto de noche"],emo:["enojo contenido","euforia","miedo","tristeza"],lin:["¿Por qué siempre haces lo mismo?","¡No lo puedo creer, gané!","¿Hay alguien ahí?"]},
- {sit:["Arengas a tu ejército antes de la batalla final","Narras la caída de un imperio","Un héroe herido se despide en la cima"],emo:["valentía","solemnidad","dolor","esperanza"],lin:["¡Hoy no retrocedemos!","Y así, el imperio cayó en una sola noche.","Prométeme que seguirás sin mí."]},
- {sit:["Un vendedor de feria ofrece su producto en 10 segundos","Un presentador de noticias se equivoca en vivo","Una abuela cuenta un chisme del pueblo"],emo:["entusiasmo","pánico disimulado","picardía","prisa"],lin:["¡Lleve, lleve, que se acaba!","Buenas noches… perdón, buenos días.","¿Ya supiste lo que pasó en la plaza?"]},
- {sit:["Explicas a niños por qué llueve","Audiodescribes a una niña que encuentra un cachorro","Eres una IA que de pronto siente emociones"],emo:["alegría didáctica","ternura","neutralidad cálida","asombro"],lin:["¿Saben de dónde viene la lluvia?","Una niña se agacha. Bajo la banca, un cachorro tiembla.","¿Esto… es lo que llaman sentir?"]}];
+ [A_("Entras tarde a la reunión del jefe y todos se voltean a mirarte","vergüenza","¡Hola! Creo que me perdí… ¿esta es la sala tres?","Frase corta y sonrisa nerviosa: que la boca quepa en el plano."),
+  A_("Tu amiga llega con un corte de pelo horrible y te pregunta qué opinas","ironía","¡Wow! Está… muy… valiente.","Las pausas hacen el chiste: respeta cada silencio."),
+  A_("Descubres tu cara en la pantalla gigante del estadio","sorpresa","¿Esa soy yo? ¡No, no, no, no!","Ataque rápido y subida de tono en la pregunta."),
+  A_("Le cuentas a tu jefa que el café cayó sobre su vestido","nervios","Tengo una buena y una mala noticia…","Habla rápido pero articulado: los nervios aceleran, no ensucian.")],
+ [A_("Narras el amanecer en una isla para un documental","calma","Cada mañana, el mar despierta antes que nosotros.","Una sola toma de aire y final descendente."),
+  A_("Presentas un café nuevo en un comercial de radio","calidez","Ilumina tu día. Café Aurora. Despierta distinto.","Sonríe mientras hablas: la sonrisa se escucha."),
+  A_("Cuentas la historia de un pescador anciano","nostalgia","Don Ramiro lleva sesenta años saliendo al mar antes del sol.","Baja la velocidad y deja respirar las imágenes."),
+  A_("Haces el voice over de un caficultor en una entrevista","orgullo","Yo sembré estos cafetales con mis propias manos.","Voz cercana, sin actuar de más: es un testimonio.")],
+ [A_("Tu hermano rompió tu objeto favorito","enojo contenido","¿Por qué siempre haces lo mismo?","La rabia va por dentro: apoya en el abdomen, no grites."),
+  A_("Recibes la noticia de que ganaste un concurso","euforia","¡No lo puedo creer, gané!","Deja que la alegría suba el tono y la energía."),
+  A_("Una sombra se mueve en tu cuarto de noche","miedo","¿Quién está ahí? … ¿Mamá?","Aire en la voz y pausas largas: el miedo respira corto."),
+  A_("Te despides de alguien en la estación del tren","tristeza","Prométeme que vas a volver.","La voz se quiebra al final, no al principio.")],
+ [A_("Arengas a tu ejército antes de la batalla final","valentía","¡Hoy no retrocedemos!","Proyecta desde el abdomen: épico no es gritar con la garganta."),
+  A_("Narras la caída de un imperio","solemnidad","Y así, el imperio cayó en una sola noche.","Grave, lento y con resonancia de pecho."),
+  A_("El director pide regrabar (ADR) un grito de batalla que se oyó mal","esfuerzo","¡Por el reino!","Mismo largo y misma energía que el original: así no se nota el ADR."),
+  A_("Grabas la voz de un tráiler épico","suspenso","En un mundo donde nadie escucha… una voz cambiará todo.","Pausa antes de «una voz»: ahí está el golpe del tráiler.")],
+ [A_("Eres un vendedor de feria y tienes 10 segundos","entusiasmo","¡Llévelo, llévelo, que se acaba!","Rápido y claro, sin modismos de un solo país."),
+  A_("Eres presentador de noticias y te equivocas en vivo","pánico disimulado","Buenas noches… perdón, buenas tardes.","Corrige con calma: el público no debe notar el susto."),
+  A_("Una abuela cuenta un chisme del pueblo","picardía","¿Ya supiste lo de la vecina?","Baja la voz como quien cuenta un secreto."),
+  A_("Un personaje dice algo muy regional y tú lo doblas en neutro","alegría","¡Qué maravilla! ¡Me encanta!","Palabras que entienda todo el continente, misma emoción.")],
+ [A_("Explicas a niños por qué llueve","alegría didáctica","¿Saben de dónde viene la lluvia?","Pregunta al espectador y espera su respuesta."),
+  A_("Audiodescribes a una niña que encuentra un cachorro","neutralidad cálida","Una niña se agacha. Bajo la banca, un cachorro tiembla.","Voz neutra y clara: describes, no actúas."),
+  A_("Eres una IA que de pronto siente emociones","asombro","Espera… ¿esto que siento es… alegría?","Empieza plano como máquina y ve humanizando la voz."),
+  A_("Eres guía de un museo de ciencias para niños","curiosidad","¡Bienvenidos! Hoy vamos a viajar dentro de un volcán.","Energía alta y articulación limpia, sin correr.")]];
 /* --- videos de cada clase --- */
 const VIDEO=i=>`videos/clase${i+1}.mp4`;
 
@@ -2054,7 +2239,7 @@ $("back").onclick=()=>{ST.ui("back");show("map")};
 function openTrack(){const cab=(()=>{try{return JSON.parse(localStorage.getItem("vea")||"{}")}catch(e){return{}}})(),car=GAMES.ST.carnet;
  const allI=W.reduce((a,w,i)=>a+doneIn(i),0),max=W.reduce((a,w)=>a+w.levels.length,0),qz=Object.values(S.quiz).reduce((a,q)=>a+Object.values(q).filter(Boolean).length,0),ad=Object.keys(S.adapt).filter(k=>k.startsWith("W")).length,acts=Object.values(S.act).reduce((a,b)=>a+b,0);
  $("track").innerHTML=`<div class="trk"><div class="kpi"><div><strong>${Math.round(allI/max*100)}%</strong><span>del curso completo (${allI} de ${max} ítems)</span></div><div><strong>${S.xp}</strong><span>XP acumulados</span></div><div><strong>${qz}/30</strong><span>preguntas correctas</span></div><div><strong>${ad}/30</strong><span>adaptaciones de humor</span></div><div><strong>${cab.takes||0}</strong><span>tomas grabadas en cabina</span></div><div><strong>${acts}</strong><span>retos de actuación</span></div></div>
-  <div class="row" style="grid-template-columns:1fr"><div><h4>🎤 Carnet de voz</h4><div class="det">${car?`${esc(car.tes)} · rango ${GAMES.nn(car.lo)} a ${GAMES.nn(car.hi)}`:"Aún no lo haces: está en la Isla Arcade."}</div></div></div>
+  <div class="row" style="grid-template-columns:1fr"><div><h4>🎤 Carnet de voz</h4><div class="det">${car?`Rango ${GAMES.nn(car.lo)} a ${GAMES.nn(car.hi)} · tu registro se revela en el Carnet de voz (Isla Arcade)`:"Aún no lo haces: está en la Isla Arcade."}</div></div></div>
   ${W.map((w,i)=>{const d=doneIn(i),s=starsOf(i),best=w.levels.map((l,k)=>S.sc[i+"-"+k]).filter(v=>v!=null);return `<div class="row" style="--h1:${w.h1};--h2:${w.h2}">${art(w,"tk"+i).replace('class="art"','style="width:64px"')}<div><h4>${esc(w.n)} <span style="color:#ffd447">${"★".repeat(s)}${"☆".repeat(3-s)}</span></h4><small>${esc(w.c)}</small><div class="bars">${w.levels.map((l,k)=>`<i class="${S.done[i+"-"+k]?"on":""}" title="${esc(l.n)}"></i>`).join("")}</div><div class="det">${w.levels.map((l,k)=>`${S.done[i+"-"+k]?"✅":"⬜"} ${esc(l.n)}${S.sc[i+"-"+k]!=null?" ("+S.sc[i+"-"+k]+")":""}`).join(" · ")}</div>${i<NW?`<div class="det">Preguntas: ${Object.values(S.quiz[i]||{}).filter(Boolean).length}/5 · Adaptaciones: ${Object.keys(S.adapt).filter(k=>k.startsWith("W"+i+"|")).length}/5 · Retos de actuación: ${S.act[i]||0}</div>`:""}</div></div>`}).join("")}
   <p style="color:var(--mute);font-size:13px;margin-top:14px">El progreso se guarda en este dispositivo y navegador. Cada isla se reinicia desde su botón ↺.</p></div>`;
  show("track");ST.music(7)}
@@ -2075,8 +2260,8 @@ function openLevel(k){LK=k;const w=W[WI],l=w.levels[k];gain=0;$("rxp").textConte
  if(l.t==="x"){l.ex.forEach((ex,ei)=>{R.push({h:`<div class="w"><span class="kk">${esc(w.c).toUpperCase()}</span><h2 style="font-size:36px">${esc(ex.n)}</h2><p>${esc(ex.sub)}</p><div class="chips">${ex.f.map(x=>`<span>${esc(x)}</span>`).join("")}</div><p style="margin-top:14px">Calentamiento rápido, lectura línea por línea con su timecode y después a cabina.</p></div><div class="hint">desliza ↑</div>`});
    const x=WARM.find(z=>z.id===ex.warm);R.push({warm:x,h:`<div class="w"><div data-p></div></div><span class="kk">CALENTAMIENTO RÁPIDO</span><h2>${esc(x.n)}</h2><p>${esc(x.obj)}</p>`});
    ex.lines.forEach((ln,j)=>R.push({line:ln,h:`<div class="w"><span class="kk">${esc(ex.n).toUpperCase()} · LÍNEA ${j+1} DE ${ex.lines.length}</span><span class="who">${esc(ln[0])}</span><span class="tcx">TC ${esc(ln[1])}</span><div class="paper" data-txt>${marks(ln[2])}</div><div class="read"><button data-rd="11">Leer lento</button><button data-rd="15">Ritmo natural</button></div>${ADLINES[ln[2]]?`<button class="cta s" data-ad="${ei}|${j}" style="margin-top:8px">🌎 Adaptar esta línea</button>`:""}${GDATA.FICHAS[ln[0]]?`<button class="cta s" data-fi="${esc(ln[0])}" style="margin-top:8px">🫁 Ficha de voz de ${esc(ln[0])}</button>`:""}</div><p>Lee en voz alta siguiendo el resaltado. Respira en cada <b>/</b> y cierra en <b>//</b>.</p>`}));
-   R.push({h:`<div class="w"><span class="kk">¡A CABINA! · ${esc(ex.n).toUpperCase()}</span><h2 style="font-size:34px">Graba la escena</h2><p>Elige tu personaje, carga el video sin voz y graba. El libreto corre pegado al video con el timecode y la app califica la sincronía con la rúbrica.</p><a class="cta" href="cabina.html?w=${WI}&e=${ei}#cabina">🎙 Abrir cabina</a></div>`})});
-  R.push({act:1,h:`<div class="w"><span class="kk">RETO DE ACTUACIÓN</span><h2 style="font-size:32px">Improvisa la escena</h2><p>La app te da una situación, una emoción y una línea. Grábate, escúchate y califícate con la rúbrica de interpretación.</p><div class="act" data-act></div><div class="recb"><button class="cta s" data-roll>🎲 Otro reto</button><button class="cta" data-rec>⏺ Grabar</button></div><audio data-au controls hidden style="width:100%;margin-top:8px"></audio><div data-rate hidden>${["Intención","Emoción","Naturalidad","Voz y apoyo"].map(c=>`<div class="rate">${c}<span data-c="${c}">${[1,2,3,4,5].map(n=>`<button data-n="${n}">★</button>`).join("")}</span></div>`).join("")}<button class="cta" data-asv>Guardar reto</button></div></div>`});
+   R.push({h:`<div class="w"><span class="kk">¡A CABINA! · ${esc(ex.n).toUpperCase()}</span><h2 style="font-size:34px">Graba la escena</h2><p>Elige tu personaje, carga el video sin voz y graba. El libreto corre pegado al video con el timecode y la app califica la sincronía con la rúbrica.</p><a class="cta" href="cabina.html?w=${WI}&e=${ei}#cabina">🎙 Abrir cabina</a><p style="margin-top:10px">Cuando termines en cabina, vuelve y sigue deslizando: ${ei<l.ex.length-1?"viene el siguiente ejercicio y después ":""}los 4 retos de actuación de esta isla.</p></div>`})});
+  R.push({act:1,h:`<div class="w"><span class="kk">RETO DE ACTUACIÓN · ${esc(w.n).toUpperCase()}</span><h2 style="font-size:32px">4 retos de actuación</h2><p>Después de la grabación final, actúa. Cada reto trae una situación, una emoción y una línea propias de esta isla. Grábate, escúchate y califícate.</p><div class="act" data-act></div><div class="recb"><button class="cta s" data-roll>🎲 Otro reto</button><button class="cta" data-rec>⏺ Grabar</button></div><audio data-au controls hidden style="width:100%;margin-top:8px"></audio><div data-rate hidden>${["Intención","Emoción","Naturalidad","Voz y apoyo"].map(c=>`<div class="rate">${c}<span data-c="${c}">${[1,2,3,4,5].map(n=>`<button data-n="${n}">★</button>`).join("")}</span></div>`).join("")}<button class="cta" data-asv>Guardar reto</button></div></div>`});
   if(WI===NW-1)R.push({h:`<div class="w" style="text-align:center;align-items:center"><div class="big">🎓</div><span class="kk">CERTIFICADO</span><h2 style="font-size:32px">Voces en Acción</h2><p>Completa las 6 islas para recibir tu certificado. Llevas ${W.slice(0,NW).filter((_,i)=>starsOf(i)===3).length} de 6.</p></div>`})}
  R.push({end:1,h:`<div class="w" style="text-align:center;align-items:center"><div class="end-stars"><span>★</span><span>★</span><span>★</span></div><h2 style="font-size:34px">¡Ítem completo!</h2><p id="endxp">Sumaste XP en este ítem.</p><p id="endtale" style="margin-top:6px"></p><button class="cta" data-next>${k+1<w.levels.length?"Siguiente ítem":"Volver a la isla"}</button><button class="cta s" data-close>Volver a la isla</button></div><div class="confetti" data-cf></div>`});
  $("feed").innerHTML=R.map((r,i)=>`<section class="reel" style="--g:${G(i)}">${r.h}</section>`).join("");$("seg").innerHTML=R.map(()=>"<i></i>").join("");
@@ -2107,15 +2292,15 @@ function openLevel(k){LK=k;const w=W[WI],l=w.levels[k];gain=0;$("rxp").textConte
  $("reels").classList.add("on");document.body.style.overflow="hidden"}
 function confetti(el){if(!el)return;el.innerHTML=Array.from({length:40},(_,i)=>`<i style="left:${Math.random()*100}%;background:${["#ffd447","#ff7ae0","#46e39a","#7ad7ff","#b57bff"][i%5]};animation-delay:${Math.random()*.6}s;animation-duration:${1.6+Math.random()}s"></i>`).join("")}
 /* reto de actuación: situación + emoción + línea, grabación y autoevaluación */
-function acting(reel){const A=ST.ACT[WI],box=reel.querySelector("[data-act]");let cur,rec=null,chunks=[],stars={};
- const roll=()=>{const r=a=>a[Math.floor(Math.random()*a.length)];cur={s:r(A.sit),e:r(A.emo),l:r(A.lin)};box.innerHTML=`<dl><dt>SITUACIÓN</dt><dd>${esc(cur.s)}</dd><dt>EMOCIÓN</dt><dd>${esc(cur.e)}</dd><dt>LÍNEA</dt><dd>«${esc(cur.l)}»</dd></dl>`;reel.querySelector("[data-rate]").hidden=true;reel.querySelector("[data-au]").hidden=true;stars={};reel.querySelectorAll(".rate button").forEach(b=>b.classList.remove("on"))};
- roll();reel.querySelector("[data-roll]").onclick=()=>{ST.ui("tap");roll()};
+function acting(reel){const A=ST.ACT[WI],box=reel.querySelector("[data-act]");let cur,ci=0,rec=null,chunks=[],stars={};S.actd=S.actd||{};const D=S.actd[WI]=S.actd[WI]||[];
+ const roll=(i)=>{ci=i!=null?i:(A.findIndex((_,j)=>!D.includes(j))+A.length)%A.length;cur=A[ci];box.innerHTML=`<div class="chips" style="margin-bottom:8px">${A.map((_,j)=>`<span style="${j===ci?"background:var(--h2);color:#12061f":""}">${D.includes(j)?"✅":"🎭"} Reto ${j+1}</span>`).join("")}</div><dl><dt>SITUACIÓN</dt><dd>${esc(cur.s)}</dd><dt>EMOCIÓN</dt><dd>${esc(cur.e)}</dd><dt>LÍNEA</dt><dd>«${esc(cur.l)}»</dd><dt>CONSEJO</dt><dd>${esc(cur.t)}</dd></dl>`;reel.querySelector("[data-rate]").hidden=true;reel.querySelector("[data-au]").hidden=true;stars={};reel.querySelectorAll(".rate button").forEach(b=>b.classList.remove("on"))};
+ roll();reel.querySelector("[data-roll]").textContent="➡️ Siguiente reto";reel.querySelector("[data-roll]").onclick=()=>{ST.ui("tap");roll((ci+1)%A.length)};
  const rb=reel.querySelector("[data-rec]");rb.onclick=async()=>{if(rec&&rec.state==="recording"){rec.stop();return}
   try{const st=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];rec=new MediaRecorder(st);rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());const au=reel.querySelector("[data-au]");au.src=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||"audio/webm"}));au.hidden=false;reel.querySelector("[data-rate]").hidden=false;rb.textContent="⏺ Grabar otra toma"};
    let n=3;rb.disabled=true;const cd=()=>{if(n===0){rb.disabled=false;rb.textContent="⏹ Detener";rec.start();setTimeout(()=>rec.state==="recording"&&rec.stop(),20000);return}rb.textContent=n+"…";GAMES.sfx("tick");n--;setTimeout(cd,700)};cd()}
   catch(e){toast("Sin micrófono: actúa en voz alta y califícate igual");reel.querySelector("[data-rate]").hidden=false}};
  reel.querySelectorAll(".rate span").forEach(sp=>sp.querySelectorAll("button").forEach(b=>b.onclick=()=>{stars[sp.dataset.c]=+b.dataset.n;sp.querySelectorAll("button").forEach(x=>x.classList.toggle("on",+x.dataset.n<=+b.dataset.n));ST.ui("tap")}));
- reel.querySelector("[data-asv]").onclick=()=>{const v=Object.values(stars);if(v.length<4){toast("Califica los 4 criterios");return}S.act[WI]=(S.act[WI]||0)+1;save();add(20);ST.ui("star");toast(`Reto guardado · promedio ${(v.reduce((a,b)=>a+b,0)/4).toFixed(1)} ★`);roll()}}
+ reel.querySelector("[data-asv]").onclick=()=>{const v=Object.values(stars);if(v.length<4){toast("Califica los 4 criterios");return}S.act[WI]=(S.act[WI]||0)+1;if(!D.includes(ci))D.push(ci);save();add(20);ST.ui("star");toast(`Reto ${ci+1} guardado · promedio ${(v.reduce((a,b)=>a+b,0)/4).toFixed(1)} ★`);roll()}}
 function add(n){gain+=n;S.xp+=n;save();setXP();$("rxp").textContent=`+${gain} XP`;toast(`+${n} XP`)}
 function closeReels(){GAMES.closeAll();Object.values(players).forEach(p=>p.stop&&p.stop());try{speechSynthesis.cancel()}catch(e){}$("reels").classList.remove("on");document.body.style.overflow="";ST.ui("back");openWorld(WI)}
 $("rclose").onclick=closeReels;addEventListener("keydown",e=>{if(e.key==="Escape"&&$("reels").classList.contains("on"))closeReels()});
@@ -2129,7 +2314,14 @@ function onboard(){let pick=S.av||0;$("onb").innerHTML=`<h2 style="font-size:32p
  $("onb").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{pick=+b.dataset.a;ST.ui("tap");$("onb").querySelectorAll("[data-a]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
  $("onb").querySelector("[data-go]").onclick=()=>{S.me=$("nm").value.trim()||ST.AV[pick][0];S.av=pick;save();me();ST.ui("select");show("map")};show("start")}
 $("meb").onclick=onboard;
-setXP();me();if(S.me==null)onboard();else show("map");
+function splash(){const tot=W.reduce((a,w,i)=>a+doneIn(i),0),max=W.reduce((a,w)=>a+w.levels.length,0),st=W.reduce((a,_,i)=>a+starsOf(i),0);
+ $("onb").innerHTML=`<div class="spl"><div class="spl-orb">${[0,1,2,3,4,5].map(i=>`<span style="--i:${i};--c:${W[i].h2}">${art(W[i],"sp"+i).replace('class="art"','style="width:100%"')}</span>`).join("")}<div class="spl-logo"><svg viewBox="0 0 100 100" width="110" height="110"><defs><linearGradient id="spg" x1="0" x2="1"><stop offset="0" stop-color="#ff7ae0"/><stop offset="1" stop-color="#8a2be2"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="#12061f" stroke="url(#spg)" stroke-width="4"/><path d="M30 68 L52 24 L72 62 Z" fill="url(#spg)"/><g fill="#fff">${[0,1,2,3,4].map(k=>`<rect x="${40+k*1.6}" y="${30+k*8}" width="3" height="3"/>`).join("")}</g></svg></div></div>
+  <span class="kk spl-k">AUDIOVISUAL CUBE PRODUCTIONS</span><h1 class="spl-t">Voces en <span>Acción</span></h1><p class="spl-p">El videojuego del doblaje: 6 islas, 18 juegos y tu voz como control.</p>
+  ${S.me?`<div class="spl-me">${ST.avatar(S.av,48)}<div><b>¡Hola, ${esc(S.me)}!</b><small>⭐ ${st} de 18 estrellas · ✅ ${tot} de ${max} ítems</small></div></div>`:""}
+  <button class="cta spl-go" data-go>▶ ${S.me&&tot?"Continuar la aventura":"Empezar a jugar"}</button>${S.me?`<button class="cta s" data-av>Cambiar avatar</button>`:""}<p class="spl-f">🎧 Usa audífonos y permite el micrófono para jugar con tu voz.</p></div>`;
+ $("onb").querySelector("[data-go]").onclick=()=>{ST.ui("open");if(S.me==null)return onboard();ST.music("map");show("map")};const av=$("onb").querySelector("[data-av]");if(av)av.onclick=onboard;show("start")}
+setXP();me();
+const hm=/act=(\d)/.exec(location.hash);if(hm&&S.me!=null){history.replaceState(null,"",location.pathname);const wi=+hm[1];openWorld(wi);const k=W[wi].levels.findIndex(l=>l.t==="x");openLevel(k);setTimeout(()=>{const r=document.querySelector("[data-act]");if(r)r.closest(".reel").scrollIntoView()},400)}else splash();
 }
 
 </script><script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}</script></body></html>
