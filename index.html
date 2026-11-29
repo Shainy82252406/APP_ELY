@@ -342,12 +342,10 @@ window.WORLDS=[
    {n:"Ejercicio 1",sub:"Infantil · 4 personajes",f:["Ritmo","Tono","Personificación"],warm:"vocal",lines:[["DORA","00:00:00:25","Hi (Jai), / I'm (Aim) Dora. //"],["BOTAS","00:00:02:10","¡Y yo, / soy Botas! //"],["DORA","00:00:10:25","¿Les gusta hacer dibujos? //"],["[TODOS]","00:00:14:20","¡A nosotros también! //"]]},
    {n:"Ejercicio 2",sub:"Audiodescripción · narrador",f:["Accesibilidad","Voz neutra"],warm:"speed",lines:[["NARRADOR (V.O.)","00:00:15:10","Un ladrón se acerca a la niña. / Arrebata su bolso / y se aleja corriendo hacia un callejón. //"],["NARRADOR (V.O.)","00:00:24:00","Coco, su perro, se altera. / La niña trata de detenerlo. //"]]}]}]},
  {n:"Isla Arcade",z:7,c:"Isla extra · Juega con tu voz",h1:"#2fbf8f",h2:"#ffd447",ico:"arcade",arcade:1,levels:[
-  {t:"g",n:"Test de rango con piano",sub:"Notas reales de piano: tu grave y tu agudo",g:"rango"},
   {t:"g",n:"Reto de velocidad CPS-V",sub:"Sin audio: lee al tiempo exacto del nivel",g:"cpsaudio"},
-  {t:"pick",n:"Sala de juegos",sub:"Los 18 juegos de todas las islas"},
+  {t:"pick",n:"Sala de juegos",sub:"Todos los juegos de las islas"},
   {t:"duel",n:"Duelos por turnos",sub:"Mídete con un compañero"},
-  {t:"g",n:"Afinación con piano",sub:"Piano real afinado: intervalos, escalas y glissandos",g:"eco",mode:"esc"},
-  {t:"g",n:"Carnet de voz",sub:"Resultado final de tus pruebas: tu registro vocal",g:"carnet"}]}
+  {t:"g",n:"Carnet de voz",sub:"Se revela al terminar las 6 islas: tu registro y observaciones",g:"carnet"}]}
 ];
 
 </script><script>
@@ -1302,12 +1300,12 @@ function lengua(host,cfg={}){const o=shell(host,cfg.duel?`Trabalenguas · turno 
 /* ====================== 3. ECO DE ENTONACIÓN ====================== */
 function baseMidi(){const c=ST.carnet;return c?Math.round(c.lo+(c.hi-c.lo)*.3):null}
 function eco(host,cfg={}){pnoLoad();const o=shell(host,cfg.duel?`Eco · turno de ${cfg.duel}`:"Eco de entonación");const R=mkRand(cfg.seed);
- let tab=cfg.mode==="esc"?"esc":"eco",ei=cfg.duel?Math.floor(R()*D.ECO.length):0,si=0;
+ let tab="eco",ei=cfg.duel?Math.floor(R()*D.ECO.length):0,si=0;
  function menu(){o.b.innerHTML=`<span class="kk">ZONA SALIDA · OÍDO</span><h3>Eco de entonación</h3><p>Escucha la melodía y repítela. En doblaje así se copia la intención del actor: no las notas exactas, sino cómo sube y baja la frase.</p>
-  <div class="gm-chips"><button data-tab="eco" class="${tab==="eco"?"on":""}">Eco de diálogos</button><button data-tab="esc" class="${tab==="esc"?"on":""}">Intervalos y glissandos</button></div>
+  
   ${tab==="eco"?`<div class="gm-card"><div class="gm-chips">${D.ECO.map((e,i)=>`<button data-e="${i}" class="${i===ei?"on":""}">${esc(e.who)}</button>`).join("")}</div><div class="gm-tx" style="color:#1d1030">${esc(D.ECO[ei].t)}</div><p style="font-size:13.5px">🎭 ${esc(D.ECO[ei].int)}</p></div>`
    :`<div class="gm-card"><div class="gm-chips">${D.SCALES.map((e,i)=>`<button data-s="${i}" class="${i===si?"on":""}">${esc(e.n)}</button>`).join("")}</div><p style="font-size:14px">${esc(D.SCALES[si].d)} · canta en «u» o «a»</p></div>`}
-  ${ST.carnet?`<p style="font-size:13px">Nota base según tu carnet: <b>${nn(baseMidi())}</b></p>`:`<p style="font-size:13px">Sin carnet de voz: la nota base se toma de tu voz al calibrar. Haz el test de rango para afinarlo.</p>`}
+  ${ST.carnet?`<p style="font-size:13px">Nota base según tu carnet: <b>${nn(baseMidi())}</b></p>`:`<p style="font-size:13px">La nota base se toma de tu voz al calibrar.</p>`}
   <button class="gm-btn p" data-go>Escuchar y repetir</button><div class="gm-tip">${esc(tip(0))}</div>`;
   o.b.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;menu()});o.b.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{ei=+b.dataset.e;menu()});o.b.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{si=+b.dataset.s;menu()});
   o.b.querySelector("[data-go]").onclick=async()=>{await mic();let base=baseMidi();if(base==null){base=await speakBase()}tab==="eco"?play(D.ECO[ei],base):scale(D.SCALES[si],base)}}
@@ -1396,59 +1394,58 @@ function rango(host,cfg={}){pnoLoad();const o=shell(host,"Test de rango vocal");
 /* ====================== CARNET DE VOZ FINAL: reúne los resultados de las pruebas ====================== */
 const ROLES={Soprano:"Niñas y niños, heroínas jóvenes, hadas y personajes de caricatura brillantes.",Mezzosoprano:"Protagonistas adultas, villanas elegantes y narración cálida.",Contralto:"Villanas, personajes de autoridad y muchos niños varones de animación.",Tenor:"Héroes jóvenes, galanes y personajes enérgicos o cómicos.",Barítono:"Protagonistas adultos, narración documental y voces de marca.",Bajo:"Villanos, narración épica, tráileres y gigantes."};
 const hzOf=m=>Math.round(440*Math.pow(2,(m-69)/12));
-/* Diagnóstico como lo haría un profesor de técnica vocal: pesa sobre todo la tesitura hablada
-   (dónde vive la voz en los ejercicios), luego la nota grave alcanzada (la más estable) y por último el agudo. */
-function voiceReport(){const c=ST.carnet,f=f0Stats(),cps=ST.cps||{};
- if(!c&&!f)return null;
- const r=classify(c?.lo,c?.hi,f?.med),a=r[0],b=r[1],gap=b.d-a.d;
- const conf=(c&&f)?(gap>1.2?"alta":gap>.5?"media":"baja"):"baja";
- const near=gap<.6?b.n:null;
- const name=a.n+(near?` (con color de ${near.toLowerCase()})`:"");
- const span=c?c.hi-c.lo:null;
- const notes=[];
- if(f)notes.push(`Tu voz hablada se mueve entre ${nn(f.p10)} y ${nn(f.p90)}, con centro en ${nn(f.med)} (${hzOf(f.med)} Hz).`);
- if(c)notes.push(`Rango cantado ${nn(c.lo)} a ${nn(c.hi)}: ${span} semitonos${span>=24?", una extensión amplia":span>=17?", una extensión buena":", todavía corta; se abre con calentamiento"}.`);
- if(f&&c){const pos=(f.med-c.lo)/Math.max(1,span);notes.push(pos<.18?"Hablas pegado al grave de tu rango: sube un poco el tono para no cansar la voz.":pos>.5?"Hablas en la mitad alta de tu rango: cuida no apretar la garganta.":"Hablas en una zona sana de tu rango (cerca del primer tercio), justo donde se apoya la voz.")}
- if(!c)notes.push("Falta el test de rango con piano para confirmar el resultado.");
- if(!f)notes.push("Faltan más ejercicios hablados (Montaña rusa, Termómetro, Eco) para medir tu tono de habla.");
+/* Registro por la voz hablada acumulada en todas las islas (sin prueba de piano): el tono habitual es el dato más estable en voces no entrenadas. */
+const REG=[["Bajo",-99,43.5],["Barítono",43.5,47.5],["Tenor",47.5,51.5],["Contralto",51.5,54.5],["Mezzosoprano",54.5,57.5],["Soprano",57.5,199]];
+function habitual(){const h=ST.f0||{},ks=Object.keys(h).map(Number).sort((a,b)=>a-b),n=ks.reduce((a,k)=>a+h[k],0);if(n<40)return null;
+ /* limpia saltos de octava del detector: solo cuenta lo que está a menos de 9 semitonos de la mediana */
+ let c=0,med=ks[0];for(const k of ks){c+=h[k];if(c>=n/2){med=k;break}}
+ const kk=ks.filter(k=>Math.abs(k-med)<=9),m=kk.reduce((a,k)=>a+h[k],0);let lo=m*.3,hi=m*.7,acc=0,s=0,w=0,p10=null,p90=null;
+ for(const k of kk){const a0=acc,a1=acc+h[k];const ov=Math.max(0,Math.min(a1,hi)-Math.max(a0,lo));s+=ov*k;w+=ov;acc=a1;if(p10==null&&acc>=m*.1)p10=k;if(p90==null&&acc>=m*.9)p90=k}
+ return{hab:s/w-1/* en los juegos se habla más animado que en reposo */,med,p10,p90,secs:Math.round(n/60)}}
+function voiceReport(){const f=habitual(),cps=ST.cps||{};if(!f)return null;
+ let i=REG.findIndex(r=>f.hab>=r[1]&&f.hab<r[2]);const sv=ST.reg;
+ if(sv&&sv.i!==i&&Math.abs(sv.i-i)===1){const edge=REG[Math.max(sv.i,i)][1];if(Math.abs(f.hab-edge)<.8)i=sv.i}
+ const R=REG[i],dl=f.hab-R[1],dh=R[2]-f.hab,near=dl<.8&&i>0?REG[i-1][0]:dh<.8&&i<5?REG[i+1][0]:null;
+ const conf=f.secs>=120&&!near?"alta":f.secs>=45?"media":"baja",span=f.p90-f.p10;
+ const tipo=i===0||i===3?"grave":i===2||i===5?"aguda":"media",fam=i<3?"voces graves (masculinas o muy graves)":"voces agudas (femeninas, infantiles o muy agudas)";
+ const obs=[];
+ obs.push(["🎚️","Tu tono al hablar",`Tu voz vive alrededor de ${nn(Math.round(f.hab))} (unos ${hzOf(f.hab)} Hz). Dentro de las ${fam}, es una voz ${tipo}.`]);
+ obs.push(["🎢","Tu melodía",span<5?`Te mueves poco de tono (${span} semitonos): suena plano. Exagera las subidas y bajadas, sobre todo en preguntas y emociones.`:span<=9?`Te mueves ${span} semitonos al hablar: una melodía natural, buena para doblaje.`:`Te mueves ${span} semitonos: voz muy expresiva, ideal para animación. En documental, contrólala un poco.`]);
+ if(cps.max)obs.push(["⚡","Tu velocidad",cps.max>=20?`Llegas a ${cps.max} caracteres por segundo: puedes con anime y comedia rápida.`:cps.max>=14?`Llegas a ${cps.max} caracteres por segundo: ritmo de conversación y series. Entrena el Reto de velocidad para subir.`:`Llegas a ${cps.max} caracteres por segundo: ritmo pausado, cómodo para documental. Practica trabalenguas para ganar agilidad.`]);
+ if(ST.best.lengua!=null)obs.push(["👅","Tu dicción",ST.best.lengua>=75?"Articulas claro incluso rápido.":"Al acelerar se te enredan sílabas: practica los trabalenguas lento y sube de a poco."]);
+ if(near)obs.push(["↔️","Voz de frontera",`Estás muy cerca de ${near.toLowerCase()}: puedes hacer personajes de los dos registros.`]);
+ obs.push(["🔬","Cómo se calculó",`Con ${f.secs>=60?Math.round(f.secs/60)+" min":f.secs+" s"} de tu voz grabada en todos los juegos. Por eso es más estable que una prueba de un minuto con piano.`]);
  const cl=cps.max>=24?"D6 · muy rápido":cps.max>=20?"D5 · rápido":cps.max>=17?"D4 · dinámico":cps.max>=13?"D3 · conversacional":cps.max?"D1-D2 · pausado":null;
- return{name,reg:a.n,near,conf,c,f,span,notes,cl}}
+ return{name:R[0],reg:R[0],i,near,conf,f,span,obs,cl,tipo}}
 function carnet(host,cfg={}){const o=shell(host,"Carnet de voz");
  const me=(()=>{try{return JSON.parse(localStorage.getItem("vea_worlds")||"{}").me||""}catch(e){return""}})();
- const c=ST.carnet,cps=ST.cps||{},pr=ST.best.salto_batalla,tn=ST.tune,it=ST.intent,lg=ST.best.lengua,R=voiceReport(),f=R&&R.f;
- const tests=[["🎹","Rango con piano","rango",c?`${nn(c.lo)} a ${nn(c.hi)}`:null],["🗣️","Voz hablada en los juegos",null,f?`${f.secs||1} s analizados`:null],["🎯","Afinación con piano","eco",tn!=null?tn+"% afinado":null],["⚡","Reto de velocidad CPS-V","cpsaudio",cps.max?`hasta ${cps.max} cps`:null],["👅","Trabalenguas turbo","lengua",lg!=null?lg+"/100":null],["🛡️","Batalla de proyección","salto",pr!=null?pr+" pts":null],["🎭","Eco de intención","eco",it!=null?it+"%":null]];
- const done=tests.filter(t=>t[3]).length,ready=c&&f;
- o.b.innerHTML=`<span class="kk">RESULTADO FINAL DE TUS PRUEBAS</span><div class="gm-arq" style="text-align:left;background:linear-gradient(135deg,#2fbf8f,#5b3cf5 60%,#1a0833)"><div class="k">CARNET DE VOZ${me?" · "+esc(me).toUpperCase():""}</div>
-  <div class="n">${R?esc(R.name):"Registro por descubrir"}</div><div style="margin-top:6px;font-size:14px">${R?`Registro vocal: <b>${esc(R.reg)}</b> · confianza ${R.conf}${c?`<br>Zona cómoda para doblar: <b>${nn(c.c1)} a ${nn(c.c2)}</b>`:""}`:"Haz el test de rango con piano y algunos juegos hablados: con esos datos se calcula tu registro."}</div>
-  <div style="margin-top:8px;font-size:13px">${done} de ${tests.length} pruebas con datos</div></div>
-  ${c?piano(c.lo,c.hi):""}
-  ${R?`<div class="gm-card"><b>🩺 Lectura de tu voz</b><ul class="gm-list" style="font-size:14px;margin:6px 0 0">${R.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>${!ready?`<p style="font-size:13px;margin:6px 0 0;color:var(--mute)">Resultado provisional: completa lo que falta para confirmarlo.</p>`:""}</div>`:""}
-  <div class="gm-card"><b>Tus pruebas</b><ul class="gm-list" style="list-style:none;padding:0">${tests.map(([ic,n,g,v])=>`<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:6px 0"><span>${ic} ${esc(n)}</span>${v?`<b>${v}</b>`:g?`<button class="gm-btn s" data-g="${g}" style="width:auto;min-height:34px;margin:0;padding:0 10px">Hacer</button>`:`<span style="font-size:12.5px;color:var(--mute)">juega Montaña rusa o Termómetro</span>`}</li>`).join("")}</ul></div>
-  ${R?`<div class="gm-card"><b>🎬 Personajes que te quedan</b><p style="font-size:14px;margin:4px 0 0">${esc(ROLES[R.reg]||"")}${R.near?" También puedes probar: "+esc(ROLES[R.near].toLowerCase()):""}</p></div>`:""}
-  ${R&&R.cl?`<div class="gm-card"><b>⚡ Velocidad de dicción</b><p style="font-size:14px;margin:4px 0 0">Llegas a ${esc(R.cl)}${cps.max>=17?": puedes con comedia y anime.":": entrena con el reto de velocidad para subir de nivel."}</p></div>`:""}
-  ${tn!=null?`<div class="gm-card"><b>🎯 Oído</b><p style="font-size:14px;margin:4px 0 0">${tn>=75?"Oído muy afinado: listo para voz cantada y ADR musical.":tn>=45?"Buen oído: practica los saltos de intervalo.":"Practica la afinación con piano unos minutos al día."}</p></div>`:""}
-  ${R?`<button class="gm-btn" data-dl>⬇️ Descargar mi carnet de voz</button>`:""}
-  <p style="font-size:12.5px;color:var(--mute)">Resultado orientativo, guardado en este celular. Repite las pruebas después del calentamiento para afinarlo.</p>`;
- o.b.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{OPEN[b.dataset.g](host,Object.assign({},cfg,{onScore:null}))});
- const dl=o.b.querySelector("[data-dl]");if(dl)dl.onclick=()=>carnetPNG(R,me,tests,tn,cps);
- if(R&&done>=3){cfg.onXP&&cfg.onXP(20,"Carnet de voz +20 XP");cfg.onScore&&cfg.onScore(Math.round(done/tests.length*100))}
- return o}
-function carnetPNG(R,me,tests,tn,cps){const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
+ const isl=GAMES.islas?GAMES.islas():[],left=isl.filter(x=>!x.ok),R=voiceReport(),f=habitual(),cps=ST.cps||{},pr=ST.best.salto_batalla,it=ST.intent,lg=ST.best.lengua;
+ if(left.length||!R){o.b.innerHTML=`<span class="kk">SE REVELA AL FINAL</span><div class="gm-arq" style="text-align:left;background:linear-gradient(135deg,#3a2466,#1a0833)"><div class="k">CARNET DE VOZ</div><div class="n">🔒 Registro por descubrir</div><div style="margin-top:6px;font-size:14px">Tu registro vocal se revela cuando termines las 6 islas. Mientras juegas, la app escucha tu voz en cada ejercicio: entre más juegues, más exacto será el resultado.</div></div>
+  <div class="gm-card"><b>Islas completadas: ${isl.length-left.length} de ${isl.length||6}</b><ul class="gm-list" style="list-style:none;padding:0">${isl.map(x=>`<li style="margin:6px 0">${x.ok?"✅":"⬜"} ${esc(x.n)} <span style="color:var(--mute);font-size:12.5px">${x.d}/${x.t}</span></li>`).join("")}</ul></div>
+  <div class="gm-card"><b>🗣️ Voz analizada hasta ahora</b><p style="font-size:14px;margin:4px 0 0">${f?(f.secs>=60?Math.round(f.secs/60)+" min":f.secs+" s"):"0 s"} de tu voz. No tienes que hacer ninguna prueba especial: solo sigue jugando.</p></div>`;return o}
+ ST.reg={i:R.i,date:Date.now()};save();
+ const tests=[["🗣️","Voz analizada",f.secs>=60?Math.round(f.secs/60)+" min":f.secs+" s"],["⚡","Reto de velocidad CPS-V",cps.max?`hasta ${cps.max} cps`:null],["👅","Trabalenguas turbo",lg!=null?lg+"/100":null],["🛡️","Batalla de proyección",pr!=null?pr+" pts":null],["🎭","Eco de intención",it!=null?it+"%":null]];
+ o.b.innerHTML=`<span class="kk">RESULTADO FINAL DE TUS 6 ISLAS</span><div class="gm-arq" style="text-align:left;background:linear-gradient(135deg,#2fbf8f,#5b3cf5 60%,#1a0833)"><div class="k">CARNET DE VOZ${me?" · "+esc(me).toUpperCase():""}</div>
+  <div class="n">${esc(R.name)}</div><div style="margin-top:6px;font-size:14px">Voz ${R.tipo}${R.near?` · cerca de ${esc(R.near.toLowerCase())}`:""}<br>Confianza del resultado: <b>${R.conf}</b></div></div>
+  <div class="gm-card"><b>📝 Observaciones de tu voz</b>${R.obs.map(([ic,t,d])=>`<div style="display:flex;gap:10px;margin-top:10px"><span style="font-size:22px;flex:none;width:30px;text-align:center">${ic}</span><div><b style="font-size:14px">${esc(t)}</b><p style="font-size:14px;margin:2px 0 0">${esc(d)}</p></div></div>`).join("")}</div>
+  <div class="gm-card"><b>🎬 Personajes que te quedan</b><p style="font-size:14px;margin:4px 0 0">${esc(ROLES[R.reg]||"")}${R.near?" También puedes probar: "+esc(ROLES[R.near].toLowerCase()):""}</p></div>
+  <div class="gm-card"><b>Datos usados</b><ul class="gm-list" style="list-style:none;padding:0">${tests.map(([ic,n,v])=>`<li style="display:flex;justify-content:space-between;gap:8px;margin:6px 0"><span>${ic} ${esc(n)}</span><b>${v||"sin jugar"}</b></li>`).join("")}</ul></div>
+  <button class="gm-btn" data-dl>⬇️ Descargar mi carnet de voz</button>
+  <p style="font-size:12.5px;color:var(--mute)">Resultado orientativo, guardado en este celular. Se afina solo mientras sigues jugando.</p>`;
+ o.b.querySelector("[data-dl]").onclick=()=>carnetPNG(R,me,tests);
+ cfg.onXP&&cfg.onXP(20,"Carnet de voz +20 XP");cfg.onScore&&cfg.onScore(100);return o}
+function carnetPNG(R,me,tests){const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
  const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,"#2fbf8f");gr.addColorStop(.55,"#5b3cf5");gr.addColorStop(1,"#1a0833");g.fillStyle=gr;g.fillRect(0,0,W,H);
  g.fillStyle="rgba(255,255,255,.08)";for(let i=0;i<7;i++){g.beginPath();g.arc(900-i*40,180+i*30,220-i*25,0,7);g.fill()}
  const F=(s,w)=>`${w||700} ${s}px Inter,system-ui,sans-serif`;
  const wrap=(t,x,y,mw,lh)=>{const ws=String(t).split(" ");let l="";for(const w of ws){const tt=l?l+" "+w:w;if(g.measureText(tt).width>mw&&l){g.fillText(l,x,y);y+=lh;l=w}else l=tt}g.fillText(l,x,y);return y+lh};
  g.fillStyle="#fff";g.font=F(30,800);g.fillText("VOCES EN ACCIÓN · CARNET DE VOZ",70,100);
  g.font=F(34,600);g.globalAlpha=.85;g.fillText(me||"Estudiante de doblaje",70,150);g.globalAlpha=1;
- g.font=F(96,900);let y=wrap(R.reg,70,280,940,100);
- g.font=F(34,600);if(R.near){g.fillText("con color de "+R.near.toLowerCase(),70,y-30);y+=20}
- g.font=F(30,500);g.fillText("Confianza del resultado: "+R.conf,70,y);y+=60;
- const box=(t,h)=>{g.fillStyle="rgba(10,4,30,.38)";g.beginPath();g.roundRect?g.roundRect(60,y,W-120,h,28):g.rect(60,y,W-120,h);g.fill();g.fillStyle="#fff";g.font=F(30,800);g.fillText(t,95,y+52);return y+90};
- let yy=box("Tu voz",300);g.font=F(28,500);
- const lines=[];if(R.c)lines.push(`Rango: ${nn(R.c.lo)} a ${nn(R.c.hi)} (${R.span} semitonos)`,`Zona cómoda para doblar: ${nn(R.c.c1)} a ${nn(R.c.c2)}`);if(R.f)lines.push(`Tono de habla: ${nn(R.f.med)} · ${hzOf(R.f.med)} Hz`);if(R.cl)lines.push("Velocidad: "+R.cl);if(tn!=null)lines.push(`Afinación: ${tn}%`);
- lines.slice(0,5).forEach(l=>{g.fillText("• "+l,95,yy);yy+=44});y+=330;
- yy=box("Personajes que te quedan",175);g.font=F(28,500);wrap(ROLES[R.reg]||"",95,yy,W-200,38);y+=200;
- yy=box("Pruebas",300);g.font=F(26,500);tests.forEach(([ic,n,_,v],i)=>{const x=95+(i%2)*460,ty=yy+Math.floor(i/2)*52;g.fillText((v?"✔ ":"○ ")+n,x,ty);if(v){g.globalAlpha=.75;g.font=F(22,500);g.fillText(v,x+30,ty+26);g.font=F(26,500);g.globalAlpha=1}});
+ g.font=F(96,900);g.fillText(R.reg,70,270);g.font=F(32,600);g.fillText(`Voz ${R.tipo}${R.near?" · cerca de "+R.near.toLowerCase():""} · confianza ${R.conf}`,70,330);
+ let y=380;const box=(t,h)=>{g.fillStyle="rgba(10,4,30,.38)";g.beginPath();g.roundRect?g.roundRect(60,y,W-120,h,28):g.rect(60,y,W-120,h);g.fill();g.fillStyle="#fff";g.font=F(30,800);g.fillText(t,95,y+52);return y+92};
+ let yy=box("Observaciones de tu voz",470);g.font=F(25,500);R.obs.filter(x=>x[1]!=="Cómo se calculó").slice(0,4).forEach(([ic,t,d])=>{g.font=F(25,800);g.fillText(t,95,yy);g.font=F(24,500);yy=wrap(d,95,yy+32,W-200,32)+12});y+=495;
+ yy=box("Personajes que te quedan",170);g.font=F(26,500);wrap(ROLES[R.reg]||"",95,yy,W-200,36);y+=195;
+ yy=box("Datos usados",190);g.font=F(24,500);tests.forEach(([ic,n,v],i)=>{const x=95+(i%2)*460,ty=yy+Math.floor(i/2)*34;g.fillText(`${n}: ${v||"sin jugar"}`,x,ty,440)});
  g.font=F(22,500);g.globalAlpha=.8;g.fillText("Audiovisual Cube Productions · "+new Date().toLocaleDateString("es-CO"),70,H-28);g.globalAlpha=1;
  cv.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="carnet-de-voz.png";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)},"image/png")}
 
@@ -1456,7 +1453,7 @@ function carnetPNG(R,me,tests,tn,cps){const W=1080,H=1350,cv=document.createElem
 function floorOf(m){const c=ST.carnet;const lo=c?c.lo:45,hi=c?c.hi:72;const p=(m-lo)/((hi-lo)||1);return p<.42?"Pecho":p<.68?"Mixta":"Cabeza"}
 function arq(host,cfg={}){const o=shell(host,cfg.duel?`Arquetipo · turno de ${cfg.duel}`:"Arquetipos y registros");let A,I;const pick={reg:"Mixta",ri:"Medio",in:"Media",res:"Máscara",at:"Suave"};
  function intro(){o.b.innerHTML=`<span class="kk">ZONA LARINGE · REGISTROS</span><h3>Construye una voz</h3><p>La app lanza un arquetipo de Jung al azar con un estado del Ikigai. Tú propones la construcción vocal del personaje: registro (pecho, mixta o cabeza), ritmo, intensidad, resonancia y ataque. Después la pruebas con el micrófono.</p>
-  ${ST.carnet?"":`<div class="gm-card" style="font-size:14px">Consejo: haz primero el test de rango. Sin carnet, el ascensor de registros usa un rango general.</div>`}<button class="gm-btn p" data-go>Lanzar arquetipo</button><div class="gm-tip">${esc(tip(8))}</div>`;o.b.querySelector("[data-go]").onclick=roll}
+  ${ST.carnet?"":`<div class="gm-card" style="font-size:14px">El ascensor de registros usa un rango general.</div>`}<button class="gm-btn p" data-go>Lanzar arquetipo</button><div class="gm-tip">${esc(tip(8))}</div>`;o.b.querySelector("[data-go]").onclick=roll}
  function roll(){o.b.innerHTML=`<div class="gm-arq spin"><div class="k">ARQUETIPO</div><div class="n" data-n>…</div><div class="k" style="margin-top:10px">IKIGAI</div><div data-i style="font-weight:700">…</div></div>`;let k=0;
   const iv=setInterval(()=>{o.b.querySelector("[data-n]").textContent=rnd(D.ARQ).n;o.b.querySelector("[data-i]").textContent=rnd(D.IKI).n;if(++k>14){clearInterval(iv);A=rnd(D.ARQ);I=rnd(D.IKI);build()}},90);o.stops.push(()=>clearInterval(iv))}
  function sel(k,lbl,opts){return `<label>${lbl}</label><div class="gm-chips">${opts.map(v=>`<button data-k="${k}" data-v="${v}" class="${pick[k]===v?"on":""}">${v}</button>`).join("")}</div>`}
@@ -1512,8 +1509,8 @@ function ficha(host,who){const F=D.FICHAS[who];if(!F)return;const o=shell(host,"
 function fichas(host){const o=shell(host,"Fichas de voz");o.b.innerHTML=`<span class="kk">BIBLIOTECA</span><h3>Fichas de personaje</h3><p>Qué activa y qué relaja cada personaje del curso. Toca uno.</p><div class="gm-chips">${Object.keys(D.FICHAS).map(k=>`<button data-w="${esc(k)}">${esc(k)} ${"●".repeat(D.FICHAS[k].ex)}</button>`).join("")}</div><div class="gm-tip">${esc(tip())}</div>`;
  o.b.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>ficha(host,b.dataset.w));return o}
 
-const TITLES={carnet:"Carnet de voz",salto:"Salto de proyección",lengua:"Trabalenguas turbo",eco:"Eco de entonación",rango:"Test de rango vocal",arq:"Arquetipos y registros",fichas:"Fichas de voz"};
-const OPEN={salto,lengua,eco,rango,arq,fichas,carnet};
+const TITLES={carnet:"Carnet de voz",salto:"Salto de proyección",lengua:"Trabalenguas turbo",eco:"Eco de intención",arq:"Arquetipos y registros",fichas:"Fichas de voz"};
+const OPEN={salto,lengua,eco,arq,fichas,carnet};
 const DUEL=["salto","lengua","eco","arq"];
 return{closeAll,CSS,OPEN,TITLES,DUEL,duel,ficha,fichas,bodyMap,ST,MIC,tip,nn,_t:{classify,pitch,h2m,voiceReport},_x:{shell,mic,read,calibrate,demoBtn,tone,hum,click,say,check,mkRand,rnd2,save,ST,nn,piano,D,rr,m2h,h2m,MIC,GN}}})();
 
@@ -1805,15 +1802,16 @@ reg("reso","Eco de la montaña: resonadores",function(host,cfg={}){const o=shell
   if(st.tgt!=null&&st.m){const y0=H*.45,sy=v=>y0-(v-st.tgt)*6;x.strokeStyle="#ffd44788";x.setLineDash([6,6]);x.beginPath();x.moveTo(W*.1,y0);x.lineTo(W*.9,y0);x.stroke();x.setLineDash([]);x.fillStyle=Math.abs(st.m-st.tgt)<=1?"#5fe3a1":"#ff5c8a";x.beginPath();x.arc(W*.5,Math.max(10,Math.min(H-10,sy(st.m))),8,0,7);x.fill()}
   if(st.beats){st.beats.forEach((b,i)=>{const cx=W*(.1+i*.8/7),cy=H*.36;x.fillStyle=b===1?"#5fe3a1":b===2?"#ff5c8a":i===st.bi?"#ffd447":"#ffffff33";x.beginPath();x.arc(cx,cy,b?9:6+(i===st.bi?4:0),0,7);x.fill()})}
   x.textAlign="left"}
- function echo(m){const mm=Math.max(40,Math.min(76,Math.round(m||55)));[0,.38,.76].forEach((d,i)=>tone(mm,d,.5,.14/(i+1)))}
+ function hn(m,at,dur,vol){try{const c=X.MIC.ctx||(hn.c=hn.c||new AudioContext()),t=c.currentTime+at+.02,g=c.createGain(),lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=650;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*1.6,t+.18);g.gain.setValueAtTime(vol*1.6,t+Math.max(.2,dur-.25));g.gain.linearRampToValueAtTime(0,t+dur);[["sawtooth",1],["triangle",.5]].forEach(([ty,k])=>{const os=c.createOscillator();os.type=ty;os.frequency.value=m2h(m)*k;os.connect(lp);os.start(t);os.stop(t+dur+.05)});lp.connect(g).connect(c.destination)}catch(e){}}
+ function echo(m){const mm=Math.max(40,Math.min(76,Math.round(m||55)));[0,.38,.76].forEach((d,i)=>hn(mm,d,.5,.14/(i+1)))}
  function drum(at,big){try{const c=X.MIC.ctx||new AudioContext(),t=c.currentTime+at,os=c.createOscillator(),g=c.createGain();os.type="sine";os.frequency.setValueAtTime(big?110:90,t);os.frequency.exponentialRampToValueAtTime(40,t+.25);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);os.connect(g).connect(c.destination);os.start(t);os.stop(t+.32)}catch(e){}}
  function stage(){if(k>=5)return finale();const R=RESO[k];o.b.innerHTML=`<div class="gm-hud"><span>Piedra ${k+1}/5</span><span>🔥 ${lit.length} encendidas</span></div>`;const C=cvs(o,.62);scene(C,{});
   o.b.insertAdjacentHTML("beforeend",`<div class="gm-card"><b style="color:${R.c}">${esc(R.n)}</b><p style="font-size:14px;margin:6px 0 0"><b>Cómo:</b> ${esc(R.how)}</p><p style="font-size:13.5px;margin:6px 0 0"><b>Para qué:</b> ${esc(R.why)}</p><p style="font-size:14px;margin:6px 0 0"><b>🎯 Reto:</b> ${esc(R.task)}</p></div><p data-s style="text-align:center;font-weight:700"></p><button class="gm-btn p" data-go>🎙 Encender la piedra ${R.k}</button>`);demoBtn(o,()=>R.mode==="drum"?0:200);
   const sEl=o.b.querySelector("[data-s]");let tgt=null;
-  if(R.mode==="match"){tgt=homeM!=null?Math.round(homeM-2):50;sEl.textContent="🎺 Escucha el cuerno…";setTimeout(()=>{tone(tgt,0,1.4,.2);tone(tgt-12,0,1.4,.1)},300)}
+  if(R.mode==="match"){tgt=homeM!=null?Math.round(homeM-2):50;sEl.textContent="🎺 Escucha el cuerno…";setTimeout(()=>{hn(tgt,0,1.4,.2);hn(tgt-12,0,1.4,.1)},300)}
   o.b.querySelector("[data-go]").onclick=e=>{e.target.remove();count(o,()=>run(R,C,sEl,tgt),R.mode==="drum"?"Escucha los tambores":"Prepara la "+R.k)}}
  function run(R,C,sEl,tgt){const t0=performance.now();let last=t0,acc=0,q=[],lo=null,hi=null,warn=0,ms=[],done=false;X.MIC.speak=R.mode!=="drum";
-  if(R.mode==="match"){const rp=setInterval(()=>{if(done)clearInterval(rp);else tone(tgt,0,1.2,.08)},1600);o.stops.push(()=>clearInterval(rp))}
+  if(R.mode==="match"){const rp=setInterval(()=>{if(done)clearInterval(rp);else hn(tgt,0,1.2,.08)},1600);o.stops.push(()=>clearInterval(rp))}
   if(R.mode==="drum")return runDrum(R,C,sEl);
   sEl.textContent=R.mode==="glide"?"«nnnn» del grave al agudo ↗":R.mode==="match"?"Iguala la nota con «nggg»":R.mode==="buzz"?"«vvvv» con zumbido":"«mmmm» firme";
   const st=o.loop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000,r=read(true),voiced=r.m&&r.rel>-9,f=zf(r);let p=0;
@@ -2239,7 +2237,7 @@ $("back").onclick=()=>{ST.ui("back");show("map")};
 function openTrack(){const cab=(()=>{try{return JSON.parse(localStorage.getItem("vea")||"{}")}catch(e){return{}}})(),car=GAMES.ST.carnet;
  const allI=W.reduce((a,w,i)=>a+doneIn(i),0),max=W.reduce((a,w)=>a+w.levels.length,0),qz=Object.values(S.quiz).reduce((a,q)=>a+Object.values(q).filter(Boolean).length,0),ad=Object.keys(S.adapt).filter(k=>k.startsWith("W")).length,acts=Object.values(S.act).reduce((a,b)=>a+b,0);
  $("track").innerHTML=`<div class="trk"><div class="kpi"><div><strong>${Math.round(allI/max*100)}%</strong><span>del curso completo (${allI} de ${max} ítems)</span></div><div><strong>${S.xp}</strong><span>XP acumulados</span></div><div><strong>${qz}/30</strong><span>preguntas correctas</span></div><div><strong>${ad}/30</strong><span>adaptaciones de humor</span></div><div><strong>${cab.takes||0}</strong><span>tomas grabadas en cabina</span></div><div><strong>${acts}</strong><span>retos de actuación</span></div></div>
-  <div class="row" style="grid-template-columns:1fr"><div><h4>🎤 Carnet de voz</h4><div class="det">${car?`Rango ${GAMES.nn(car.lo)} a ${GAMES.nn(car.hi)} · tu registro se revela en el Carnet de voz (Isla Arcade)`:"Aún no lo haces: está en la Isla Arcade."}</div></div></div>
+  <div class="row" style="grid-template-columns:1fr"><div><h4>🎤 Carnet de voz</h4><div class="det">${GAMES.islas().every(x=>x.ok)?"Ya puedes verlo: está al final de la Isla Arcade.":"Tu registro se revela al terminar las 6 islas, en la Isla Arcade."}</div></div></div>
   ${W.map((w,i)=>{const d=doneIn(i),s=starsOf(i),best=w.levels.map((l,k)=>S.sc[i+"-"+k]).filter(v=>v!=null);return `<div class="row" style="--h1:${w.h1};--h2:${w.h2}">${art(w,"tk"+i).replace('class="art"','style="width:64px"')}<div><h4>${esc(w.n)} <span style="color:#ffd447">${"★".repeat(s)}${"☆".repeat(3-s)}</span></h4><small>${esc(w.c)}</small><div class="bars">${w.levels.map((l,k)=>`<i class="${S.done[i+"-"+k]?"on":""}" title="${esc(l.n)}"></i>`).join("")}</div><div class="det">${w.levels.map((l,k)=>`${S.done[i+"-"+k]?"✅":"⬜"} ${esc(l.n)}${S.sc[i+"-"+k]!=null?" ("+S.sc[i+"-"+k]+")":""}`).join(" · ")}</div>${i<NW?`<div class="det">Preguntas: ${Object.values(S.quiz[i]||{}).filter(Boolean).length}/5 · Adaptaciones: ${Object.keys(S.adapt).filter(k=>k.startsWith("W"+i+"|")).length}/5 · Retos de actuación: ${S.act[i]||0}</div>`:""}</div></div>`}).join("")}
   <p style="color:var(--mute);font-size:13px;margin-top:14px">El progreso se guarda en este dispositivo y navegador. Cada isla se reinicia desde su botón ↺.</p></div>`;
  show("track");ST.music(7)}
@@ -2286,7 +2284,7 @@ function openLevel(k){LK=k;const w=W[WI],l=w.levels[k];gain=0;$("rxp").textConte
  const onScore=sc=>{mark(sc)};
  document.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>{ST.ui("select");GAMES.OPEN[b.dataset.play](host,{mode:b.dataset.mode||undefined,onXP:xp,onScore})});
  document.querySelectorAll("[data-duel]").forEach(b=>b.onclick=()=>GAMES.duel(host,b.dataset.duel,{mode:b.dataset.mode||undefined,onXP:xp}));
- document.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const list=W.slice(0,NW).map(w=>({n:w.n,games:w.levels.filter(x=>x.t==="g").map(x=>({g:x.g,mode:x.mode}))})).concat([{n:"Isla Arcade",games:[{g:"rango"},{g:"cpsaudio"},{g:"eco",mode:"esc"},{g:"carnet"},{g:"fichas"}]}]);GAMES.picker(host,list,{onXP:xp,onScore:()=>mark(null)},b.dataset.pk==="duel")});
+ document.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const list=W.slice(0,NW).map(w=>({n:w.n,games:w.levels.filter(x=>x.t==="g").map(x=>({g:x.g,mode:x.mode}))})).concat([{n:"Isla Arcade",games:[{g:"cpsaudio"},{g:"eco"},{g:"carnet"},{g:"fichas"}]}]);GAMES.picker(host,list,{onXP:xp,onScore:()=>mark(null)},b.dataset.pk==="duel")});
  const actEl=document.querySelector("[data-act]");if(actEl)acting(actEl.closest(".reel"));
  document.querySelectorAll("[data-next]").forEach(b=>b.onclick=()=>{k+1<w.levels.length?openLevel(k+1):closeReels()});
  $("reels").classList.add("on");document.body.style.overflow="hidden"}
@@ -2315,12 +2313,13 @@ function onboard(){let pick=S.av||0;$("onb").innerHTML=`<h2 style="font-size:32p
  $("onb").querySelector("[data-go]").onclick=()=>{S.me=$("nm").value.trim()||ST.AV[pick][0];S.av=pick;save();me();ST.ui("select");show("map")};show("start")}
 $("meb").onclick=onboard;
 function splash(){const tot=W.reduce((a,w,i)=>a+doneIn(i),0),max=W.reduce((a,w)=>a+w.levels.length,0),st=W.reduce((a,_,i)=>a+starsOf(i),0);
- $("onb").innerHTML=`<div class="spl"><div class="spl-orb">${[0,1,2,3,4,5].map(i=>`<span style="--i:${i};--c:${W[i].h2}">${art(W[i],"sp"+i).replace('class="art"','style="width:100%"')}</span>`).join("")}<div class="spl-logo"><svg viewBox="0 0 100 100" width="110" height="110"><defs><linearGradient id="spg" x1="0" x2="1"><stop offset="0" stop-color="#ff7ae0"/><stop offset="1" stop-color="#8a2be2"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="#12061f" stroke="url(#spg)" stroke-width="4"/><path d="M30 68 L52 24 L72 62 Z" fill="url(#spg)"/><g fill="#fff">${[0,1,2,3,4].map(k=>`<rect x="${40+k*1.6}" y="${30+k*8}" width="3" height="3"/>`).join("")}</g></svg></div></div>
-  <span class="kk spl-k">AUDIOVISUAL CUBE PRODUCTIONS</span><h1 class="spl-t">Voces en <span>Acción</span></h1><p class="spl-p">El videojuego del doblaje: 6 islas, 18 juegos y tu voz como control.</p>
+ $("onb").innerHTML=`<div class="spl"><div class="spl-orb">${[0,1,2,3,4,5].map(i=>`<span style="--i:${i};--c:${W[i].h2}">${art(W[i],"sp"+i).replace('class="art"','style="width:100%"')}</span>`).join("")}<div class="spl-logo"><svg width="128" height="128" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5cd6"/><stop offset=".55" stop-color="#e040c8"/><stop offset="1" stop-color="#8a2be2"/></linearGradient></defs><circle cx="46" cy="54" r="31" fill="#fff"/><g fill="#0b0514"><path d="M30 6 h10 l3.5 90 h-10z"/><path d="M57 6 h10 l3.5 90 h-10z"/></g><path d="M61 9 L97 55 L17 90 Z" fill="url(#spg)"/><g fill="#fff"><rect x="33.0" y="9.0" width="3.6" height="3.6" rx=".5"/><rect x="33.4" y="17.2" width="3.6" height="3.6" rx=".5"/><rect x="33.7" y="25.4" width="3.6" height="3.6" rx=".5"/><rect x="34.0" y="33.6" width="3.6" height="3.6" rx=".5"/><rect x="34.4" y="41.8" width="3.6" height="3.6" rx=".5"/><rect x="34.8" y="50.0" width="3.6" height="3.6" rx=".5"/><rect x="35.1" y="58.2" width="3.6" height="3.6" rx=".5"/><rect x="35.5" y="66.4" width="3.6" height="3.6" rx=".5"/><rect x="35.8" y="74.6" width="3.6" height="3.6" rx=".5"/><rect x="36.1" y="82.8" width="3.6" height="3.6" rx=".5"/><rect x="36.5" y="91.0" width="3.6" height="3.6" rx=".5"/><rect x="60.0" y="9.0" width="3.6" height="3.6" rx=".5"/><rect x="60.4" y="17.2" width="3.6" height="3.6" rx=".5"/><rect x="60.7" y="25.4" width="3.6" height="3.6" rx=".5"/><rect x="61.0" y="33.6" width="3.6" height="3.6" rx=".5"/><rect x="61.4" y="41.8" width="3.6" height="3.6" rx=".5"/><rect x="61.8" y="50.0" width="3.6" height="3.6" rx=".5"/><rect x="62.1" y="58.2" width="3.6" height="3.6" rx=".5"/><rect x="62.5" y="66.4" width="3.6" height="3.6" rx=".5"/><rect x="62.8" y="74.6" width="3.6" height="3.6" rx=".5"/><rect x="63.1" y="82.8" width="3.6" height="3.6" rx=".5"/><rect x="63.5" y="91.0" width="3.6" height="3.6" rx=".5"/></g></svg></div></div>
+  <span class="kk spl-k">AUDIOVISUAL CUBE PRODUCTIONS</span><h1 class="spl-t">Voces en <span>Acción</span></h1><p class="spl-p">El videojuego del doblaje: 6 islas de juegos con tu voz como control.</p>
   ${S.me?`<div class="spl-me">${ST.avatar(S.av,48)}<div><b>¡Hola, ${esc(S.me)}!</b><small>⭐ ${st} de 18 estrellas · ✅ ${tot} de ${max} ítems</small></div></div>`:""}
   <button class="cta spl-go" data-go>▶ ${S.me&&tot?"Continuar la aventura":"Empezar a jugar"}</button>${S.me?`<button class="cta s" data-av>Cambiar avatar</button>`:""}<p class="spl-f">🎧 Usa audífonos y permite el micrófono para jugar con tu voz.</p></div>`;
  $("onb").querySelector("[data-go]").onclick=()=>{ST.ui("open");if(S.me==null)return onboard();ST.music("map");show("map")};const av=$("onb").querySelector("[data-av]");if(av)av.onclick=onboard;show("start")}
 setXP();me();
+GAMES.islas=()=>W.slice(0,NW).map((w,i)=>({n:w.n,d:doneIn(i),t:w.levels.length,ok:doneIn(i)>=w.levels.length}));
 const hm=/act=(\d)/.exec(location.hash);if(hm&&S.me!=null){history.replaceState(null,"",location.pathname);const wi=+hm[1];openWorld(wi);const k=W[wi].levels.findIndex(l=>l.t==="x");openLevel(k);setTimeout(()=>{const r=document.querySelector("[data-act]");if(r)r.closest(".reel").scrollIntoView()},400)}else splash();
 }
 
