@@ -2220,7 +2220,7 @@ function openWorld(i){WI=i;const w=W[i];document.body.style.setProperty("--h1",w
  const firstOpen=w.levels.findIndex((_,k)=>!S.done[i+"-"+k]);
  const node=(l,k)=>{const dn=S.done[i+"-"+k],sc=S.sc[i+"-"+k];const ico=l.t==="w"?"♪":l.t==="x"?"★":l.t==="a"?"🌎":l.t==="pick"?"🕹":l.t==="duel"?"⚔":"🎮";
   return `<div class="lvl ${["","l","r"][k%3]}"><button class="node ${l.t==="g"||l.t==="pick"||l.t==="duel"?"g":l.t}${dn?" done":""}${k===firstOpen?" next":""}" data-k="${k}" aria-label="${esc(l.n)}">${ico}${dn?`<span class="st">${sc!=null?"★".repeat(sc>=85?3:sc>=60?2:1):"★★★"}</span>`:""}</button>${k===firstOpen?`<div class="here">${ST.avatar(S.av,40)}</div>`:""}<div class="t"><span style="font-size:11px;color:var(--mute)">ÍTEM ${k+1}</span><br>${esc(l.n)}<small>${esc(l.sub||"")}</small></div></div>`};
- const groups=w.arcade?[[0,1],[2,3],[4,5]]:MICRO,names=w.arcade?["Cabina de pruebas","Salón de juegos","Taller del oído"]:T.micro,lbl=w.arcade?["","",""]:["Inicio","Nudo","Desenlace"];
+ const groups=w.arcade?[[0],[1,2],[3]]:MICRO,names=w.arcade?["Reto de velocidad","Salón de juegos","Resultado final"]:T.micro,lbl=w.arcade?["","",""]:["Inicio","Nudo","Desenlace"];
  $("path").innerHTML=groups.map((g,gi)=>`<section class="micro"><h4>Micro mundo ${gi+1} · ${esc(names[gi])} ${lbl[gi]?`<small>· ${lbl[gi]}</small>`:""}</h4><div class="ground"></div>${g.map(k=>node(w.levels[k],k)).join("")}</section>`).join("");
  document.querySelectorAll("#path .node").forEach(b=>b.onclick=()=>{ST.ui("select");openLevel(+b.dataset.k)});
  show("world");ST.music(i)}
