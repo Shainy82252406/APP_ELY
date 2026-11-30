@@ -252,7 +252,7 @@ ${JSON.stringify(items, null, 1)}`;
   async function runAI() {
     if (running) return;
     const st = await window.api.getSettings();
-    if (!st.hasKey) return openSettings("Para adaptar con IA la app necesita una clave. Se pone una sola vez.");
+    if (!st.hasKey) return manual(); // sin clave: se usa Claude.ai gratis (copiar y pegar), sin pedir nada
     const done = S.lines.filter((l) => l.adapt).length;
     let pending = true;
     if (done === S.lines.length) { if ((await ask("¿Adaptar todo de nuevo?", "El guion ya está adaptado. Si sigues, se reemplazan las adaptaciones y tus correcciones.", [["cancel", "No, dejarlo así"], ["ok", "Sí, adaptar de nuevo", "pri"]])) !== "ok") return; pending = false; }
@@ -286,6 +286,7 @@ ${JSON.stringify(items, null, 1)}`;
 <i>2</i><p>Abre <a href="https://claude.ai/new" target="_blank">claude.ai</a>, pega el pedido en un chat nuevo y envíalo.</p>
 <i>3</i><p>Copia toda la respuesta de Claude y pégala aquí:</p></div>
 <textarea id="manA" placeholder="Pega aquí la respuesta (empieza con { y termina con } )"></textarea>
+<p class="muted" style="font-size:12px;margin:6px 0 0">Gratis con una cuenta de claude.ai. Si algún día tienes clave de API, ponla en Ajustes ⚙ y se hace solo.</p>
 <div class="btns"><button value="cancel">Cerrar</button><button value="ok" class="ai">Aplicar respuesta</button></div>`, () => {
       try { const n = apply(parseJson($("manA").value)); render(); const left = batches(true).length; toast(left ? `Apliqué ${n} líneas. Faltan ${left} ${left === 1 ? "parte" : "partes"}.` : `Apliqué ${n} líneas. ¡Guion completo!`); if (left) setTimeout(manual, 400); }
       catch { $("manA").style.borderColor = "var(--bad)"; toast("No reconocí la respuesta. Cópiala completa, desde la primera { hasta la última }."); return false; }
