@@ -1,0 +1,362 @@
+/* Adaptador Neutro: interfaz */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const A = window.ADAPT, D = window.DATA, F = window.FMT;
+  const REG_ALL = [...A.REG, ...D.REG_EXTRA];
+  const BATCH = 25;
+  const SHORT = { figura_retorica: "Figura retórica", regionalismo: "Regionalismo", modismo: "Modismo", juego_de_palabras: "Juego de palabras", referencia_cultural: "Referencia cultural", groseria: "Lenguaje fuerte", registro: "Tono", sincronia: "Sincronía", nombre_propio: "Nombre propio", unidades_medidas: "Medidas y dinero", cancion: "Canción o rima", onomatopeya: "Onomatopeya", gramatica: "Tú / ustedes", otro: "Otro" };
+  const IC = {
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 14l3-3 3 3"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+    warn: '<path d="M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>',
+    x: '<path d="M18 6L6 18M6 6l12 12"/>',
+  };
+  const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+
+  let S = { lines: [], glossary: [], sel: -1, file: "" };
+  let running = false, cancelled = false, exported = false, runMsg = "";
+
+  const ctx = () => ({ title: $("cTitle").value.trim(), lang: $("cLang").value, syn: $("cSyn").value.trim(), tone: $("cTone").value, client: $("cClient").value.trim(), fps: +$("cFps").value, start: F.tcToSec($("cStart").value, +$("cFps").value) || 0, glossary: S.glossary });
+  const status = (t) => ($("status").textContent = t);
+  const prog = (i, n) => ($("prog").innerHTML = n ? `<div class="pbar"><i style="width:${Math.round((i / n) * 100)}%"></i></div>` : "");
+  let toastT;
+  function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3500); }
+
+  /* ---------- diálogos ---------- */
+  function dialog(html, onOk) {
+    const d = $("dlg"); $("dlgForm").innerHTML = html; d.returnValue = ""; d.showModal();
+    $("dlgForm").onsubmit = (e) => { const btn = e.submitter && e.submitter.value; if (btn === "ok" && onOk && onOk() === false) e.preventDefault(); };
+  }
+  const say = (title, text) => dialog(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="btns"><button value="cancel" class="pri">Entendido</button></div>`);
+  function ask(title, text, opts) { // opts: [[valor, etiqueta, clase]]
+    return new Promise((res) => {
+      dialog(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="btns">${opts.map(([v, l, c]) => `<button value="${v}" class="${c || ""}">${esc(l)}</button>`).join("")}</div>`);
+      $("dlg").addEventListener("close", () => res($("dlg").returnValue), { once: true });
+    });
+  }
+
+  /* ---------- análisis local (sin IA) ---------- */
+  function enSyl(t) { return (String(t).toLowerCase().match(/[a-z']+/g) || []).reduce((n, w) => { w = w.replace(/'/g, ""); let s = (w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").replace(/^y/, "").match(/[aeiouy]{1,2}/g) || []).length; return n + Math.max(1, s); }, 0); }
+  const isEs = () => /^español/.test($("cLang").value);
+  const origSyl = (l) => (isEs() ? A.analyze(l.orig).syl : enSyl(l.orig));
+  // regla de métrica: mismas sílabas que el original o entre 1 y 3 más
+  const MAXPLUS = 3;
+  const metricOk = (l) => { const d = l.syl - l.osyl; return d >= 0 && d <= MAXPLUS; };
+  function regionalsIn(text) { const low = " " + String(text).toLowerCase().replace(/[^a-záéíóúüñ\s]/g, " ") + " "; return REG_ALL.filter(([w]) => low.includes(" " + w + " ")); }
+  function check(l) {
+    const w = [];
+    l.syl = l.adapt ? A.analyze(l.adapt).syl : 0;
+    l.osyl = l.osylAI || origSyl(l);
+    if (l.adapt) {
+      regionalsIn(l.adapt).forEach(([wd, n, why]) => w.push(`Quedó «${wd}» en la adaptación. Mejor «${n}». ${why}`));
+      A.grammar(l.adapt).forEach((g) => w.push(g));
+      const d = l.syl - l.osyl;
+      if (l.osyl >= 1 && d < 0) w.push(`Métrica: el original tiene ${l.osyl} sílabas y la adaptación ${l.syl}. Faltan ${-d}: debe tener las mismas o hasta ${MAXPLUS} más.`);
+      if (l.osyl >= 1 && d > MAXPLUS) w.push(`Métrica: el original tiene ${l.osyl} sílabas y la adaptación ${l.syl}. Se pasa por ${d}; el máximo permitido es ${MAXPLUS} de más.`);
+      if (l.mode === "ON" && isEs()) { const c = A.compare(l.orig, l.adapt, true); c.miss.slice(0, 2).forEach((x) => w.push(`Labios: cerca de la sílaba ${x + 1} el actor cierra la boca (M, B o P).`)); }
+    }
+    l.warn = w;
+    // pistas del original cuando todavía no hay notas de IA
+    l.hints = l.notes.length ? [] : D.EN.filter(([re]) => re.test(l.orig)).map(([re, tipo, sug, why]) => ({ tipo, original: (l.orig.match(re) || [""])[0], decision: sug, explicacion: why, auto: true }));
+    if (isEs()) regionalsIn(l.orig).forEach(([wd, n, why]) => l.notes.length || l.hints.push({ tipo: "regionalismo", original: wd, decision: n, explicacion: why, auto: true }));
+    return l;
+  }
+  const allNotes = (l) => [...l.notes, ...(l.hints || [])];
+
+  /* ---------- pintar ---------- */
+  const hue = (name) => { let h = 0; for (const c of name || "?") h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  function visible(l) {
+    const q = $("fSearch").value.trim().toLowerCase(), ty = $("fType").value;
+    if (q && !(`${l.char} ${l.orig} ${l.adapt}`.toLowerCase().includes(q))) return false;
+    if (ty && !allNotes(l).some((n) => n.tipo === ty)) return false;
+    if ($("fWarn").checked && !(l.warn || []).length) return false;
+    return true;
+  }
+  function fitHtml(l) {
+    if (!l.adapt || !l.osyl) return "";
+    const d = l.syl - l.osyl, t = `Sílabas del original: ${l.osyl}${l.osylAI ? "" : " (conteo aproximado)"}. Adaptación: ${l.syl}. Regla: iguales o hasta ${MAXPLUS} más.`;
+    if (d === 0) return `<span class="fit ok" title="${t}">${ic("check")} Métrica exacta · ${l.syl} sílabas</span>`;
+    if (metricOk(l)) return `<span class="fit ok" title="${t}">${ic("check")} Métrica ${l.osyl} → ${l.syl} (+${d})</span>`;
+    return `<span class="fit warn" title="${t}">${ic("warn")} Métrica ${l.osyl} → ${l.syl} (${d > 0 ? "+" + d : "−" + -d})</span>`;
+  }
+  function cardHtml(l, i) {
+    const fps = +$("cFps").value, notes = allNotes(l), sel = i === S.sel, fit = fitHtml(l);
+    const tags = notes.map((n) => `<span class="tag t-${n.tipo}">${esc(SHORT[n.tipo] || n.tipo)}</span>`).join("");
+    const why = notes.map((n) => `<div class="note t-${n.tipo}"><span class="tag t-${n.tipo}">${esc(SHORT[n.tipo] || n.tipo)}</span>
+<div class="dec">${n.figura ? `<span class="fig">${esc(n.figura.charAt(0).toUpperCase() + n.figura.slice(1))}:</span> ` : ""}${n.original ? `<s>«${esc(n.original)}»</s>` : ""}${n.decision ? ` → <b>«${esc(n.decision)}»</b>` : ""}${n.estrategia && n.estrategia !== "adaptacion" && D.STRAT[n.estrategia] ? `<span class="st">${esc(D.STRAT[n.estrategia])}</span>` : ""}${n.auto ? " <em>(pista automática, aún sin IA)</em>" : ""}</div><p>${esc(n.explicacion)}</p></div>`).join("");
+    const warn = (l.warn || []).length ? `<div class="wbox">${ic("warn")}<div>${l.warn.map((w) => `<p>${esc(w)}</p>`).join("")}</div></div>` : "";
+    const alts = l.alts.length ? `<div class="alts">Otras formas de decirlo:${l.alts.map((a, k) => `<button class="alt" data-alt="${i}:${k}">${esc(a)}<span>Usar esta</span></button>`).join("")}</div>` : "";
+    return `<article class="card${sel ? " sel" : ""}${(l.warn || []).length ? " haswarn" : ""}" data-i="${i}">
+<div class="chead"><span class="num">${i + 1}</span><span class="av" style="background:hsl(${hue(l.char)} 55% 42%)">${esc((l.char || "?")[0])}</span><span class="who">${esc(l.char) || "Sin personaje"}</span>
+<button class="mode ${l.mode === "ON" ? "on" : ""}" data-mode="${i}" title="${l.mode === "ON" ? "En cámara: se ven los labios. Clic para cambiar a fuera de cámara." : "Fuera de cámara: no se ven los labios. Clic para cambiar a en cámara."}">${l.mode === "ON" ? "EN CÁMARA" : "FUERA DE CÁMARA"}</button>
+${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}${fit}<button class="x" data-del="${i}" title="Quitar esta línea" style="${fit ? "" : "margin-left:auto"}">${ic("x")}</button></div>
+<div class="pair"><div><small>Original</small><div class="orig">${esc(l.orig)}</div>${l.literal ? `<div class="lit">Literal: ${esc(l.literal)}</div>` : ""}</div>
+<div><small>Español neutro</small><div class="adapt" contenteditable="true" data-ed="${i}" spellcheck="true" lang="es" data-ph="Aún sin adaptar. Escribe aquí o usa la IA.">${esc(l.adapt)}</div></div></div>
+${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why">${why}</div>` : ""}${alts}</article>`;
+  }
+  function render() {
+    const has = S.lines.length > 0;
+    $("welcome").hidden = has; $("work").hidden = !has; $("bNew").hidden = !has;
+    if (!has) { steps(); return; }
+    let shown = 0;
+    $("rows").className = "cards" + ($("fCompact").checked ? " compact" : "");
+    $("rows").innerHTML = S.lines.map((l, i) => (visible(l) ? (shown++, cardHtml(l, i)) : "")).join("") || `<div class="nores">Ninguna línea coincide con el filtro. <button class="link" id="clr">Quitar filtros</button></div>`;
+    if ($("clr")) $("clr").onclick = clearFilters;
+    $("count").textContent = shown === S.lines.length ? `${shown} líneas` : `${shown} de ${S.lines.length} líneas`;
+    renderSide(); steps();
+  }
+  function clearFilters() { tab("guion"); $("fSearch").value = ""; $("fType").value = ""; $("fWarn").checked = false; render(); }
+  function renderSide() {
+    const c = {}; let warn = 0, done = 0;
+    S.lines.forEach((l) => { allNotes(l).forEach((n) => (c[n.tipo] = (c[n.tipo] || 0) + 1)); if ((l.warn || []).length) warn++; if (l.adapt) done++; });
+    const n = S.lines.length;
+    $("summary").innerHTML = `<div class="big-n">${done} <small>de ${n} líneas adaptadas</small></div><div class="pbar"><i style="width:${n ? (done / n) * 100 : 0}%"></i></div>` +
+      (warn ? `<button class="rev" id="bRev">${ic("warn")} ${warn} ${warn === 1 ? "línea para revisar" : "líneas para revisar"}</button>` : done ? `<div class="allgood">${ic("check")} Sin avisos pendientes</div>` : "");
+    if ($("bRev")) $("bRev").onclick = () => { $("fWarn").checked = true; $("fType").value = ""; render(); };
+    const cur = $("fType").value;
+    $("types").innerHTML = Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<button class="trow t-${k}${cur === k ? " on" : ""}" data-f="${k}" title="${esc(D.TYPES[k] || k)}"><i></i>${esc(SHORT[k] || k)}<b>${v}</b></button>`).join("") || `<p class="muted" style="font-size:12.5px;margin:0">Aparecerán aquí después de adaptar.</p>`;
+    $("glossary").innerHTML = S.glossary.length ? S.glossary.map((g) => `<div title="${esc(g.motivo)}"><b>${esc(g.original)}</b> → ${esc(g.adaptado)}</div>`).join("") : `<p class="muted" style="font-size:12.5px;margin:0">Palabras que se traducen siempre igual en todo el guion: nombres, apodos, lugares.</p>`;
+    $("bAI").innerHTML = `${ic("spark")} ${done && done < n ? "Adaptar lo que falta" : done ? "Volver a adaptar con IA" : "Adaptar con IA"}`;
+  }
+  function steps() {
+    const n = S.lines.length, done = S.lines.filter((l) => l.adapt).length, warn = S.lines.filter((l) => (l.warn || []).length).length;
+    const now = !n ? 1 : done < n ? 2 : warn && !exported ? 3 : 4;
+    document.querySelectorAll("#steps li").forEach((li) => { const s = +li.dataset.s; li.className = s < now || (s === 4 && exported) ? "done" : s === now ? "now" : ""; });
+    if (!n) return;
+    const chars = new Set(S.lines.map((l) => l.char).filter(Boolean)).size;
+    const B = $("banner");
+    if (running) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>Adaptando tu guion…</b><p>${esc(runMsg)}</p></div>`; }
+    else if (done < n) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `Faltan ${n - done} líneas por adaptar` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${done ? "Puedes seguir con la IA o escribirlas tú en cada tarjeta." : "Mira que los personajes y diálogos estén bien separados. Cuenta de qué trata a la izquierda y pulsa el botón."}</p></div><button class="ai" id="bAI2">${ic("spark")} Adaptar con IA</button>`; $("bAI2").onclick = runAI; }
+    else if (warn) { B.className = "banner"; B.innerHTML = `<span class="n">3</span><div><b>Guion adaptado. Revisa ${warn} ${warn === 1 ? "línea marcada" : "líneas marcadas"}</b><p>Lee la explicación de cada cambio. Puedes corregir el texto directamente o elegir otra forma de decirlo.</p></div><button id="bRev2">Ver solo esas</button>`; $("bRev2").onclick = () => { $("fWarn").checked = true; render(); }; }
+    else { B.className = "banner good"; B.innerHTML = `<span class="n">${ic("check")}</span><div><b>Todo listo para el estudio</b><p>Elige a la derecha a dónde lo quieres llevar. El informe para el cliente está en la pestaña de arriba.</p></div>`; }
+  }
+
+  /* ---------- eventos de las tarjetas ---------- */
+  $("rows").addEventListener("click", (e) => {
+    const del = e.target.closest("[data-del]");
+    if (del) { S.lines.splice(+del.dataset.del, 1); S.sel = -1; render(); return; }
+    const md = e.target.closest("[data-mode]");
+    if (md) { const l = S.lines[+md.dataset.mode]; l.mode = l.mode === "ON" ? "OFF" : "ON"; check(l); render(); return; }
+    const alt = e.target.closest("[data-alt]");
+    if (alt) { const [i, k] = alt.dataset.alt.split(":").map(Number); const l = S.lines[i]; const old = l.adapt; l.adapt = l.alts[k]; l.alts[k] = old; check(l); render(); return; }
+    const card = e.target.closest(".card");
+    if (card) { const i = +card.dataset.i; if (S.sel !== i) { S.sel = i; document.querySelectorAll(".card.sel").forEach((x) => x.classList.remove("sel")); card.classList.add("sel"); } }
+  });
+  $("rows").addEventListener("focusout", (e) => {
+    const ed = e.target.closest("[data-ed]"); if (!ed) return;
+    const l = S.lines[+ed.dataset.ed], v = ed.innerText.replace(/\s+/g, " ").trim();
+    if (v !== l.adapt) { l.adapt = v; check(l); render(); }
+  });
+  $("rows").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest("[data-ed]")) { e.preventDefault(); e.target.blur(); } });
+  $("types").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (!b) return; $("fType").value = $("fType").value === b.dataset.f ? "" : b.dataset.f; $("fWarn").checked = false; render(); });
+  ["fSearch", "fWarn", "fCompact"].forEach((id) => $(id).addEventListener("input", render));
+  $("cLang").addEventListener("change", () => { S.lines.forEach(check); render(); });
+  $("cFps").addEventListener("change", render);
+
+  /* ---------- abrir ---------- */
+  function load(lines, name) {
+    if (!lines.length) return say("No encontré diálogos", "No pude separar personajes y diálogos en ese archivo. Prueba con «Pegar texto» o revisa que el guion tenga los diálogos escritos (no escaneados como imagen).");
+    S = { lines: lines.map((l) => check({ notes: [], alts: [], adapt: "", literal: "", ...l })), glossary: [], sel: -1, file: name }; exported = false;
+    $("cTitle").value = (name || "").replace(/\.[^.]+$/, "");
+    const tcs = S.lines.filter((l) => l.tcIn != null);
+    $("cStart").value = tcs.length && tcs.every((l) => l.tcIn >= 3600) ? "01:00:00:00" : "00:00:00:00";
+    clearFilters();
+    status(`Guion abierto: ${name}. ${tcs.length ? `${tcs.length} líneas traen timecode.` : "No trae timecode: al exportar se calculan tiempos aproximados."}`);
+  }
+  function useFile(f) {
+    if (!f) return;
+    if (f.error) return say("No pude abrir el archivo", f.error);
+    try {
+      const r = F.parseFile(f, +$("cFps").value);
+      if (r.lines && r.ctx !== undefined) { // proyecto guardado
+        S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: f.name }; exported = false;
+        Object.entries({ cTitle: "title", cLang: "lang", cSyn: "syn", cTone: "tone", cClient: "client", cFps: "fps", cStart: "startTc" }).forEach(([id, k]) => r.ctx[k] != null && ($(id).value = r.ctx[k]));
+        S.lines.forEach(check); clearFilters(); status(`Proyecto «${f.name}» abierto.`); return;
+      }
+      load(r.lines, f.name);
+    } catch (err) { say("No pude leer el guion", err.message); }
+  }
+  const openFile = async () => useFile(await window.api.openScript());
+  $("bOpen").onclick = openFile;
+  $("bNew").onclick = async () => { if (S.lines.some((l) => l.adapt) && !exported && (await ask("¿Abrir otro guion?", "El guion actual se cerrará. Si quieres conservarlo, primero usa «Guardar proyecto» en Más formatos.", [["cancel", "Seguir aquí"], ["ok", "Abrir otro", "pri"]])) !== "ok") return; openFile(); };
+  $("bDemo").onclick = () => { load(F.parseText(D.DEMO, 24), "El último golpe (ejemplo)"); $("cSyn").value = "Comedia de atracos. Max es el líder fanfarrón, Jenny no le cree nada y Tony es el nervioso."; $("cTone").value = "Juvenil"; };
+  // arrastrar y soltar
+  const drop = $("drop");
+  ["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  document.addEventListener("drop", async (e) => {
+    const file = e.dataTransfer.files[0]; if (!file) return;
+    status(`Leyendo ${file.name}…`);
+    useFile(await window.api.readFile(file));
+  });
+
+  $("bPaste").onclick = () => dialog(`<h2>Pegar guion</h2><p>Un diálogo por renglón. Sirve «PERSONAJE: texto», con o sin timecode, columnas copiadas de Word o Excel, o formato de guion de cine.</p><textarea id="pasteT" placeholder="JENNY: No way. You're pulling my leg."></textarea><div class="btns"><button value="cancel">Cancelar</button><button value="ok" class="pri">Usar este texto</button></div>`,
+    () => { load(F.parseText($("pasteT").value, +$("cFps").value), "Texto pegado"); });
+  $("bPasteAdapt").onclick = () => {
+    dialog(`<h2>Revisar mi traducción</h2><p>Pega tu traducción, un diálogo por renglón y en el mismo orden del guion (${S.lines.length} líneas). La app busca regionalismos, «vosotros», signos y si cada línea cabe en el tiempo.</p><textarea id="pasteA"></textarea><div class="btns"><button value="cancel">Cancelar</button><button value="ok" class="pri">Revisar</button></div>`, () => {
+      const ls = $("pasteA").value.replace(/\r/g, "").split("\n").map((x) => x.trim()).filter(Boolean).map((x) => x.replace(/^(\d{1,2}:\d{2}:\d{2}[:;.,]\d{1,3}\s*)?([A-ZÁÉÍÓÚÑ][^:]{0,38}:\s*)?/, ""));
+      ls.forEach((t, i) => { if (S.lines[i]) { S.lines[i].adapt = t; check(S.lines[i]); } });
+      render(); toast(ls.length !== S.lines.length ? `Ojo: pegaste ${ls.length} renglones y el guion tiene ${S.lines.length}.` : `Revisé ${ls.length} líneas.`);
+    });
+  };
+
+  /* ---------- IA ---------- */
+  function batchPrompt(idx) {
+    const c = ctx();
+    const prev = S.lines.slice(Math.max(0, idx[0] - 4), idx[0]).filter((l) => l.adapt).map((l) => `${l.char}: ${l.adapt}`);
+    const items = idx.map((i) => { const l = S.lines[i]; return { id: i + 1, tc: l.tcIn != null ? F.secToTc(l.tcIn, c.fps) : null, personaje: l.char || null, modo: l.mode, original: l.orig, silabas_aprox: l.osyl }; });
+    return `PROYECTO
+Título: ${c.title || "(sin título)"}
+Idioma original: ${c.lang}
+Tono y público: ${c.tone}
+Sinopsis y personajes: ${c.syn || "(no se dio)"}
+Instrucciones del cliente: ${c.client || "(ninguna)"}
+
+GLOSARIO YA DECIDIDO (úsalo igual):
+${S.glossary.length ? S.glossary.map((g) => `- ${g.original} → ${g.adaptado}`).join("\n") : "(vacío)"}
+
+CONTEXTO ANTERIOR YA ADAPTADO:
+${prev.length ? prev.join("\n") : "(inicio del guion)"}
+
+LÍNEAS A ADAPTAR (${items.length}):
+${JSON.stringify(items, null, 1)}`;
+  }
+  function parseJson(t) {
+    t = String(t).replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "");
+    const a = t.indexOf("{"), b = t.lastIndexOf("}");
+    return JSON.parse(t.slice(a, b + 1));
+  }
+  function apply(res) {
+    let n = 0;
+    (res.lineas || []).forEach((r) => {
+      const l = S.lines[r.id - 1]; if (!l) return;
+      l.adapt = (r.adaptacion || "").trim(); l.literal = r.literal || ""; l.osylAI = r.silabas_original > 0 ? r.silabas_original : undefined; l.alts = (r.alternativas || []).filter(Boolean);
+      l.notes = (r.notas || []).filter((x) => x && x.explicacion).map((x) => ({ ...x, tipo: D.TYPES[x.tipo] ? x.tipo : "otro" }));
+      check(l); n++;
+    });
+    (res.glosario || []).forEach((g) => { if (g && g.original && !S.glossary.some((x) => x.original.toLowerCase() === g.original.toLowerCase())) S.glossary.push(g); });
+    return n;
+  }
+  function batches(onlyPending) {
+    const idx = S.lines.map((l, i) => i).filter((i) => !onlyPending || !S.lines[i].adapt);
+    const out = []; for (let i = 0; i < idx.length; i += BATCH) out.push(idx.slice(i, i + BATCH));
+    return out;
+  }
+  async function runAI() {
+    if (running) return;
+    const st = await window.api.getSettings();
+    if (!st.hasKey) return openSettings("Para adaptar con IA la app necesita una clave. Se pone una sola vez.");
+    const done = S.lines.filter((l) => l.adapt).length;
+    let pending = true;
+    if (done === S.lines.length) { if ((await ask("¿Adaptar todo de nuevo?", "El guion ya está adaptado. Si sigues, se reemplazan las adaptaciones y tus correcciones.", [["cancel", "No, dejarlo así"], ["ok", "Sí, adaptar de nuevo", "pri"]])) !== "ok") return; pending = false; }
+    const bs = batches(pending);
+    running = true; cancelled = false; $("bAI").disabled = true; $("bCancel").hidden = false;
+    let n = 0, failed = "";
+    for (let k = 0; k < bs.length && !cancelled; k++) {
+      runMsg = `Parte ${k + 1} de ${bs.length} (líneas ${bs[k][0] + 1} a ${bs[k][bs[k].length - 1] + 1}). Cada parte tarda uno o dos minutos.`;
+      status(runMsg); prog(k, bs.length); steps();
+      const r = await window.api.translate({ system: D.systemPrompt(), user: batchPrompt(bs[k]), schema: D.SCHEMA });
+      if (r.error) { if (!cancelled) failed = r.error; break; }
+      try { n += apply(parseJson(r.text)); } catch (err) { failed = `No pude leer la respuesta de la parte ${k + 1}${r.truncated ? " porque llegó cortada" : ""}. Vuelve a pulsar el botón para continuar.`; break; }
+      render();
+    }
+    running = false; $("bAI").disabled = false; $("bCancel").hidden = true; prog(0, 0); render();
+    status(`${cancelled ? "Cancelado. " : ""}Se adaptaron ${n} líneas.`);
+    if (failed) say("La adaptación se detuvo", failed + (n ? ` Lo que ya se adaptó (${n} líneas) quedó en pantalla.` : ""));
+    else if (n) toast(`Listo: ${n} líneas adaptadas`);
+  }
+  $("bAI").onclick = runAI;
+  $("bCancel").onclick = () => { cancelled = true; window.api.cancel(); };
+
+  /* sin clave: se copia el pedido a Claude.ai y se pega la respuesta */
+  function manual() {
+    const bs = batches(true);
+    if (!bs.length) return toast("Todas las líneas ya están adaptadas.");
+    const b = bs[0], total = Math.ceil(S.lines.length / BATCH), k = total - bs.length + 1;
+    const prompt = `${D.systemPrompt()}\n\nForma exacta del JSON de respuesta:\n${D.SHAPE}\n\n${batchPrompt(b)}`;
+    dialog(`<h2>Adaptar con Claude.ai${total > 1 ? ` · parte ${k} de ${total}` : ""}</h2>
+<div class="stepbox"><i>1</i><div><button type="button" id="cpy" class="pri">Copiar el pedido</button> <span class="muted">(líneas ${b[0] + 1} a ${b[b.length - 1] + 1})</span></div>
+<i>2</i><p>Abre <a href="https://claude.ai/new" target="_blank">claude.ai</a>, pega el pedido en un chat nuevo y envíalo.</p>
+<i>3</i><p>Copia toda la respuesta de Claude y pégala aquí:</p></div>
+<textarea id="manA" placeholder="Pega aquí la respuesta (empieza con { y termina con } )"></textarea>
+<div class="btns"><button value="cancel">Cerrar</button><button value="ok" class="ai">Aplicar respuesta</button></div>`, () => {
+      try { const n = apply(parseJson($("manA").value)); render(); const left = batches(true).length; toast(left ? `Apliqué ${n} líneas. Faltan ${left} ${left === 1 ? "parte" : "partes"}.` : `Apliqué ${n} líneas. ¡Guion completo!`); if (left) setTimeout(manual, 400); }
+      catch { $("manA").style.borderColor = "var(--bad)"; toast("No reconocí la respuesta. Cópiala completa, desde la primera { hasta la última }."); return false; }
+    });
+    $("cpy").onclick = () => { navigator.clipboard.writeText(prompt); $("cpy").textContent = "✓ Copiado"; };
+  }
+  $("bManual").onclick = manual;
+
+  /* ---------- ajustes ---------- */
+  async function openSettings(msg) {
+    const st = await window.api.getSettings();
+    dialog(`<h2>${msg ? "Falta la clave de IA" : "Ajustes"}</h2>${msg ? `<p>${esc(msg)}</p>` : ""}
+<label>Clave de API de Anthropic ${st.hasKey ? '<span class="ok">· guardada ✓</span>' : ""}<input id="sKey" type="password" placeholder="${st.hasKey ? "Deja vacío para conservar la actual" : "Empieza por sk-ant-…"}"></label>
+<p style="font-size:12.5px">Se saca en <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a> (se paga por uso, normalmente centavos por guion). Queda guardada solo en este navegador, en este computador. No la uses en un computador compartido.</p>
+<label>Calidad <select id="sModel"><option value="claude-opus-5-5">La mejor (Claude Opus 5.5)</option><option value="claude-sonnet-5-5">Más económica (Claude Sonnet 5.5)</option></select></label>
+<label>Cuidado al adaptar <select id="sEffort"><option value="high">Alto: recomendado para guiones complejos</option><option value="medium">Medio: más rápido</option><option value="xhigh">Máximo: más lento</option></select></label>
+${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa «Usar Claude.ai gratis».</p>' : ""}
+<div class="btns">${st.hasKey ? '<button type="button" id="sDel">Borrar clave</button>' : ""}<button value="cancel">Cancelar</button><button value="ok" class="pri">Guardar</button></div>`, () => {
+      window.api.setSettings({ ...($("sKey").value.trim() ? { key: $("sKey").value } : {}), model: $("sModel").value, effort: $("sEffort").value }); toast("Ajustes guardados");
+    });
+    $("sModel").value = st.model; $("sEffort").value = st.effort;
+    if ($("sDel")) $("sDel").onclick = () => { window.api.setSettings({ key: "" }); $("dlg").close(); toast("Clave borrada"); };
+  }
+  $("bSettings").onclick = () => openSettings();
+
+  /* ---------- exportar ---------- */
+  $("exportMenu").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-x]"); if (!b) return;
+    const c = ctx(), base = (c.title || "guion").replace(/[\\/:*?"<>|]+/g, "_"), L = S.lines;
+    const missing = L.filter((l) => !l.adapt).length;
+    if (missing && b.dataset.x !== "project" && (await ask("Faltan líneas por adaptar", `${missing} líneas todavía no tienen adaptación. En esas se exportará el texto original.`, [["cancel", "Volver"], ["ok", "Exportar así", "pri"]])) !== "ok") return;
+    const X = {
+      audition: () => ({ name: `${base}_marcadores_Audition.csv`, data: F.audition(L, c.fps, c.start), bom: false, filters: [{ name: "Marcadores de Audition", extensions: ["csv"] }] }),
+      midi: () => ({ name: `${base}_marcadores_ProTools.mid`, data: F.midi(L, c.fps, c.start), binary: true, filters: [{ name: "MIDI", extensions: ["mid"] }] }),
+      pttxt: () => ({ name: `${base}_lista_timecode.txt`, data: F.ptText(L, c.fps, c.start, c.title), filters: [{ name: "Texto", extensions: ["txt"] }] }),
+      srt: () => ({ name: `${base}_adaptado.srt`, data: F.srt(L, c.fps, c.start), filters: [{ name: "SRT", extensions: ["srt"] }] }),
+      doc: () => ({ name: `${base}_guion_adaptado.doc`, data: F.wordDoc(L, c.fps, c.start, c), filters: [{ name: "Word", extensions: ["doc"] }] }),
+      report: () => ({ name: `${base}_informe_adaptacion.html`, data: F.report(L, c.fps, c.start, c), filters: [{ name: "HTML", extensions: ["html"] }] }),
+      project: () => ({ name: `${base}.adaptacion.json`, data: JSON.stringify({ ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, lines: L.map(({ warn, hints, syl, osyl, ...l }) => l) }, null, 1), filters: [{ name: "Proyecto", extensions: ["json"] }] }),
+    };
+    const p = b.dataset.x === "reportpdf" ? await window.api.savePdf({ name: `${base}_informe_para_el_cliente.pdf`, html: F.report(L, c.fps, c.start, c) }) : await window.api.saveFile(X[b.dataset.x]());
+    if (!p) return;
+    if (p === "printed") { exported = true; steps(); toast("En la ventana de imprimir elige «Guardar como PDF»"); return; }
+    exported = true; steps(); status(`Guardado: ${p}`);
+    const help = HELP[b.dataset.x];
+    if (help) { dialog(`<h2>${help[0]}</h2><div class="path">Guardado en Descargas: ${esc(p)}</div>${help[1]}<div class="btns"><button value="cancel" class="pri">Listo</button></div>`); }
+    else toast("Archivo guardado");
+  });
+  const HELP = {
+    audition: ["Cómo abrirlo en Adobe Audition", `<div class="stepbox"><i>1</i><p>Abre tu sesión o el archivo de audio o video.</p><i>2</i><p>Menú Ventana › <b>Marcadores</b> (Alt + 8).</p><i>3</i><p>En el menú ☰ del panel elige <b>Importar marcadores…</b> y selecciona este archivo.</p></div><p style="font-size:12.5px">Cada marcador trae la línea adaptada como nombre. El original y las notas van en la descripción.</p>`],
+    midi: ["Cómo abrirlo en Pro Tools", `<div class="stepbox"><i>1</i><p>Menú Archivo › Importar › <b>MIDI…</b> y elige este archivo. También puedes arrastrarlo a la sesión.</p><i>2</i><p>Ubícalo en el <b>inicio de la sesión</b>. Si pregunta por el tempo, acepta importarlo (120 BPM).</p><i>3</i><p>Los marcadores aparecen en la regla con el número, el personaje y la línea. La pista MIDI vacía se puede borrar.</p></div><p style="font-size:12.5px">Si no aparecen, revisa en la ventana de importación que esté marcada la opción de importar marcadores.</p>`],
+    doc: ["Guion guardado", `<p>Ábrelo con Word. Trae timecode, personaje, adaptación, original y las notas de cada línea.</p>`],
+    report: ["Informe guardado", `<p>Se abre con doble clic en el navegador.</p>`],
+    reportpdf: ["Informe para el cliente guardado", `<p>Es un PDF listo para enviar. Trae los criterios aplicados, el resumen, el glosario y, línea por línea, cuál fue la adaptación, qué figura retórica había, cómo se resolvió y por qué.</p>`],
+  };
+
+  /* ---------- pestaña del informe ---------- */
+  function tab(which) {
+    const inf = which === "informe";
+    $("tGuion").classList.toggle("on", !inf); $("tInforme").classList.toggle("on", inf);
+    $("guionView").hidden = inf; $("reportView").hidden = !inf;
+    if (inf) { const c = ctx(); $("rFrame").srcdoc = F.report(S.lines, c.fps, c.start, c); }
+  }
+  $("tGuion").onclick = () => tab("guion"); $("tInforme").onclick = () => tab("informe");
+  $("rPdf").onclick = () => document.querySelector('[data-x="reportpdf"]').click();
+  $("rDoc").onclick = async () => { const c = ctx(), base = (c.title || "guion").replace(/[\\/:*?"<>|]+/g, "_"); const p = await window.api.saveFile({ name: `${base}_informe_para_el_cliente.doc`, data: F.report(S.lines, c.fps, c.start, c), filters: [{ name: "Word", extensions: ["doc"] }] }); if (p) { exported = true; steps(); toast("Informe guardado"); } };
+
+  /* ---------- tema e inicio ---------- */
+  function theme(t) { document.documentElement.dataset.theme = t; localStorage.setItem("theme", t); $("bTheme").innerHTML = ic(t === "dark" ? "sun" : "moon"); }
+  $("bTheme").onclick = () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  theme(localStorage.getItem("theme") || "dark");
+  $("bSettings").innerHTML = ic("gear"); $("dropIc").innerHTML = ic("file"); $("icSearch").innerHTML = ic("search");
+  $("fType").innerHTML = `<option value=""></option>` + Object.keys(D.TYPES).map((k) => `<option value="${k}"></option>`).join("");
+  render();
+})();

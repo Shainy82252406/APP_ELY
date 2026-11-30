@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.anthropic.com; worker-src 'self' blob:; frame-src 'self' blob: data:">
+<link rel="icon" href="icon.png">
+<title>Adaptador Neutro · Voces en Acción</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="icon.png" alt=""><div><b>Adaptador Neutro</b><small>Voces en Acción</small></div></div>
+  <ol class="steps" id="steps">
+    <li data-s="1"><i>1</i><span>Abrir guion</span></li>
+    <li data-s="2"><i>2</i><span>Adaptar</span></li>
+    <li data-s="3"><i>3</i><span>Revisar</span></li>
+    <li data-s="4"><i>4</i><span>Exportar</span></li>
+  </ol>
+  <div class="tools">
+    <button id="bNew" class="ghost" hidden title="Abrir otro guion">Abrir otro guion</button>
+    <button id="bTheme" class="icon" title="Cambiar entre modo claro y oscuro"></button>
+    <button id="bSettings" class="icon" title="Ajustes y clave de IA"></button>
+  </div>
+</header>
+
+<!-- PASO 1: bienvenida -->
+<section id="welcome" class="welcome">
+  <div class="hero">
+    <h1>Adapta tu guion a español neutro</h1>
+    <p>Trae un guion en inglés u otro idioma. La app lo traduce para doblaje latinoamericano y te explica cada decisión: regionalismos, modismos, chistes y referencias culturales.</p>
+    <div id="drop" class="drop">
+      <div class="dropic" id="dropIc"></div>
+      <b>Arrastra tu guion aquí</b>
+      <span>PDF · Word · Excel · Final Draft · SRT · texto</span>
+      <div class="droprow">
+        <button id="bOpen" class="pri big">Elegir archivo</button>
+        <button id="bPaste" class="big">Pegar texto</button>
+      </div>
+    </div>
+    <button id="bDemo" class="link">¿Primera vez? Prueba con un guion de ejemplo</button>
+    <p class="webnote">Funciona en el navegador, sin instalar nada. ¿Prefieres el programa? <a href="https://github.com/Shainy82252406/APP_ELY/releases/download/adaptador-neutro-v1.2.0/Adaptador_Neutro_Windows.zip">Descargar para Windows</a></p>
+  </div>
+  <div class="how">
+    <div><i>1</i><b>Trae tu guion</b><p>La app separa sola el timecode, el personaje y el diálogo.</p></div>
+    <div><i>2</i><b>Se adapta con IA</b><p>Cada línea queda en español neutro, lista para grabar.</p></div>
+    <div><i>3</i><b>Revisa el porqué</b><p>Cada cambio trae su explicación. Tú decides y corriges.</p></div>
+    <div><i>4</i><b>Llévalo al estudio</b><p>Marcadores para Pro Tools y Audition, Word y subtítulos.</p></div>
+  </div>
+</section>
+
+<!-- PASOS 2 a 4: trabajo -->
+<main id="work" hidden>
+  <aside class="side left">
+    <div class="panel">
+      <h3>Sobre el guion</h3>
+      <p class="hint">Mientras más le cuentes, mejor adapta.</p>
+      <label>Título <input id="cTitle" placeholder="Nombre de la serie o película"></label>
+      <label>Idioma original
+        <select id="cLang"><option value="inglés">Inglés</option><option value="portugués">Portugués</option><option value="francés">Francés</option><option value="italiano">Italiano</option><option value="alemán">Alemán</option><option value="japonés">Japonés</option><option value="coreano">Coreano</option><option value="español de España">Español de España</option><option value="español regional">Español regional (México, Argentina…)</option><option value="otro">Otro</option></select></label>
+      <label>¿Para qué público?
+        <select id="cTone"><option>Familiar / todo público</option><option>Infantil</option><option>Juvenil</option><option>Adulto (se permite lenguaje fuerte suavizado)</option><option>Documental / narración</option><option>Corporativo</option></select></label>
+      <label>¿De qué trata y quién es quién? <textarea id="cSyn" rows="3" placeholder="Ej.: comedia de atracos. Max es el líder fanfarrón, Jenny no le cree nada…"></textarea></label>
+      <label>Pedidos del cliente <span class="opt">opcional</span><textarea id="cClient" rows="2" placeholder="Ej.: no traducir marcas; decir «auto», no «carro»"></textarea></label>
+      <details><summary>Opciones de tiempo</summary>
+        <div class="row2">
+          <label>Cuadros por segundo <select id="cFps"><option>23.976</option><option selected>24</option><option>25</option><option>29.97</option><option>30</option></select></label>
+          <label title="Timecode donde empieza el video en tu sesión de Pro Tools o Audition">Inicio de la sesión <input id="cStart" value="00:00:00:00"></label>
+        </div>
+      </details>
+    </div>
+    <div class="panel go">
+      <button id="bAI" class="ai big wide"></button>
+      <p class="hint ctr">¿No tienes clave de IA?</p>
+      <button id="bManual" class="wide">Usar Claude.ai gratis (copiar y pegar)</button>
+      <button id="bPasteAdapt" class="wide">Ya tengo mi traducción: revisarla</button>
+    </div>
+  </aside>
+
+  <section class="center">
+    <div class="tabs"><button id="tGuion" class="on">Guion</button><button id="tInforme">Informe para el cliente</button></div>
+    <div id="reportView" hidden>
+      <div class="rbar"><div><b>Informe para entregar al cliente</b><p>Dice exactamente cuál fue cada adaptación y por qué se hizo.</p></div><button id="rPdf" class="pri">Guardar PDF</button><button id="rDoc">Guardar para Word</button></div>
+      <iframe id="rFrame" title="Informe"></iframe>
+    </div>
+    <div id="guionView">
+    <div id="banner" class="banner"></div>
+    <div class="filters">
+      <div class="search"><span id="icSearch"></span><input id="fSearch" placeholder="Buscar una palabra o personaje…"></div>
+      <label class="chk"><input type="checkbox" id="fWarn"><span>Solo lo que hay que revisar</span></label>
+      <label class="chk"><input type="checkbox" id="fCompact"><span>Vista compacta</span></label>
+      <span id="count" class="muted"></span>
+      <select id="fType" hidden><option value=""></option></select>
+    </div>
+    <div id="rows" class="cards"></div>
+    </div>
+  </section>
+
+  <aside class="side right">
+    <div class="panel">
+      <h3>Avance</h3>
+      <div id="summary"></div>
+    </div>
+    <div class="panel">
+      <h3>Qué se encontró</h3>
+      <p class="hint">Toca un tipo para ver solo esas líneas.</p>
+      <div id="types"></div>
+    </div>
+    <div class="panel">
+      <h3>Glosario</h3>
+      <div id="glossary" class="gloss"></div>
+    </div>
+    <div class="panel">
+      <h3>Exportar</h3>
+      <div id="exportMenu" class="exports">
+        <button data-x="audition"><span class="app au">Au</span><div><b>Adobe Audition</b><small>Marcadores con cada línea</small></div></button>
+        <button data-x="midi"><span class="app pt">PT</span><div><b>Pro Tools</b><small>Marcadores en la regla</small></div></button>
+        <button data-x="doc"><span class="app wd">W</span><div><b>Guion para Word</b><small>Con original y notas</small></div></button>
+        <button data-x="reportpdf"><span class="app rp">PDF</span><div><b>Informe para el cliente</b><small>Cada adaptación y su porqué</small></div></button>
+        <details><summary>Más formatos</summary>
+          <button data-x="report"><span class="app tx">WEB</span><div><b>Informe como página web</b><small>Se abre en el navegador</small></div></button>
+          <button data-x="pttxt"><span class="app tx">TC</span><div><b>Lista con timecode</b><small>Para Excel o para leer en cabina</small></div></button>
+          <button data-x="srt"><span class="app tx">SRT</span><div><b>Subtítulos</b><small>Para ver sobre el video</small></div></button>
+          <button data-x="project"><span class="app tx">★</span><div><b>Guardar proyecto</b><small>Para seguir otro día</small></div></button>
+        </details>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer class="status"><span id="status">Listo.</span><span id="prog"></span><button id="bCancel" hidden>Cancelar</button></footer>
+<div id="toast" class="toast" hidden></div>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+
+<script type="module" src="lib/web-api.js"></script>
+<script defer src="adapt.js"></script>
+<script defer src="data.js"></script>
+<script defer src="formats.js"></script>
+<script defer src="app.js"></script>
+</body>
+</html>

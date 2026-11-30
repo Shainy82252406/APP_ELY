@@ -1,0 +1,295 @@
+/* Lectura de guiones y exportación para Pro Tools, Audition, SRT y Word */
+window.FMT = (function () {
+  /* ---------- timecode ---------- */
+  const TC_RE = /(\d{1,2}:)?\d{1,2}:\d{2}(?:[:;.,]\d{1,3})?/;
+  const TC_START = /^\s*\[?((?:\d{1,2}:)?\d{1,2}:\d{2}(?:[:;.,]\d{1,3})?)\]?(?:\s*(?:-->|-|–|a)\s*\[?((?:\d{1,2}:)?\d{1,2}:\d{2}(?:[:;.,]\d{1,3})?)\]?)?\s*/;
+  function tcToSec(s, fps) {
+    if (!s) return null;
+    s = String(s).trim();
+    const m = s.match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:([:;.,])(\d{1,3}))?$/);
+    if (!m) return null;
+    const h = +(m[1] || 0), mi = +m[2], se = +m[3];
+    let f = 0;
+    if (m[5] !== undefined) f = (m[4] === ":" || m[4] === ";") ? +m[5] / Math.round(fps) : +("0." + m[5].padEnd(3, "0"));
+    return h * 3600 + mi * 60 + se + f;
+  }
+  const pad = (n, l = 2) => String(Math.floor(n)).padStart(l, "0");
+  function secToTc(sec, fps) {
+    if (sec == null) return "";
+    const r = Math.round(fps); let fr = Math.round((sec % 1) * r); let s = Math.floor(sec);
+    if (fr >= r) { fr = 0; s++; }
+    return `${pad(s / 3600)}:${pad((s % 3600) / 60)}:${pad(s % 60)}:${pad(fr)}`;
+  }
+  function secToSrt(sec) { const ms = Math.round((sec % 1) * 1000), s = Math.floor(sec); return `${pad(s / 3600)}:${pad((s % 3600) / 60)}:${pad(s % 60)},${pad(ms, 3)}`; }
+  function secToDecimal(sec) { const m = Math.floor(sec / 60), s = sec - m * 60; return `${m}:${s.toFixed(3).padStart(6, "0")}`; }
+
+  /* ---------- lectura ---------- */
+  const OFF_RE = /\((?:V\.?\s?O\.?|O\.?\s?S\.?|O\.?\s?C\.?|OFF|VOZ EN OFF|NARRA(?:DOR|CIÓN)?)\)/i;
+  const CONT_RE = /\((?:CONT'?D|CONT\.|CONTINUED|CONTINÚA|CONT)\)/gi;
+  function isCue(s) {
+    const t = s.replace(CONT_RE, "").trim();
+    if (!t || t.length > 40) return false;
+    if (/^(INT|EXT|INT\/EXT|I\/E)[\.\s]/i.test(t)) return false;
+    if (/^(FADE|CUT|DISSOLVE|SMASH|FUNDE|CORTE)\b/i.test(t)) return false;
+    const letters = t.replace(/\(.*?\)/g, "").replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, "");
+    return letters.length >= 2 && letters === letters.toUpperCase() && !/[.!?]$/.test(t.replace(/\(.*?\)/g, "").trim());
+  }
+  function mk(o) { const mode = o.mode || (OFF_RE.test(o.char || "") || OFF_RE.test(o.orig || "") ? "OFF" : "ON"); return { tcIn: null, tcOut: null, char: "", orig: "", adapt: "", literal: "", notes: [], alts: [], mode, ...o, mode }; }
+  function cleanChar(c) { return (c || "").replace(CONT_RE, "").replace(OFF_RE, "").replace(/\s{2,}/g, " ").trim(); }
+
+  function parseSrt(t, fps) {
+    const out = [];
+    for (const blk of t.replace(/\r/g, "").split(/\n\s*\n/)) {
+      const ls = blk.split("\n").filter((x) => x.trim() && x.trim() !== "WEBVTT");
+      const i = ls.findIndex((l) => /-->/.test(l));
+      if (i < 0) continue;
+      const [a, b] = ls[i].split("-->").map((x) => x.trim().split(" ")[0]);
+      let text = ls.slice(i + 1).join(" ").replace(/<[^>]+>/g, "").trim();
+      if (!text) continue;
+      let char = ""; const m = text.match(/^([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ .'-]{0,30}):\s+(.+)$/);
+      if (m) { char = m[1]; text = m[2]; }
+      out.push(mk({ tcIn: tcToSec(a, fps), tcOut: tcToSec(b, fps), char, orig: text }));
+    }
+    return out;
+  }
+
+  /* filas con columnas (tablas de Word, Excel, CSV, PDF con columnas) */
+  function parseRow(cells, fps) {
+    cells = cells.map((c) => c.trim()).filter((c) => c !== "");
+    if (!cells.length) return null;
+    let tcIn = null, tcOut = null, char = "", rest = [];
+    for (const c of cells) {
+      const m = c.match(TC_START);
+      if (tcIn == null && m && m[0].trim() === c) { tcIn = tcToSec(m[1], fps); tcOut = m[2] ? tcToSec(m[2], fps) : null; continue; }
+      if (tcIn != null && tcOut == null && TC_RE.test(c) && c.match(TC_RE)[0] === c) { tcOut = tcToSec(c, fps); continue; }
+      rest.push(c);
+    }
+    if (/^\d{1,4}$/.test(rest[0] || "") && rest.length > 2) rest.shift(); // número de línea
+    if (rest.length >= 2 && rest[0].length <= 40 && !/[.!?…]$/.test(rest[0])) { char = rest.shift(); }
+    const orig = rest.join(" ").trim();
+    if (!orig) return null;
+    return { tcIn, tcOut, char, orig };
+  }
+
+  function parseText(t, fps) {
+    t = t.replace(/\r/g, "").replace(/\u00a0/g, " ");
+    if (/^\s*(WEBVTT|1\s*\n\s*\d{1,2}:\d{2}:\d{2}[,.]\d{3}\s*-->)/.test(t) || /\d{2}:\d{2}:\d{2}[,.]\d{3}\s*-->/.test(t.slice(0, 400))) return parseSrt(t, fps);
+    const raw = t.split("\n");
+    const header = raw[0] && /\b(personaje|character|di[aá]logo|dialogue|timecode|tc|text)\b/i.test(raw[0]) && /[\t;,]/.test(raw[0]);
+    const delim = raw.slice(0, 20).filter((l) => l.includes("\t")).length > 3 ? "\t" : null;
+    const csvLike = !delim && raw.slice(0, 20).filter((l) => /^[^,]*,[^,]*,/.test(l)).length > 5 && /\d{1,2}:\d{2}/.test(t.slice(0, 600));
+    const lines = [];
+    const cues = raw.filter((l) => isCue(l.trim())).length;
+    const screenplay = !delim && !csvLike && cues >= 3 && cues < raw.filter((l) => l.trim()).length * 0.6;
+    let pendingChar = null, pendingTc = null, buf = [];
+    const flush = () => { if (pendingChar && buf.length) lines.push(mk({ char: cleanChar(pendingChar), mode: OFF_RE.test(pendingChar) ? "OFF" : undefined, orig: buf.join(" ").replace(/\s+/g, " ").trim(), tcIn: pendingTc })); buf = []; };
+    raw.forEach((l, idx) => {
+      if (header && idx === 0) return;
+      const s = l.trim();
+      if (delim || csvLike) {
+        const cells = delim ? l.split("\t") : splitCsv(l);
+        const r = parseRow(cells, fps);
+        const prev = lines[lines.length - 1];
+        if (r && delim && !l.includes("\t") && !prev) return; // título antes de la tabla
+        if (r && r.tcIn == null && !r.char && prev && (prev.tcIn != null || prev.char)) { prev.orig += " " + r.orig; return; } // renglón partido
+        if (r) lines.push(mk({ ...r, mode: OFF_RE.test(r.char) || OFF_RE.test(r.orig) ? "OFF" : undefined, char: cleanChar(r.char) }));
+        return;
+      }
+      if (screenplay) {
+        if (!s) { flush(); pendingChar = null; pendingTc = null; return; }
+        const tm = s.match(TC_START); let body = s;
+        if (tm && tm[0].trim() && /\d/.test(tm[1])) { pendingTc = tcToSec(tm[1], fps); body = s.slice(tm[0].length); if (!body) return; }
+        if (isCue(body)) { flush(); pendingChar = body; return; }
+        if (pendingChar) buf.push(body);
+        return;
+      }
+      if (!s) return;
+      if (/^(p[aá]g(ina)?\.?|page)\s*\d+/i.test(s) || /^\d{1,4}\.?$/.test(s)) return;
+      let tcIn = null, tcOut = null, body = s;
+      const tm = s.match(TC_START);
+      if (tm && tm[0].trim()) { tcIn = tcToSec(tm[1], fps); tcOut = tm[2] ? tcToSec(tm[2], fps) : null; body = s.slice(tm[0].length); }
+      let char = "";
+      const cm = body.match(/^([A-ZÁÉÍÓÚÑ0-9][^:：]{0,38}?)\s*[:：]\s*(.+)$/);
+      if (cm && !/\d:\d/.test(cm[1])) { char = cm[1]; body = cm[2]; }
+      else if (isCue(body) && !tcIn) { pendingChar = body; return; }
+      else if (pendingChar && !char) { char = pendingChar; }
+      if (!body.trim()) { if (char) pendingChar = char; return; }
+      lines.push(mk({ tcIn, tcOut, char: cleanChar(char), mode: OFF_RE.test(char) || OFF_RE.test(body) ? "OFF" : undefined, orig: body.trim() }));
+    });
+    if (screenplay) flush();
+    return lines;
+  }
+  function splitCsv(l) {
+    const out = []; let cur = "", q = false;
+    for (let i = 0; i < l.length; i++) {
+      const c = l[i];
+      if (q) { if (c === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+      else if (c === '"') q = true; else if (c === "," || c === ";") { out.push(cur); cur = ""; } else cur += c;
+    }
+    out.push(cur); return out;
+  }
+  function parseHtml(html, fps) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const parts = [];
+    for (const el of doc.body.children) {
+      if (el.tagName === "TABLE") {
+        for (const tr of el.querySelectorAll("tr")) parts.push([...tr.children].map((td) => td.textContent.replace(/\s+/g, " ").trim()).join("\t"));
+        parts.push("");
+      } else parts.push(el.textContent);
+    }
+    const txt = parts.join("\n");
+    // si hay tablas, solo se leen las filas; si no, texto normal
+    const hasTable = doc.querySelector("table");
+    if (hasTable) return parseText(parts.filter((p) => p.includes("\t")).join("\n"), fps);
+    return parseText(txt, fps);
+  }
+  function parseFdx(xml, fps) {
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    const out = []; let ch = null, paren = "";
+    for (const p of doc.querySelectorAll("Content > Paragraph")) {
+      const type = p.getAttribute("Type"), text = [...p.querySelectorAll("Text")].map((x) => x.textContent).join("").trim();
+      if (type === "Character") { ch = text; paren = ""; }
+      else if (type === "Parenthetical") paren = text;
+      else if (type === "Dialogue" && ch && text) { const prev = out[out.length - 1]; if (prev && prev._ch === ch && prev._open) prev.orig += " " + text; else out.push({ ...mk({ char: cleanChar(ch), mode: OFF_RE.test(ch) ? "OFF" : undefined, orig: (paren ? paren + " " : "") + text }), _ch: ch, _open: true }); paren = ""; }
+      else { ch = null; if (out.length) out[out.length - 1]._open = false; }
+    }
+    return out.map(({ _ch, _open, ...l }) => l);
+  }
+  function parseFile(f, fps) {
+    if (f.ext === "json") { const p = JSON.parse(f.text); return p; }
+    if (f.html) return { lines: parseHtml(f.html, fps) };
+    if (f.ext === "fdx") return { lines: parseFdx(f.text, fps) };
+    if (f.ext === "rtf") return { lines: parseText(f.text.replace(/\\par[d]?/g, "\n").replace(/\\tab/g, "\t").replace(/\{\\[^{}]*\}|\\[a-z]+-?\d* ?|[{}]/g, ""), fps) };
+    return { lines: parseText(f.text, fps) };
+  }
+
+  /* ---------- tiempos estimados si el guion no trae timecode ---------- */
+  function timed(lines, fps, startSec) {
+    let t = 0;
+    return lines.map((l) => {
+      const syl = Math.max(2, window.ADAPT.analyze(l.adapt || l.orig).syl);
+      const dur = Math.max(1, syl / 5);
+      let tin = l.tcIn != null ? l.tcIn - startSec : t;
+      if (tin < 0) tin = l.tcIn;
+      const tout = l.tcOut != null ? l.tcOut - startSec : tin + dur;
+      t = tout + 0.5;
+      return { ...l, tin, tout: Math.max(tout, tin + 0.5), est: l.tcIn == null, hasOut: l.tcOut != null };
+    }).map((l, i, arr) => { // que una línea no se pise con la siguiente
+      const nx = arr[i + 1];
+      if (!l.hasOut && nx && nx.tin > l.tin && l.tout > nx.tin - 0.05) l.tout = Math.max(l.tin + 0.3, nx.tin - 0.05);
+      return l;
+    });
+  }
+
+  /* ---------- exportación ---------- */
+  const one = (s) => String(s || "").replace(/[\t\r\n]+/g, " ").trim();
+  const noteHead = (n) => `${window.DATA.TYPES[n.tipo] || n.tipo}${n.figura ? ": " + n.figura : ""}`;
+  const strat = (n) => (n.estrategia && window.DATA.STRAT[n.estrategia]) || "";
+  const noteTxt = (l) => l.notes.map((n) => `[${noteHead(n)}] ${n.original ? "«" + n.original + "» → " : ""}${n.decision ? "«" + n.decision + "». " : ""}${strat(n) && n.estrategia !== "adaptacion" ? strat(n) + ". " : ""}${n.explicacion}`).join(" | ");
+
+  function audition(lines, fps, start) {
+    const rows = ["Name\tStart\tDuration\tTime Format\tType\tDescription"];
+    timed(lines, fps, start).forEach((l, i) => {
+      const name = one(`${i + 1}. ${l.char ? l.char + ": " : ""}${l.adapt || l.orig}`).slice(0, 250);
+      const desc = one(`ORIGINAL: ${l.orig}${l.notes.length ? " || NOTAS: " + noteTxt(l) : ""}${l.est ? " || (tiempo estimado)" : ""}`);
+      rows.push([name, secToDecimal(l.tin), secToDecimal(Math.max(0, l.tout - l.tin)), "decimal", "Cue", desc].join("\t"));
+    });
+    return rows.join("\r\n") + "\r\n";
+  }
+  function ptText(lines, fps, start, title) {
+    const rows = [`TÍTULO:\t${title || ""}`, `FPS:\t${fps}`, "", "#\tTC ENTRADA\tTC SALIDA\tPERSONAJE\tON/OFF\tADAPTACIÓN\tORIGINAL\tNOTAS"];
+    timed(lines, fps, start).forEach((l, i) => rows.push([i + 1, secToTc(l.tin + start, fps), secToTc(l.tout + start, fps), one(l.char), l.mode, one(l.adapt), one(l.orig), one(noteTxt(l))].join("\t")));
+    return rows.join("\r\n") + "\r\n";
+  }
+  function srt(lines, fps, start, which = "adapt") {
+    return timed(lines, fps, start).map((l, i) => `${i + 1}\n${secToSrt(l.tin)} --> ${secToSrt(l.tout)}\n${l.char ? l.char + ": " : ""}${(which === "adapt" ? l.adapt || l.orig : l.orig)}\n`).join("\n");
+  }
+  /* MIDI estándar con eventos de marcador: Pro Tools los convierte en marcadores al importar el MIDI (120 BPM) */
+  function midi(lines, fps, start) {
+    const PPQ = 960, TPS = PPQ * 2; // 120 BPM => 2 negras por segundo
+    const vlq = (n) => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
+    // Latin-1: los lectores de MIDI (Pro Tools incluido) no esperan UTF-8; lo que no cabe se escribe sin tilde
+    const utf = (s) => [...String(s)].map((ch) => { const c = ch.charCodeAt(0); if (c < 256) return [c]; const b = ch.normalize("NFD")[0]; return b.charCodeAt(0) < 256 ? [b.charCodeAt(0)] : [63]; }).flat();
+    const ev = [];
+    ev.push([0, [0xff, 0x51, 0x03, 0x07, 0xa1, 0x20]]); // tempo 500000 µs/negra = 120 BPM
+    ev.push([0, [0xff, 0x58, 0x04, 4, 2, 24, 8]]);
+    ev.push([0, [0xff, 0x03, ...vlq(utf("Adaptacion").length), ...utf("Adaptacion")]]);
+    timed(lines, fps, start).forEach((l, i) => {
+      const txt = one(`${i + 1} ${l.char ? l.char + ": " : ""}${l.adapt || l.orig}`).slice(0, 120);
+      const d = utf(txt);
+      ev.push([Math.round(l.tin * TPS), [0xff, 0x06, ...vlq(d.length), ...d]]);
+    });
+    ev.sort((a, b) => a[0] - b[0]);
+    const trk = []; let last = 0;
+    for (const [t, data] of ev) { trk.push(...vlq(t - last), ...data); last = t; }
+    trk.push(0, 0xff, 0x2f, 0);
+    const u32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+    const bytes = [0x4d, 0x54, 0x68, 0x64, ...u32(6), 0, 0, 0, 1, (PPQ >> 8) & 255, PPQ & 255, 0x4d, 0x54, 0x72, 0x6b, ...u32(trk.length), ...trk];
+    let bin = ""; for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin);
+  }
+  const h = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function notesHtml(l) {
+    return l.notes.map((n) => `<p style="margin:2px 0"><b>${h(noteHead(n))}:</b> ${n.original ? "«" + h(n.original) + "» → " : ""}${n.decision ? "«" + h(n.decision) + "». " : ""}${h(n.explicacion)}</p>`).join("");
+  }
+  function wordDoc(lines, fps, start, ctx) {
+    const rows = lines.map((l, i) => `<tr><td>${i + 1}</td><td>${h(l.tcIn != null ? secToTc(l.tcIn, fps) : "")}</td><td><b>${h(l.char)}</b><br><small>${l.mode}</small></td><td>${h(l.adapt)}</td><td style="color:#555">${h(l.orig)}</td><td style="font-size:9pt">${notesHtml(l)}</td></tr>`).join("");
+    return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${h(ctx.title)}</title>
+<style>body{font-family:Arial;font-size:11pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px;vertical-align:top}th{background:#eee}@page{size:landscape;margin:1.5cm}</style></head><body>
+<h1>${h(ctx.title || "Guion adaptado")}</h1><p>Adaptación a español neutro latinoamericano · Idioma original: ${h(ctx.lang)} · Tono: ${h(ctx.tone)}</p>
+<table><tr><th>#</th><th>TC</th><th>Personaje</th><th>Adaptación</th><th>Original</th><th>Notas de adaptación</th></tr>${rows}</table>
+${glossHtml(ctx.glossary)}</body></html>`;
+  }
+  function glossHtml(g) { return g && g.length ? `<h2>Glosario de términos fijados</h2><table><tr><th>Original</th><th>Adaptado</th><th>Motivo</th></tr>${g.map((x) => `<tr><td>${h(x.original)}</td><td><b>${h(x.adaptado)}</b></td><td>${h(x.motivo)}</td></tr>`).join("")}</table>` : ""; }
+  /* Informe para entregar al cliente: qué se adaptó exactamente y por qué */
+  function metric(l) {
+    if (!l.adapt || !l.osyl) return { txt: "", cls: "" };
+    const d = l.syl - l.osyl;
+    return { d, txt: `${l.osyl} → ${l.syl} sílabas (${d === 0 ? "exacta" : (d > 0 ? "+" : "−") + Math.abs(d)})`, cls: d >= 0 && d <= 3 ? "ok" : "no" };
+  }
+  function report(lines, fps, start, ctx) {
+    const T = window.DATA.TYPES, counts = {}, figs = {}, strats = {};
+    let nDec = 0, exact = 0, plus = 0, out = 0;
+    lines.forEach((l) => {
+      l.notes.forEach((n) => { nDec++; counts[n.tipo] = (counts[n.tipo] || 0) + 1; if (n.figura) { const k = n.figura.toLowerCase(); figs[k] = (figs[k] || 0) + 1; if (n.estrategia) strats[n.estrategia] = (strats[n.estrategia] || 0) + 1; } });
+      const m = metric(l); if (m.txt) { if (m.d === 0) exact++; else if (m.cls === "ok") plus++; else out++; }
+    });
+    const li = (o, name) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<li>${h(name ? name(k) : k)}: <b>${v}</b></li>`).join("");
+    const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+    const fecha = new Date().toLocaleDateString("es", { year: "numeric", month: "long", day: "numeric" });
+    const items = lines.map((l, i) => {
+      const m = metric(l);
+      const rows = l.notes.map((n) => `<tr><td>${n.original ? "«" + h(n.original) + "»" : "—"}</td><td><b>${n.decision ? "«" + h(n.decision) + "»" : "—"}</b></td><td>${h(T[n.tipo] || n.tipo)}${n.figura ? `<br><i>${h(cap(n.figura))}</i>` : ""}</td><td>${h(strat(n)) || "—"}</td><td>${h(n.explicacion)}</td></tr>`).join("");
+      return `<section><h3><span class="num">${i + 1}</span> ${h(l.char) || "Sin personaje"} <small>${h(l.tcIn != null ? secToTc(l.tcIn, fps) : "")} · ${l.mode === "ON" ? "en cámara" : "fuera de cámara"}</small>${m.txt ? `<span class="met ${m.cls}">Métrica: ${m.txt}</span>` : ""}</h3>
+<div class="pair"><div><label>Original</label><p>${h(l.orig)}</p>${l.literal ? `<p class="lit">Literal: ${h(l.literal)}</p>` : ""}</div><div><label>Adaptación al español neutro</label><p class="a">${h(l.adapt) || "<i>(sin adaptar)</i>"}</p></div></div>
+${rows ? `<table><tr><th>Qué decía</th><th>Cómo quedó</th><th>Tipo y figura</th><th>Estrategia</th><th>Por qué se hizo</th></tr>${rows}</table>` : `<p class="dir">Traducción directa: no requirió decisiones de adaptación.</p>`}</section>`;
+    }).join("");
+    return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informe de adaptación · ${h(ctx.title)}</title><style>
+body{font-family:"Segoe UI",Arial,sans-serif;max-width:1000px;margin:28px auto;padding:0 28px;color:#1d1f26;font-size:10.5pt;line-height:1.45}
+h1{font-size:22pt;margin:0}h2{font-size:13pt;margin:22px 0 8px;border-bottom:2px solid #1d1f26;padding-bottom:4px}
+.meta{color:#555;margin:4px 0 0}.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}.cols ul,.crit{margin:0;padding-left:18px}.cols h4{margin:0 0 4px}
+section{border:1px solid #d5d8e0;border-radius:8px;padding:10px 14px;margin:10px 0;break-inside:avoid}
+h3{font-size:11pt;margin:0 0 6px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}h3 small{color:#777;font-weight:400}.num{background:#1d1f26;color:#fff;border-radius:4px;padding:0 6px;font-size:9pt}
+.met{margin-left:auto;font-size:9pt;font-weight:600;border-radius:99px;padding:1px 10px}.met.ok{background:#dcfce7;color:#166534}.met.no{background:#fee2e2;color:#991b1b}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pair p{margin:0}label{font-size:8pt;letter-spacing:.06em;text-transform:uppercase;color:#777;display:block}
+.a{font-weight:600;font-size:11.5pt}.lit{color:#777;font-style:italic;font-size:9.5pt;margin-top:3px!important}.dir{color:#777;margin:6px 0 0;font-size:9.5pt}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-size:9.5pt}td,th{border:1px solid #d5d8e0;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f1f3f7;font-size:8.5pt}
+td:nth-child(5){width:38%}.foot{color:#777;font-size:9pt;margin-top:24px;border-top:1px solid #d5d8e0;padding-top:8px}
+@page{margin:14mm}@media print{body{margin:0;padding:0;max-width:none}}
+</style></head><body>
+<h1>Informe de adaptación</h1><p class="meta"><b>${h(ctx.title || "Guion")}</b> · Adaptación al español neutro latinoamericano para doblaje · ${fecha}</p>
+<p class="meta">Idioma original: ${h(ctx.lang)} · Público: ${h(ctx.tone)} · ${lines.length} líneas · ${nDec} decisiones de adaptación documentadas</p>
+<h2>Criterios aplicados</h2><ul class="crit">
+<li><b>Español neutro:</b> tú y ustedes, sin regionalismos ni modismos locales de ningún país.</li>
+<li><b>Métrica:</b> cada línea conserva las mismas sílabas del original o se pasa entre 1 y 3 sílabas como máximo.</li>
+<li><b>Figuras retóricas y juegos de palabras:</b> se conservan. Cuando no admiten traducción directa se usa el equivalente idiomático o se recrea el mismo juego con otras palabras.</li>
+<li><b>Expresiones idiomáticas:</b> se adaptan con una expresión equivalente, no con una traducción literal.</li>
+<li><b>Estilo literario:</b> se respeta el registro y la forma de hablar de la obra y de cada personaje.</li></ul>
+<h2>Resumen</h2><div class="cols"><div><h4>Decisiones por tipo</h4><ul>${li(counts, (k) => T[k] || k) || "<li>Sin decisiones</li>"}</ul></div>
+<div><h4>Figuras retóricas tratadas</h4><ul>${li(figs, cap) || "<li>Ninguna</li>"}</ul>${Object.keys(strats).length ? `<h4 style="margin-top:8px">Cómo se resolvieron</h4><ul>${li(strats, (k) => window.DATA.STRAT[k] || k)}</ul>` : ""}</div>
+<div><h4>Métrica</h4><ul><li>Exacta: <b>${exact}</b> líneas</li><li>Con 1 a 3 sílabas más: <b>${plus}</b> líneas</li><li>Fuera del rango: <b>${out}</b> líneas</li></ul></div></div>
+${glossHtml(ctx.glossary)}<h2>Detalle línea por línea</h2>${items}
+<p class="foot">Informe generado con Adaptador Neutro · Voces en Acción. El conteo de sílabas del original es el declarado en la adaptación; el de la adaptación se calcula con sinalefa.</p></body></html>`;
+  }
+  return { tcToSec, secToTc, parseFile, parseText, audition, ptText, srt, midi, wordDoc, report, timed };
+})();
