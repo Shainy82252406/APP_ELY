@@ -161,7 +161,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
   $("cFps").addEventListener("change", render);
 
   /* ---------- abrir ---------- */
-  function load(lines, name) {
+  function load(lines, name) { manualSent = false;
     if (!lines.length) return say("No encontré diálogos", "No pude separar personajes y diálogos en ese archivo. Prueba con «Pegar texto» o revisa que el guion tenga los diálogos escritos (no escaneados como imagen).");
     S = { lines: lines.map((l) => check({ notes: [], alts: [], adapt: "", literal: "", ...l })), glossary: [], sel: -1, file: name }; exported = false;
     $("cTitle").value = (name || "").replace(/\.[^.]+$/, "");
@@ -277,24 +277,29 @@ ${JSON.stringify(items, null, 1)}`;
   $("bCancel").onclick = () => { cancelled = true; window.api.cancel(); };
 
   /* sin clave: se copia el pedido a Claude.ai y se pega la respuesta */
-  function manual() {
+  // La primera parte manda todas las reglas; las siguientes, en el mismo chat, solo las líneas nuevas (gasta menos cupo)
+  let manualSent = false;
+  function manual(full) {
     const bs = batches(true);
     if (!bs.length) return toast("Todas las líneas ya están adaptadas.");
     const b = bs[0], total = Math.ceil(S.lines.length / BATCH), k = total - bs.length + 1;
-    const prompt = `${D.systemPrompt()}\n\nForma exacta del JSON de respuesta:\n${D.SHAPE}\n\n${batchPrompt(b)}`;
+    const long = full === true || !manualSent;
+    const prompt = long ? `${D.systemPrompt()}\n\nForma exacta del JSON de respuesta:\n${D.SHAPE}\n\n${batchPrompt(b)}`
+      : `Sigue con la siguiente parte del mismo guion. Usa exactamente las mismas reglas y la misma forma de JSON de antes. Responde solo el JSON, sin texto antes ni después.\n\n${batchPrompt(b)}`;
     dialog(`<h2>Adaptar con Claude.ai${total > 1 ? ` · parte ${k} de ${total}` : ""}</h2>
-<div class="stepbox"><i>1</i><div><button type="button" id="cpy" class="pri">Copiar el pedido</button> <span class="muted">(líneas ${b[0] + 1} a ${b[b.length - 1] + 1})</span></div>
-<i>2</i><p>Abre <a href="https://claude.ai/new" target="_blank">claude.ai</a>, pega el pedido en un chat nuevo y envíalo.</p>
+<div class="stepbox"><i>1</i><div><button type="button" id="cpy" class="pri">Copiar el pedido</button> <span class="muted">(líneas ${b[0] + 1} a ${b[b.length - 1] + 1}${long ? "" : ", versión corta"})</span></div>
+<i>2</i><p>${long ? `Abre <a href="https://claude.ai/new" target="_blank">claude.ai</a>, pega el pedido en un chat nuevo y envíalo.${total > 1 ? " Deja ese chat abierto: las demás partes van ahí mismo." : ""}` : `Pégalo en el <b>mismo chat</b> de <a href="https://claude.ai/recents" target="_blank">claude.ai</a> donde hiciste la parte anterior y envíalo.`}</p>
 <i>3</i><p>Copia toda la respuesta de Claude y pégala aquí:</p></div>
 <textarea id="manA" placeholder="Pega aquí la respuesta (empieza con { y termina con } )"></textarea>
-<p class="muted" style="font-size:12px;margin:6px 0 0">Gratis con una cuenta de claude.ai. Si algún día tienes clave de API, ponla en Ajustes ⚙ y se hace solo.</p>
+<p class="muted" style="font-size:12px;margin:6px 0 0">${long ? "" : `¿Tuviste que abrir un chat nuevo? <a href="#" id="manFull">Copiar con todas las reglas</a>. `}Gratis con una cuenta de claude.ai. Si algún día tienes clave de API, ponla en Ajustes ⚙ y se hace solo.</p>
 <div class="btns"><button value="cancel">Cerrar</button><button value="ok" class="ai">Aplicar respuesta</button></div>`, () => {
-      try { const n = apply(parseJson($("manA").value)); render(); const left = batches(true).length; toast(left ? `Apliqué ${n} líneas. Faltan ${left} ${left === 1 ? "parte" : "partes"}.` : `Apliqué ${n} líneas. ¡Guion completo!`); if (left) setTimeout(manual, 400); }
+      try { const n = apply(parseJson($("manA").value)); manualSent = true; render(); const left = batches(true).length; toast(left ? `Apliqué ${n} líneas. Faltan ${left} ${left === 1 ? "parte" : "partes"}.` : `Apliqué ${n} líneas. ¡Guion completo!`); if (left) setTimeout(manual, 400); }
       catch { $("manA").style.borderColor = "var(--bad)"; toast("No reconocí la respuesta. Cópiala completa, desde la primera { hasta la última }."); return false; }
     });
     $("cpy").onclick = () => { navigator.clipboard.writeText(prompt); $("cpy").textContent = "✓ Copiado"; };
+    if ($("manFull")) $("manFull").onclick = (e) => { e.preventDefault(); $("dlg").close(); setTimeout(() => manual(true), 50); };
   }
-  $("bManual").onclick = manual;
+  $("bManual").onclick = () => manual();
 
   /* ---------- ajustes ---------- */
   async function openSettings(msg) {
