@@ -181,6 +181,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
         S.lines.forEach(check); clearFilters(); status(`Proyecto «${f.name}» abierto.`); return;
       }
       load(r.lines, f.name);
+      if (f.ext === "pdf" && r.lines.length < 6) say("Leí muy poco de este PDF", `Solo encontré ${r.lines.length} ${r.lines.length === 1 ? "línea" : "líneas"} con texto. Si el libreto es escaneado (una foto o imagen de las páginas), la app no puede leer el texto. Prueba con el Word original, o copia el texto y usa «Pegar texto».`);
     } catch (err) { say("No pude leer el guion", err.message); }
   }
   const openFile = async () => useFile(await window.api.openScript());

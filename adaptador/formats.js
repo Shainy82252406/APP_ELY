@@ -71,16 +71,23 @@ window.FMT = (function () {
     return { tcIn, tcOut, char, orig };
   }
 
+  // Prueba la lectura normal y una lectura simple renglón por renglón; si la normal junta demasiado, usa la simple
   function parseText(t, fps) {
+    const a = parseText1(t, fps, false);
+    if (/-->/.test(t.slice(0, 2000))) return a;
+    const b = parseText1(t, fps, true);
+    return a.length >= 3 && a.length >= b.length * 0.3 ? a : b.length > a.length ? b : a;
+  }
+  function parseText1(t, fps, plain) {
     t = t.replace(/\r/g, "").replace(/\u00a0/g, " ");
     if (/^\s*(WEBVTT|1\s*\n\s*\d{1,2}:\d{2}:\d{2}[,.]\d{3}\s*-->)/.test(t) || /\d{2}:\d{2}:\d{2}[,.]\d{3}\s*-->/.test(t.slice(0, 400))) return parseSrt(t, fps);
     const raw = t.split("\n");
     const header = raw[0] && /\b(personaje|character|di[aá]logo|dialogue|timecode|tc|text)\b/i.test(raw[0]) && /[\t;,]/.test(raw[0]);
-    const delim = raw.slice(0, 20).filter((l) => l.includes("\t")).length > 3 ? "\t" : null;
-    const csvLike = !delim && raw.slice(0, 20).filter((l) => /^[^,]*,[^,]*,/.test(l)).length > 5 && /\d{1,2}:\d{2}/.test(t.slice(0, 600));
+    const delim = !plain && raw.slice(0, 20).filter((l) => l.includes("\t")).length > 3 ? "\t" : null;
+    const csvLike = !plain && !delim && raw.slice(0, 20).filter((l) => /^[^,]*,[^,]*,/.test(l)).length > 5 && /\d{1,2}:\d{2}/.test(t.slice(0, 600));
     const lines = [];
     const cues = raw.filter((l) => isCue(l.trim())).length;
-    const screenplay = !delim && !csvLike && cues >= 3 && cues < raw.filter((l) => l.trim()).length * 0.6;
+    const screenplay = !plain && !delim && !csvLike && cues >= 3 && cues < raw.filter((l) => l.trim()).length * 0.6;
     let pendingChar = null, pendingTc = null, buf = [];
     const flush = () => { if (pendingChar && buf.length) lines.push(mk({ char: cleanChar(pendingChar), mode: OFF_RE.test(pendingChar) ? "OFF" : undefined, orig: buf.join(" ").replace(/\s+/g, " ").trim(), tcIn: pendingTc })); buf = []; };
     raw.forEach((l, idx) => {
@@ -105,7 +112,7 @@ window.FMT = (function () {
       }
       if (!s) return;
       if (/^(p[aá]g(ina)?\.?|page)\s*\d+/i.test(s) || /^\d{1,4}\.?$/.test(s)) return;
-      let tcIn = null, tcOut = null, body = s;
+      let tcIn = null, tcOut = null, body = plain ? s.replace(/\t+/g, " ") : s;
       const tm = s.match(TC_START);
       if (tm && tm[0].trim()) { tcIn = tcToSec(tm[1], fps); tcOut = tm[2] ? tcToSec(tm[2], fps) : null; body = s.slice(tm[0].length); }
       let char = "";
