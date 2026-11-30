@@ -2,9 +2,14 @@
 <html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.anthropic.com; worker-src 'self' blob:; frame-src 'self' blob: data:">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; worker-src 'self' blob:; frame-src 'self' blob: data:">
 <link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1017">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Adaptador">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Adaptador Neutro · Voces en Acción</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -31,7 +36,7 @@
     <p>Trae un guion en inglés u otro idioma. La app lo traduce para doblaje latinoamericano y te explica cada decisión: regionalismos, modismos, chistes y referencias culturales.</p>
     <div id="drop" class="drop">
       <div class="dropic" id="dropIc"></div>
-      <b>Arrastra tu guion aquí</b>
+      <b class="dk">Arrastra tu guion aquí</b><b class="mb">Elige tu guion</b>
       <span>PDF · Word · Excel · Final Draft · SRT · texto</span>
       <div class="droprow">
         <button id="bOpen" class="pri big">Elegir archivo</button>
@@ -128,6 +133,11 @@
   </aside>
 </main>
 
+<nav class="mnav" id="mnav" hidden>
+  <button data-v="left"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Datos</button>
+  <button data-v="center" class="on"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>Guion</button>
+  <button data-v="right"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Exportar</button>
+</nav>
 <footer class="status"><span id="status">Listo.</span><span id="prog"></span><button id="bCancel" hidden>Cancelar</button></footer>
 <div id="toast" class="toast" hidden></div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>

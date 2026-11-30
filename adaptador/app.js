@@ -100,6 +100,7 @@ ${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}${fi
 <div><small>Español neutro</small><div class="adapt" contenteditable="true" data-ed="${i}" spellcheck="true" lang="es" data-ph="Aún sin adaptar. Escribe aquí o usa la IA.">${esc(l.adapt)}</div></div></div>
 ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why">${why}</div>` : ""}${alts}</article>`;
   }
+  const MOB = () => matchMedia("(max-width:820px)").matches;
   function render() {
     const has = S.lines.length > 0;
     $("welcome").hidden = has; $("work").hidden = !has; $("bNew").hidden = !has;
@@ -132,9 +133,9 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     const chars = new Set(S.lines.map((l) => l.char).filter(Boolean)).size;
     const B = $("banner");
     if (running) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>Adaptando tu guion…</b><p>${esc(runMsg)}</p></div>`; }
-    else if (done < n) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `Faltan ${n - done} líneas por adaptar` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${done ? "Puedes seguir con la IA o escribirlas tú en cada tarjeta." : "Mira que los personajes y diálogos estén bien separados. Cuenta de qué trata a la izquierda y pulsa el botón."}</p></div><button class="ai" id="bAI2">${ic("spark")} Adaptar con IA</button>`; $("bAI2").onclick = runAI; }
+    else if (done < n) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `Faltan ${n - done} líneas por adaptar` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${done ? "Puedes seguir con la IA o escribirlas tú en cada tarjeta." : "Mira que los personajes y diálogos estén bien separados. Cuenta de qué trata " + (MOB() ? "en Datos" : "a la izquierda") + " y pulsa el botón."}</p></div><button class="ai" id="bAI2">${ic("spark")} Adaptar con IA</button>`; $("bAI2").onclick = runAI; }
     else if (warn) { B.className = "banner"; B.innerHTML = `<span class="n">3</span><div><b>Guion adaptado. Revisa ${warn} ${warn === 1 ? "línea marcada" : "líneas marcadas"}</b><p>Lee la explicación de cada cambio. Puedes corregir el texto directamente o elegir otra forma de decirlo.</p></div><button id="bRev2">Ver solo esas</button>`; $("bRev2").onclick = () => { $("fWarn").checked = true; render(); }; }
-    else { B.className = "banner good"; B.innerHTML = `<span class="n">${ic("check")}</span><div><b>Todo listo para el estudio</b><p>Elige a la derecha a dónde lo quieres llevar. El informe para el cliente está en la pestaña de arriba.</p></div>`; }
+    else { B.className = "banner good"; B.innerHTML = `<span class="n">${ic("check")}</span><div><b>Todo listo para el estudio</b><p>Elige ${MOB() ? "en Exportar" : "a la derecha"} a dónde lo quieres llevar. El informe para el cliente está en la pestaña de arriba.</p></div>`; }
   }
 
   /* ---------- eventos de las tarjetas ---------- */
@@ -351,6 +352,14 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
   $("tGuion").onclick = () => tab("guion"); $("tInforme").onclick = () => tab("informe");
   $("rPdf").onclick = () => document.querySelector('[data-x="reportpdf"]').click();
   $("rDoc").onclick = async () => { const c = ctx(), base = (c.title || "guion").replace(/[\\/:*?"<>|]+/g, "_"); const p = await window.api.saveFile({ name: `${base}_informe_para_el_cliente.doc`, data: F.report(S.lines, c.fps, c.start, c), filters: [{ name: "Word", extensions: ["doc"] }] }); if (p) { exported = true; steps(); toast("Informe guardado"); } };
+
+  /* ---------- celular: menú de abajo con tres pantallas ---------- */
+  function view(v) { $("work").dataset.view = v; document.querySelectorAll("#mnav button").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); $("work").querySelectorAll(".side,.center").forEach((x) => (x.scrollTop = 0)); }
+  $("mnav").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) view(b.dataset.v); });
+  ["bAI", "bManual", "bPasteAdapt"].forEach((id) => $(id).addEventListener("click", () => view("center")));
+  $("types").addEventListener("click", () => view("center"));
+  const _render = render;
+  render = function () { _render(); $("mnav").hidden = !S.lines.length; };
 
   /* ---------- tema e inicio ---------- */
   function theme(t) { document.documentElement.dataset.theme = t; localStorage.setItem("theme", t); $("bTheme").innerHTML = ic(t === "dark" ? "sun" : "moon"); }
