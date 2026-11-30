@@ -1,0 +1,22 @@
+{
+  "name": "adaptador-neutro",
+  "productName": "Adaptador Neutro",
+  "version": "1.2.0",
+  "description": "Adaptación de guiones de doblaje a español neutro latinoamericano",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "Voces en Acción",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^4.10.38",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.5.0"
+  }
+}
