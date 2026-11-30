@@ -317,9 +317,17 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
     const c = ctx(), base = (c.title || "guion").replace(/[\\/:*?"<>|]+/g, "_"), L = S.lines;
     const missing = L.filter((l) => !l.adapt).length;
     if (missing && b.dataset.x !== "project" && (await ask("Faltan líneas por adaptar", `${missing} líneas todavía no tienen adaptación. En esas se exportará el texto original.`, [["cancel", "Volver"], ["ok", "Exportar así", "pri"]])) !== "ok") return;
+    // Pro Tools y Audition: un ZIP con los marcadores y el guion con sus tiempos en varios formatos
+    const pack = (app, marker) => ({ name: `${base}_${app}_con_guion.zip`, binary: true, filters: [{ name: "ZIP", extensions: ["zip"] }], data: F.zip([
+      marker,
+      { name: `${base}_guion_con_tiempos.doc`, data: F.wordDoc(L, c.fps, c.start, c) },
+      { name: `${base}_guion_con_tiempos.txt`, data: F.transcript(L, c.fps, c.start, c), bom: true },
+      { name: `${base}_lista_timecode_Excel.txt`, data: F.ptText(L, c.fps, c.start, c.title), bom: true },
+      { name: `${base}_adaptado.srt`, data: F.srt(L, c.fps, c.start), bom: true },
+    ]) });
     const X = {
-      audition: () => ({ name: `${base}_marcadores_Audition.csv`, data: F.audition(L, c.fps, c.start), bom: false, filters: [{ name: "Marcadores de Audition", extensions: ["csv"] }] }),
-      midi: () => ({ name: `${base}_marcadores_ProTools.mid`, data: F.midi(L, c.fps, c.start), binary: true, filters: [{ name: "MIDI", extensions: ["mid"] }] }),
+      audition: () => pack("Audition", { name: `${base}_marcadores_Audition.csv`, data: F.audition(L, c.fps, c.start) }),
+      midi: () => pack("ProTools", { name: `${base}_marcadores_ProTools.mid`, base64: F.midi(L, c.fps, c.start) }),
       pttxt: () => ({ name: `${base}_lista_timecode.txt`, data: F.ptText(L, c.fps, c.start, c.title), filters: [{ name: "Texto", extensions: ["txt"] }] }),
       srt: () => ({ name: `${base}_adaptado.srt`, data: F.srt(L, c.fps, c.start), filters: [{ name: "SRT", extensions: ["srt"] }] }),
       doc: () => ({ name: `${base}_guion_adaptado.doc`, data: F.wordDoc(L, c.fps, c.start, c), filters: [{ name: "Word", extensions: ["doc"] }] }),
@@ -335,8 +343,8 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
     else toast("Archivo guardado");
   });
   const HELP = {
-    audition: ["Cómo abrirlo en Adobe Audition", `<div class="stepbox"><i>1</i><p>Abre tu sesión o el archivo de audio o video.</p><i>2</i><p>Menú Ventana › <b>Marcadores</b> (Alt + 8).</p><i>3</i><p>En el menú ☰ del panel elige <b>Importar marcadores…</b> y selecciona este archivo.</p></div><p style="font-size:12.5px">Cada marcador trae la línea adaptada como nombre. El original y las notas van en la descripción.</p>`],
-    midi: ["Cómo abrirlo en Pro Tools", `<div class="stepbox"><i>1</i><p>Menú Archivo › Importar › <b>MIDI…</b> y elige este archivo. También puedes arrastrarlo a la sesión.</p><i>2</i><p>Ubícalo en el <b>inicio de la sesión</b>. Si pregunta por el tempo, acepta importarlo (120 BPM).</p><i>3</i><p>Los marcadores aparecen en la regla con el número, el personaje y la línea. La pista MIDI vacía se puede borrar.</p></div><p style="font-size:12.5px">Si no aparecen, revisa en la ventana de importación que esté marcada la opción de importar marcadores.</p>`],
+    audition: ["Cómo abrirlo en Adobe Audition", `<p style="font-size:12.5px">Es un ZIP: ábrelo o descomprímelo. Trae los marcadores y el guion con sus tiempos (Word, texto, lista para Excel y SRT).</p><div class="stepbox"><i>1</i><p>Abre tu sesión o el archivo de audio o video.</p><i>2</i><p>Menú Ventana › <b>Marcadores</b> (Alt + 8).</p><i>3</i><p>En el menú ☰ del panel elige <b>Importar marcadores…</b> y selecciona el archivo .csv.</p></div><p style="font-size:12.5px">Cada marcador trae la línea adaptada como nombre. El original y las notas van en la descripción.</p>`],
+    midi: ["Cómo abrirlo en Pro Tools", `<p style="font-size:12.5px">Es un ZIP: ábrelo o descomprímelo. Trae los marcadores y el guion con sus tiempos (Word, texto, lista para Excel y SRT).</p><div class="stepbox"><i>1</i><p>Menú Archivo › Importar › <b>MIDI…</b> y elige el archivo .mid. También puedes arrastrarlo a la sesión.</p><i>2</i><p>Ubícalo en el <b>inicio de la sesión</b>. Si pregunta por el tempo, acepta importarlo (120 BPM).</p><i>3</i><p>Los marcadores aparecen en la regla con el número, el personaje y la línea. La pista MIDI vacía se puede borrar.</p></div><p style="font-size:12.5px">Si no aparecen, revisa en la ventana de importación que esté marcada la opción de importar marcadores.</p>`],
     doc: ["Guion guardado", `<p>Ábrelo con Word. Trae timecode, personaje, adaptación, original y las notas de cada línea.</p>`],
     report: ["Informe guardado", `<p>Se abre con doble clic en el navegador.</p>`],
     reportpdf: ["Informe para el cliente guardado", `<p>Es un PDF listo para enviar. Trae los criterios aplicados, el resumen, el glosario y, línea por línea, cuál fue la adaptación, qué figura retórica había, cómo se resolvió y por qué.</p>`],

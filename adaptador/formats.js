@@ -233,12 +233,47 @@ window.FMT = (function () {
     return l.notes.map((n) => `<p style="margin:2px 0"><b>${h(noteHead(n))}:</b> ${n.original ? "«" + h(n.original) + "» → " : ""}${n.decision ? "«" + h(n.decision) + "». " : ""}${h(n.explicacion)}</p>`).join("");
   }
   function wordDoc(lines, fps, start, ctx) {
-    const rows = lines.map((l, i) => `<tr><td>${i + 1}</td><td>${h(l.tcIn != null ? secToTc(l.tcIn, fps) : "")}</td><td><b>${h(l.char)}</b><br><small>${l.mode}</small></td><td>${h(l.adapt)}</td><td style="color:#555">${h(l.orig)}</td><td style="font-size:9pt">${notesHtml(l)}</td></tr>`).join("");
+    const rows = timed(lines, fps, start).map((l, i) => `<tr><td>${i + 1}</td><td style="white-space:nowrap">${h((l.est ? "≈ " : "") + secToTc(l.tin + start, fps))}<br>${h(secToTc(l.tout + start, fps))}</td><td><b>${h(l.char)}</b><br><small>${l.mode}</small></td><td>${h(l.adapt)}</td><td style="color:#555">${h(l.orig)}</td><td style="font-size:9pt">${notesHtml(l)}</td></tr>`).join("");
+    const anyEst = timed(lines, fps, start).some((l) => l.est);
     return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${h(ctx.title)}</title>
 <style>body{font-family:Arial;font-size:11pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px;vertical-align:top}th{background:#eee}@page{size:landscape;margin:1.5cm}</style></head><body>
-<h1>${h(ctx.title || "Guion adaptado")}</h1><p>Adaptación a español neutro latinoamericano · Idioma original: ${h(ctx.lang)} · Tono: ${h(ctx.tone)}</p>
-<table><tr><th>#</th><th>TC</th><th>Personaje</th><th>Adaptación</th><th>Original</th><th>Notas de adaptación</th></tr>${rows}</table>
+<h1>${h(ctx.title || "Guion adaptado")}</h1><p>Adaptación a español neutro latinoamericano · Idioma original: ${h(ctx.lang)} · Tono: ${h(ctx.tone)} · ${fps} fps${anyEst ? " · ≈ = tiempo estimado (el guion no traía timecode)" : ""}</p>
+<table><tr><th>#</th><th>TC entrada<br>TC salida</th><th>Personaje</th><th>Adaptación</th><th>Original</th><th>Notas de adaptación</th></tr>${rows}</table>
 ${glossHtml(ctx.glossary)}</body></html>`;
+  }
+  /* Guion con tiempos en texto simple, para leer en cabina o en el celular */
+  function transcript(lines, fps, start, ctx) {
+    const T = timed(lines, fps, start), out = [`${(ctx.title || "Guion").toUpperCase()} · GUION ADAPTADO CON TIEMPOS`, `Español neutro latinoamericano · ${fps} fps${T.some((l) => l.est) ? " · ≈ = tiempo estimado" : ""}`, ""];
+    T.forEach((l, i) => {
+      out.push(`#${i + 1}  ${l.est ? "≈ " : ""}${secToTc(l.tin + start, fps)} → ${secToTc(l.tout + start, fps)}   ${l.char || "—"}${l.mode === "OFF" ? " (OFF)" : ""}`);
+      out.push(`    ${one(l.adapt || l.orig)}`);
+      if (l.adapt) out.push(`    Original: ${one(l.orig)}`);
+      if (l.notes.length) out.push(`    Notas: ${one(noteTxt(l))}`);
+      out.push("");
+    });
+    return out.join("\r\n");
+  }
+  /* ZIP sin compresión (sin librerías) para entregar varios archivos juntos */
+  function zip(files) {
+    const enc = new TextEncoder(), CRC = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; }
+    const crc = (u) => { let c = 0xffffffff; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xffff, dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xffff;
+    const parts = [], central = []; let off = 0;
+    const le = (n, b) => { const a = []; for (let i = 0; i < b; i++) a.push((n >>> (8 * i)) & 255); return a; };
+    for (const f of files) {
+      const name = enc.encode(f.name);
+      const data = f.base64 ? Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0)) : enc.encode((f.bom ? "\ufeff" : "") + f.data);
+      const c = crc(data), common = [...le(20, 2), ...le(0x800, 2), ...le(0, 2), ...le(dt, 2), ...le(dd, 2), ...le(c, 4), ...le(data.length, 4), ...le(data.length, 4), ...le(name.length, 2), ...le(0, 2)];
+      const head = new Uint8Array([0x50, 0x4b, 3, 4, ...common, ...name]);
+      central.push(new Uint8Array([0x50, 0x4b, 1, 2, ...le(20, 2), ...common, ...le(0, 2), ...le(0, 2), ...le(0, 2), ...le(0, 4), ...le(off, 4), ...name]));
+      parts.push(head, data); off += head.length + data.length;
+    }
+    const cdLen = central.reduce((a, x) => a + x.length, 0);
+    const end = new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...le(files.length, 2), ...le(files.length, 2), ...le(cdLen, 4), ...le(off, 4), 0, 0]);
+    const all = [...parts, ...central, end]; let bin = "";
+    for (const u of all) for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(bin);
   }
   function glossHtml(g) { return g && g.length ? `<h2>Glosario de términos fijados</h2><table><tr><th>Original</th><th>Adaptado</th><th>Motivo</th></tr>${g.map((x) => `<tr><td>${h(x.original)}</td><td><b>${h(x.adaptado)}</b></td><td>${h(x.motivo)}</td></tr>`).join("")}</table>` : ""; }
   /* Informe para entregar al cliente: qué se adaptó exactamente y por qué */
@@ -291,5 +326,5 @@ td:nth-child(5){width:38%}.foot{color:#777;font-size:9pt;margin-top:24px;border-
 ${glossHtml(ctx.glossary)}<h2>Detalle línea por línea</h2>${items}
 <p class="foot">Informe generado con Adaptador Neutro · Voces en Acción. El conteo de sílabas del original es el declarado en la adaptación; el de la adaptación se calcula con sinalefa.</p></body></html>`;
   }
-  return { tcToSec, secToTc, parseFile, parseText, audition, ptText, srt, midi, wordDoc, report, timed };
+  return { tcToSec, secToTc, parseFile, parseText, audition, ptText, srt, midi, wordDoc, transcript, zip, report, timed };
 })();
