@@ -203,12 +203,12 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}.stick{positio
       </div>
       <p class="hint" id="hint">Sin video cargado, la pista corre en modo ensayo con el timecode, los subtítulos y los avisos de entrada.</p>
       <div class="file">
-        <label for="fVid">Cargar video sin voz</label><input type="file" id="fVid" accept="video/*">
+        <input type="file" id="fVid" accept="video/*" hidden>
         <span>La pista empieza en el segundo</span><input type="number" id="off" value="0" step="0.1" min="0" aria-label="Segundo de inicio de la pista">
         <span id="fName"></span>
       </div>
       <div class="drv" id="drv">
-        <b>🎬 Video de esta cabina desde Drive</b>
+        <b>🎬 Video de esta cabina</b>
         <p class="hint" id="drvS" style="margin:4px 0 8px">Buscando el video de este ejercicio…</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="drvPlay" hidden>▶ Usar el video de Drive</button><a class="btn" id="drvDl" target="_blank" rel="noopener" hidden>⬇️ Descargar al teléfono</a><a class="btn" id="drvOpen" target="_blank" rel="noopener" hidden>Abrir en Drive</a></div>
         <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Profe: adjuntar o cambiar el video con un enlace de Drive</summary>
@@ -466,10 +466,13 @@ function renderAll(){const r=RK.filter(k=>S.xp>=k[0]).pop(),nx=RK.find(k=>k[0]>S
 (function(){const KEY=QW+"-"+QE,idOf=u=>{const m=/\/d\/([\w-]{20,})/.exec(u||"")||/[?&]id=([\w-]{20,})/.exec(u||"")||/^([\w-]{25,})$/.exec((u||"").trim());return m?m[1]:null};
  let loc={};try{loc=JSON.parse(localStorage.getItem("vea_drv")||"{}")}catch(e){}
  const S=$("drvS"),bP=$("drvPlay"),bD=$("drvDl"),bO=$("drvOpen");let id=null;
- function show(src){id=idOf(src);[bP,bD,bO].forEach(b=>b.hidden=!id);if(!id){S.textContent="Este ejercicio todavía no tiene video adjunto. Puedes cargar uno desde tu teléfono con «Cargar video sin voz».";return}
+ function local(src){const v=$("vid");[bP,bO].forEach(b=>b.hidden=true);bD.hidden=false;bD.href=src;bD.setAttribute("download",src.split("/").pop());bD.removeAttribute("target");const dt=document.querySelector("#drv details");if(dt)dt.hidden=true;
+  S.textContent="Cargando el video sin voz de este ejercicio…";v.onerror=()=>{v.hidden=true;$("sim").hidden=false;useVid=false;S.textContent="No se pudo cargar el video. Revisa tu conexión y recarga la página."};
+  v.onloadeddata=()=>{v.hidden=false;$("sim").hidden=true;useVid=true;$("off").value=0;$("hint").textContent="Video sin voz cargado. Ensaya y graba tu voz encima.";S.textContent="Video sin voz listo: ya está cargado en la cabina. También puedes descargarlo a tu teléfono."};v.src=src;v.load()}
+ function show(src){if(/\.mp4$/i.test(src||""))return local(src);id=idOf(src);[bP,bD,bO].forEach(b=>b.hidden=!id);if(!id){S.textContent="Este ejercicio todavía no tiene video adjunto. Ensaya con el timecode y los subtítulos.";return}
   S.textContent="Hay un video sin voz para este ejercicio. Úsalo directo o descárgalo a tu teléfono.";bD.href="https://drive.google.com/uc?export=download&id="+id;bO.href="https://drive.google.com/file/d/"+id+"/view"}
  bP.onclick=()=>{const v=$("vid");S.textContent="Cargando el video desde Drive…";let done=false;
-  const fail=()=>{if(done)return;done=true;v.removeAttribute("src");v.load();v.hidden=true;$("sim").hidden=false;useVid=false;S.innerHTML="Drive no dejó reproducirlo directo en este navegador. Toca <b>Descargar al teléfono</b> y luego cárgalo con <b>Cargar video sin voz</b>."};
+  const fail=()=>{if(done)return;done=true;v.removeAttribute("src");v.load();v.hidden=true;$("sim").hidden=false;useVid=false;S.innerHTML="Drive no dejó reproducirlo directo en este navegador. Toca <b>Descargar al teléfono</b> para verlo."};
   v.onerror=fail;const tm=setTimeout(fail,15000);v.onloadeddata=()=>{if(done)return;done=true;clearTimeout(tm);v.hidden=false;$("sim").hidden=true;useVid=true;$("fName").textContent="Video de Drive";$("off").value=0;S.textContent="Video de Drive cargado. Ya puedes ensayar y grabar."};
   v.src="https://drive.google.com/uc?export=download&id="+id;v.load()};
  $("drvSave").onclick=()=>{const i=idOf($("drvIn").value);if(!i){toast("Ese enlace no parece de Drive.");return}loc[KEY]=i;localStorage.setItem("vea_drv",JSON.stringify(loc));show(i);toast("Video adjuntado a este ejercicio.")};
