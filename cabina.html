@@ -159,7 +159,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}.stick{positio
 .near .c{font:600 19px/1.45 "JetBrains Mono",monospace}.near .c em{font-style:normal;color:#8a2be2;font-weight:700}.near .h{display:flex;gap:8px;align-items:center;font:700 12px Poppins,sans-serif;color:#4c1d95;margin-bottom:4px}.near .h b{background:#8a2be2;color:#fff;border-radius:6px;padding:2px 8px}.near .h b.me{background:#e040c8}.near .h span{margin-left:auto;font-family:"JetBrains Mono",monospace}
 .near .n{font:13px/1.4 "JetBrains Mono",monospace;color:#7b6a9c;margin-top:6px;border-top:1px dashed #cbb8ee;padding-top:6px}.near.live{box-shadow:0 0 0 3px #e040c8 inset}
 @media(max-width:900px){.stick{position:sticky;top:0;z-index:20;background:#0a0515;padding-top:6px}.near .c{font-size:17px}}
-</style>
+.drv{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#ffffff0d}.drv b{font-family:Poppins,sans-serif}</style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12061f"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
 <body><a href="index.html" style="position:fixed;right:12px;top:14px;z-index:50;background:#8a2be2;color:#fff;font:700 14px Poppins,system-ui,sans-serif;padding:10px 14px;border-radius:999px;text-decoration:none;box-shadow:0 6px 16px rgba(0,0,0,.4)">← Islas</a>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -206,6 +206,15 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}.stick{positio
         <label for="fVid">Cargar video sin voz</label><input type="file" id="fVid" accept="video/*">
         <span>La pista empieza en el segundo</span><input type="number" id="off" value="0" step="0.1" min="0" aria-label="Segundo de inicio de la pista">
         <span id="fName"></span>
+      </div>
+      <div class="drv" id="drv">
+        <b>🎬 Video de esta cabina desde Drive</b>
+        <p class="hint" id="drvS" style="margin:4px 0 8px">Buscando el video de este ejercicio…</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="drvPlay" hidden>▶ Usar el video de Drive</button><a class="btn" id="drvDl" target="_blank" rel="noopener" hidden>⬇️ Descargar al teléfono</a><a class="btn" id="drvOpen" target="_blank" rel="noopener" hidden>Abrir en Drive</a></div>
+        <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Profe: adjuntar o cambiar el video con un enlace de Drive</summary>
+          <p class="hint" style="margin:6px 0">En Drive, comparte el video como «Cualquier persona con el enlace» y pega aquí el enlace. Se guarda en este dispositivo para este ejercicio.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="url" id="drvIn" placeholder="https://drive.google.com/file/d/…" style="flex:1;min-width:200px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#1d1030"><button class="btn" id="drvSave">Guardar</button><button class="btn" id="drvDel">Quitar</button></div>
+        </details>
       </div>
     </div>
     <aside class="side">
@@ -453,6 +462,20 @@ function renderAll(){const r=RK.filter(k=>S.xp>=k[0]).pop(),nx=RK.find(k=>k[0]>S
   let PW={};try{PW=JSON.parse(localStorage.getItem("vea_worlds")||"{}")}catch(e){}const dn=i=>[0,1,2,3,4,5].filter(k=>(PW.done||{})[i+"-"+k]).length;
   $("cls").innerHTML=CL.map((c,i)=>{const d=dn(i),st=d>=6?3:d>=4?2:d>=2?1:0;return `<div class="cls"><svg class="wave" viewBox="0 0 120 30">${Array.from({length:24},(_,k)=>{const h=4+Math.abs(Math.sin(k*.9+i))*22;return `<rect x="${k*5}" y="${15-h/2}" width="2.4" height="${h}" rx="1" fill="#b57bff"/>`}).join("")}</svg><span class="tag">Clase ${i+1} · ${"★".repeat(st)}${"☆".repeat(3-st)}</span><h3>${c[0]}<span>${c[1]}</span></h3><p>${c[2]}</p><span class="prog">${d} de 6 ítems de la isla</span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${EXW[i].ex.map((e,j)=>`<a class="btn ${i===QW&&j===QE?"pri":""}" href="cabina.html?w=${i}&e=${j}#cabina">${esc(e.n)}</a>`).join("")}<a class="btn" href="index.html">Ir a la isla</a></div></div>`}).join("")}
 
+/* video desde Google Drive: videos_cabina.json del sitio + enlaces pegados en este dispositivo */
+(function(){const KEY=QW+"-"+QE,idOf=u=>{const m=/\/d\/([\w-]{20,})/.exec(u||"")||/[?&]id=([\w-]{20,})/.exec(u||"")||/^([\w-]{25,})$/.exec((u||"").trim());return m?m[1]:null};
+ let loc={};try{loc=JSON.parse(localStorage.getItem("vea_drv")||"{}")}catch(e){}
+ const S=$("drvS"),bP=$("drvPlay"),bD=$("drvDl"),bO=$("drvOpen");let id=null;
+ function show(src){id=idOf(src);[bP,bD,bO].forEach(b=>b.hidden=!id);if(!id){S.textContent="Este ejercicio todavía no tiene video adjunto. Puedes cargar uno desde tu teléfono con «Cargar video sin voz».";return}
+  S.textContent="Hay un video sin voz para este ejercicio. Úsalo directo o descárgalo a tu teléfono.";bD.href="https://drive.google.com/uc?export=download&id="+id;bO.href="https://drive.google.com/file/d/"+id+"/view"}
+ bP.onclick=()=>{const v=$("vid");S.textContent="Cargando el video desde Drive…";let done=false;
+  const fail=()=>{if(done)return;done=true;v.removeAttribute("src");v.load();v.hidden=true;$("sim").hidden=false;useVid=false;S.innerHTML="Drive no dejó reproducirlo directo en este navegador. Toca <b>Descargar al teléfono</b> y luego cárgalo con <b>Cargar video sin voz</b>."};
+  v.onerror=fail;const tm=setTimeout(fail,15000);v.onloadeddata=()=>{if(done)return;done=true;clearTimeout(tm);v.hidden=false;$("sim").hidden=true;useVid=true;$("fName").textContent="Video de Drive";$("off").value=0;S.textContent="Video de Drive cargado. Ya puedes ensayar y grabar."};
+  v.src="https://drive.google.com/uc?export=download&id="+id;v.load()};
+ $("drvSave").onclick=()=>{const i=idOf($("drvIn").value);if(!i){toast("Ese enlace no parece de Drive.");return}loc[KEY]=i;localStorage.setItem("vea_drv",JSON.stringify(loc));show(i);toast("Video adjuntado a este ejercicio.")};
+ $("drvDel").onclick=()=>{delete loc[KEY];localStorage.setItem("vea_drv",JSON.stringify(loc));init()};
+ function init(){if(loc[KEY])return show(loc[KEY]);fetch("videos_cabina.json",{cache:"no-store"}).then(r=>r.json()).then(j=>show(j[KEY]||"")).catch(()=>show(""))}
+ init()})();
 /* video propio */
 $("fVid").onchange=e=>{const f=e.target.files[0];if(!f)return;const v=$("vid");v.src=URL.createObjectURL(f);v.hidden=false;$("sim").hidden=true;useVid=true;$("fName").textContent=f.name;
   if(/clase1/i.test(f.name))$("off").value=88.733;$("hint").innerHTML="Video cargado. Ajusta el segundo de inicio si tu archivo no es el de la clase 1."};
