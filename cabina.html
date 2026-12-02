@@ -320,7 +320,7 @@ function nearUp(t){const n=$("near");if(!n)return;const cur=L.find(l=>t>=l.a&&t<
 function tick(){const t=now();$("tc").textContent=fmt(t);nearUp(t);$("head").style.left=Math.min(100,t/DUR*100)+"%";
   const cur=L.find(l=>t>=l.a&&t<=l.b);$("subt").textContent=cur?cur.txt.replace(/\s*\/+\s*/g," ").trim():"";
   const nx=L.find(l=>t>=l.a-0.6&&t<=l.b);const e=$("entra");if(nx){e.hidden=false;e.textContent=nx.who;e.classList.toggle("me",nx.who===me)}else e.hidden=true;
-  const up=mine().find(l=>l.a-t>0&&l.a-t<=3);$("count").classList.toggle("on",!!up&&mode!=="listen");if(up){$("cnum").textContent=Math.ceil(up.a-t);$("cwho").textContent="ENTRA "+me}
+  const _m0=mine()[0],up=_m0&&_m0.a-t>0&&_m0.a-t<=3?_m0:null;/* solo el conteo de entrada inicial */$("count").classList.toggle("on",!!up&&mode!=="listen");if(up){$("cnum").textContent=Math.ceil(up.a-t);$("cwho").textContent="ENTRA "+me}
   const focus=cur||L.find(l=>l.a>t);document.querySelectorAll(".ln.now").forEach(n=>n!==(focus&&$("ln"+focus.i))&&n.classList.remove("now"));
   if(focus){const n=$("ln"+focus.i);if(!n.classList.contains("now")){n.classList.add("now");const p=$("pr");p.scrollTop=n.offsetTop-p.offsetTop-p.clientHeight*.3}}
   if(mode==="rec"&&an){const d=new Float32Array(an.fftSize);an.getFloatTimeDomainData(d);let s=0;for(const v of d)s+=v*v;samples.push({t,r:Math.sqrt(s/d.length)});if(samples.length%6===0)drawVU()}
