@@ -468,8 +468,8 @@ function renderAll(){const r=RK.filter(k=>S.xp>=k[0]).pop(),nx=RK.find(k=>k[0]>S
  let loc={};try{loc=JSON.parse(localStorage.getItem("vea_drv")||"{}")}catch(e){}
  const S=$("drvS"),bP=$("drvPlay"),bD=$("drvDl"),bO=$("drvOpen");let id=null;
  function local(src){const v=$("vid");[bP,bO].forEach(b=>b.hidden=true);bD.hidden=false;bD.href=src;bD.setAttribute("download",src.split("/").pop());bD.removeAttribute("target");const dt=document.querySelector("#drv details");if(dt)dt.hidden=true;
-  S.textContent="Cargando el video sin voz de este ejercicio…";v.onerror=()=>{v.hidden=true;$("sim").hidden=false;useVid=false;S.textContent="No se pudo cargar el video. Revisa tu conexión y recarga la página."};
-  v.onloadeddata=()=>{v.hidden=false;$("sim").hidden=true;useVid=true;$("off").value=0;$("hint").textContent="Video sin voz cargado. Ensaya y graba tu voz encima.";S.textContent="Video sin voz listo: ya está cargado en la cabina. También puedes descargarlo a tu teléfono."};v.src=src;v.load()}
+  S.textContent="Cargando el video sin voz de este ejercicio…";v.onerror=()=>{v.hidden=true;$("sim").hidden=false;useVid=false;$("tc").style.display="";S.textContent="No se pudo cargar el video. Revisa tu conexión y recarga la página."};
+  v.onloadeddata=()=>{v.hidden=false;$("sim").hidden=true;useVid=true;$("tc").style.display="none";/* el video ya trae su timecode grabado: no se pone otro encima */$("off").value=0;$("hint").textContent="Video sin voz cargado. Ensaya y graba tu voz encima.";S.textContent="Video sin voz listo: ya está cargado en la cabina. También puedes descargarlo a tu teléfono."};v.src=src;v.load()}
  function show(src){if(/\.mp4$/i.test(src||""))return local(src);id=null;[bP,bD,bO].forEach(b=>b.hidden=!id);if(!id){S.textContent="Este ejercicio todavía no tiene video adjunto. Ensaya con el timecode y los subtítulos.";return}
   S.textContent="Hay un video sin voz para este ejercicio. Úsalo directo o descárgalo a tu teléfono.";bD.href="https://drive.google.com/uc?export=download&id="+id;bO.href="https://drive.google.com/file/d/"+id+"/view"}
  bP.onclick=()=>{const v=$("vid");S.textContent="Cargando el video desde Drive…";let done=false;
