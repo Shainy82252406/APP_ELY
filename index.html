@@ -159,6 +159,9 @@ header .me{display:flex;align-items:center;gap:6px;border:0;background:none;padd
 <div class="reels" id="reels"><div class="phone"><div class="rbar"><div class="seg" id="seg"></div><button id="rclose" aria-label="Cerrar">✕</button><b id="rtitle"></b><span class="pill x" id="rxp" style="font-size:12px">+0</span></div><div class="feed" id="feed"></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
+/* salida de sonido común: los efectos bajan mucho cuando el micrófono está escuchando, para que no se cuelen en la captación; el pulso además se ve en pantalla */
+window.VOUT=c=>{if(!c._vo){c._vo=c.createGain();c._vo.connect(c.destination)}c._vo.gain.value=(window.GAMES&&GAMES._x&&GAMES._x.MIC&&GAMES._x.MIC.ok)?.28:.85;return c._vo};
+window.VBEAT=hi=>{try{let e=document.getElementById("vbeat");if(!e){e=document.createElement("div");e.id="vbeat";e.style.cssText="position:fixed;left:50%;top:70px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:#ffd447;box-shadow:0 0 24px #ffd447;z-index:99;pointer-events:none;opacity:0";document.body.appendChild(e)}e.style.transition="none";e.style.opacity=1;e.style.transform="scale("+(hi?1.5:1.1)+")";requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.transition="opacity .3s,transform .3s";e.style.opacity=0;e.style.transform="scale(.6)"}))}catch(e){}};
 /* Voces en Acción · núcleo compartido de las previews: calentamientos animados, ejercicios y logros */
 window.VEA=(function(){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -209,7 +212,7 @@ const BADGES=[["Primera toma","Tu primera grabación guardada."],["Pulmón de ac
 const marks=s=>esc(s).replace(/\((ON|OFF|G|GESTOS?)\)/g,'<em class="mk">($1)</em>').replace(/\s\/\/(\s|$)/g,' <em class="mk">//</em>$1').replace(/\s\/(\s|$)/g,' <em class="mk">/</em>$1');
 
 /* ---------- Audio: metrónomo ---------- */
-let ac=null;function click(hi){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1320:880;g.gain.setValueAtTime(.18,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.07)}catch(e){}}
+let ac=null;function click(hi){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();VBEAT(hi);o.type="sine";o.frequency.value=hi?660:440;g.gain.setValueAtTime(.09,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g).connect(VOUT(ac));o.start();o.stop(ac.currentTime+.07)}catch(e){}}
 
 /* ---------- Escenarios animados (SVG) ---------- */
 const NS="http://www.w3.org/2000/svg";
@@ -296,7 +299,7 @@ window.WORLDS=[
   {t:"g",n:"Cazador ON / OFF",sub:"Lee el plano como un director",g:"onoff"},
   {t:"a",n:"Adaptación y preguntas",sub:"5 chistes del mundo + 5 preguntas"},
   {t:"x",n:"Grabación final",sub:"Ejercicio 1 en cabina + reto de actuación",ex:[
-   {n:"Ejercicio 1",sub:"Doblaje sincronizado · tráiler · 3M 1H",f:["Lip-sync","Interpretación"],cab:1,warm:"bigidi",lines:[["NIGEL","00:00:03:08","(OFF) Runway (Rónuei)… / No es solo una revista. / Es un ícono global. //"],["ANDY","00:00:22:26","(ON) ¡Hola! //"],["NIGEL","00:00:23:29","(OFF/ON) Bien. / ¡Miren lo que trajo la tienda de rebajas! //"],["MIRANDA","00:00:26:29","(ON) Disculpen. / ¿Quién es? / ¿La conoces? / ¿La conozco? //"]]}]}]},
+   {n:"Ejercicio 1",sub:"Doblaje sincronizado · tráiler · 3M 1H",f:["Lip-sync","Interpretación"],cab:1,warm:"bigidi",lines:[["NIGEL", "00:00:06:08", "(OFF) Runway (Rónuei)… / No es solo una revista. / Es un ícono global. //", [[6.25, 6.9], [9.67, 11.66], [13.71, 15.4]]], ["ANDY", "00:00:25:25", "(ON) ¡Hola! //", [[25.82, 26.49]]], ["NIGEL", "00:00:26:25", "(OFF/ON) Bien. / ¡Miren lo que trajo la tienda de rebajas! //", [[26.83, 27.3], [27.42, 29.96]]], ["MIRANDA", "00:00:30:04", "(ON) Disculpen. / ¿Quién es? / ¿La conoces? / ¿La conozco? //", [[30.14, 30.7], [31.12, 31.85], [32.03, 32.91], [33.12, 33.9]]]]}]}]},
  {n:"Isla de la Narración",z:1,c:"Clase 2 · Voice over",h1:"#5b3cf5",h2:"#7ad7ff",ico:"isle",levels:[
   {t:"w",n:"Calentamiento",sub:"Video de la clase + aire de narrador",w:["resp","shh","speed"]},
   {t:"g",n:"Globo de aire",sub:"Aire parejo sobre el mar",g:"globo"},
@@ -304,7 +307,7 @@ window.WORLDS=[
   {t:"g",n:"Voz sobre voz",sub:"Entra cuando baja el original",g:"vsv"},
   {t:"a",n:"Adaptación y preguntas",sub:"5 chistes del mundo + 5 preguntas"},
   {t:"x",n:"Grabación final",sub:"Ejercicio 1 en cabina + reto de actuación",ex:[
-   {n:"Ejercicio 1",sub:"Voice over documental · 1N 2H",f:["Respiración","Articulación","Dicción"],warm:"shh",lines:[["NARRADORA","00:00:01:00","El café está entre las bebidas más populares del mundo. / Pero el cambio climático amenaza su producción. //"],["CAFICULTOR","00:00:12:00","Hay precios que de ninguna manera / hacen justicia al trabajo que implica cultivar café. //"],["NARRADORA","00:00:20:00","¿Cómo se pueden salvar los medios de vida de millones de caficultores, / y con ellos, / nuestro capuchino y nuestro expreso? //"]]}]}]},
+   {n:"Ejercicio 1",sub:"Voice over documental · 1N 2H",f:["Respiración","Articulación","Dicción"],warm:"shh",lines:[["NARRADORA", "00:00:01:12", "El café está entre las bebidas más populares del mundo. / Pero el cambio climático amenaza su producción. //", [[1.39, 4.3], [4.48, 6.68]]], ["CAFICULTOR", "00:00:11:19", "Hay precios que de ninguna manera / hacen justicia al trabajo que implica cultivar café. //", [[11.63, 13.9], [14.0, 16.9]]], ["NARRADORA", "00:00:19:27", "¿Cómo se pueden salvar los medios de vida de millones de caficultores, / y con ellos, / nuestro capuchino y nuestro expreso? //", [[19.89, 23.7], [25.26, 26.09], [26.32, 28.6]]]]}]}]},
  {n:"Volcán de Emociones",z:2,c:"Clase 3 · Doblaje emocional",h1:"#d6246e",h2:"#ffb547",ico:"volcano",levels:[
   {t:"w",n:"Calentamiento",sub:"Video de la clase + golpes y trinos",w:["box","resp","trill"]},
   {t:"g",n:"Termómetro emocional",sub:"La intensidad exacta, del 1 al 5",g:"termo"},
@@ -313,7 +316,7 @@ window.WORLDS=[
   {t:"a",n:"Adaptación y preguntas",sub:"5 chistes del mundo + 5 preguntas"},
   {t:"x",n:"Grabación final",sub:"Ejercicios 1 y 2 en cabina + reto de actuación",ex:[
    {n:"Ejercicio 1",sub:"Anime · 1M 2H",f:["Ritmo","Emoción","Intención"],warm:"box",lines:[["KUSHINA","00:00:00:00","(OFF) ¡Ya sal, Menma! / ¡Te dije que la cena está servida! //"],["NARUTO","00:00:04:05","(OFF) ¡Déjame en paz! / ¿Quieres? // (GESTOS)"],["KUSHINA","00:00:11:03","¡Estás a cientos de años de empezar a desobedecerme, niño! //"],["MINATO","00:00:16:15","¡No vale la pena, Menma! / ¡No le llaman el habanero rojo a tu madre por nada! //"]]},
-   {n:"Ejercicio 2",sub:"Discurso de anime · 1N 1H",f:["Discurso","Gestos"],warm:"resp",lines:[["WALTER","00:00:10:00","Señorita Seras, / inicie el ataque frontal de apoyo. //"],["SERAS","00:00:16:00","(GESTO) ¡Sí! //"],["ALUCARD","00:00:30:00","Cuando dispares, / asegúrate de apuntar solo al corazón / o a la cabeza. //"]]}]}]},
+   {n:"Ejercicio 2",sub:"Discurso de anime · 1N 1H",f:["Discurso","Gestos"],warm:"resp",lines:[["WALTER", "00:00:10:16", "Señorita Seras, / inicie el ataque frontal de apoyo. //", [[10.54, 11.53], [12.27, 15.4]]], ["SERAS", "00:00:16:19", "(GESTO) ¡Sí! //", [[16.62, 17.76]]], ["ALUCARD", "00:00:29:27", "Cuando dispares, / asegúrate de apuntar solo al corazón / o a la cabeza. //", [[29.9, 31.16], [31.69, 33.6], [33.65, 34.71]]]]}]}]},
  {n:"Montaña Épica",z:3,c:"Clase 4 · ADR y narración épica",h1:"#b8580f",h2:"#ffd447",ico:"mount",levels:[
   {t:"w",n:"Calentamiento",sub:"Video de la clase + pulmón de acero",w:["shh","resp","hum"]},
   {t:"g",n:"Escalada de un aliento",sub:"Frases largas sin respirar",g:"escalada"},
@@ -322,7 +325,7 @@ window.WORLDS=[
   {t:"a",n:"Adaptación y preguntas",sub:"5 chistes del mundo + 5 preguntas"},
   {t:"x",n:"Grabación final",sub:"Ejercicios 1 y 2 en cabina + reto de actuación",ex:[
    {n:"Ejercicio 1",sub:"Narración épica · narrador",f:["Aire para frases largas","Intención"],warm:"shh",lines:[["NARRACIÓN","00:00:05:10","El mundo entero ha recibido la noticia de Cell / y está realmente conmocionado. //"],["NARRACIÓN","00:00:12:20","Finalmente, / la policía y el ejército de todos los países / se dieron cuenta de que Cell es un enemigo invencible / y no pueden hacer nada al respecto. //"]]},
-   {n:"Ejercicio 2",sub:"Voz en off noir · 1M 1H",f:["Evocativo","Poético"],warm:"hum",lines:[["HOMBRE 1","00:00:01:00","Estás cansada de huir. / Estás lista para enfrentar lo que tengas que enfrentar. / Y no quieres enfrentarlo sola. //"],["MUJER","00:00:12:00","No. / No quiero enfrentarlo sola. //"]]}]}]},
+   {n:"Ejercicio 2",sub:"Voz en off noir · 1M 1H",f:["Evocativo","Poético"],warm:"hum",lines:[["HOMBRE 1", "00:00:01:13", "Estás cansada de huir. / Estás lista para enfrentar lo que tengas que enfrentar. / Y no quieres enfrentarlo sola. //", [[1.42, 2.6], [5.8, 7.85], [9.16, 10.79]]], ["MUJER", "00:00:12:23", "No. / No quiero enfrentarlo sola. //", [[12.78, 13.48], [14.92, 16.49]]]]}]}]},
  {n:"Valle Neutro",z:4,c:"Clase 5 · Español neutro",h1:"#0e8f86",h2:"#5fe3a1",ico:"valley",levels:[
   {t:"w",n:"Calentamiento",sub:"Video de la clase + lengua veloz",w:["bigidi","speed","vocal"]},
   {t:"g",n:"Trabalenguas turbo",sub:"Dicción y velocidad con reconocimiento de voz",g:"lengua"},
@@ -331,7 +334,7 @@ window.WORLDS=[
   {t:"a",n:"Adaptación y preguntas",sub:"5 chistes del mundo + 5 preguntas"},
   {t:"x",n:"Grabación final",sub:"Ejercicios 1 y 2 en cabina + reto de actuación",ex:[
    {n:"Ejercicio 1",sub:"Comedia · 3H",f:["Ritmo","Intención","D6"],warm:"speed",lines:[["DORIAN","00:00:00:20","¡Quiero saber dónde está mi dinero! / ¡Y quiero saberlo ahora! //"],["LA MÁSCARA","00:00:08:00","Muy bien. / Tiene diecisiete punto cinco por ciento en bonos amortizados durante el año fiscal… //"],["LA MÁSCARA","00:00:31:20","¡Toro! (GESTOS) / ¡Gracias! (GESTOS) / ¡Me diste, amigo! //"]]},
-   {n:"Ejercicio 2",sub:"Animación para adultos · 1M 1H",f:["Ritmo","Emoción"],warm:"vocal",lines:[["ALASTOR","00:00:05:20","(GESTO) ¡Charlie! / ¡Eres un absoluto desastre! //"],["CHARLIE","00:00:09:00","(GESTO) ¡Lárgate, Alastor! //"],["ALASTOR","00:00:25:00","¿Qué chistes? //"]]}]}]},
+   {n:"Ejercicio 2",sub:"Animación para adultos · 1M 1H",f:["Ritmo","Emoción"],warm:"vocal",lines:[["ALASTOR", "00:00:05:04", "(GESTO) ¡Charlie! / ¡Eres un absoluto desastre! //", [[5.13, 7.15], [7.43, 8.31]]], ["CHARLIE", "00:00:08:13", "(GESTO) ¡Lárgate, Alastor! //", [[8.45, 10.01]]], ["ALASTOR", "00:00:25:17", "¿Qué chistes? //", [[25.55, 26.53]]]]}]}]},
  {n:"Galaxia Educa",z:5,c:"Clase 6 · Educativo, AD e IA",h1:"#2f6be0",h2:"#ff7ae0",ico:"galaxy",levels:[
   {t:"w",n:"Calentamiento",sub:"Video de la clase + voz que enseña",w:["vocal","trill","hum"]},
   {t:"g",n:"Montaña rusa de entonación",sub:"Pregunta, afirmación o exclamación",g:"pregunta"},
@@ -339,7 +342,7 @@ window.WORLDS=[
   {t:"g",n:"Detector de IA",sub:"Demuestra que tu voz es humana",g:"ia"},
   {t:"a",n:"Adaptación y preguntas",sub:"5 chistes del mundo + 5 preguntas"},
   {t:"x",n:"Grabación final",sub:"Ejercicios 1 y 2 en cabina + certificado",ex:[
-   {n:"Ejercicio 1",sub:"Infantil · 4 personajes",f:["Ritmo","Tono","Personificación"],warm:"vocal",lines:[["DORA","00:00:00:25","Hi (Jai), / I'm (Aim) Dora. //"],["BOTAS","00:00:02:10","¡Y yo, / soy Botas! //"],["DORA","00:00:10:25","¿Les gusta hacer dibujos? //"],["[TODOS]","00:00:14:20","¡A nosotros también! //"]]},
+   {n:"Ejercicio 1",sub:"Infantil · Dora, Botas, Mapa y Mapita",f:["Ritmo","Tono","Personificación"],warm:"vocal",lines:[["DORA", "00:00:00:16", "Hi (Jai), / I'm (Aim) Dora. //", [[0.53, 1.2], [1.25, 2.26]]], ["BOTAS", "00:00:02:11", "¡Y yo, / soy Botas! //", [[2.35, 2.8], [2.85, 3.44]]], ["DORA", "00:00:03:19", "Y estamos aquí con nuestros amigos / Mapa / y Mapita. //", [[3.65, 5.3], [5.35, 5.88], [6.41, 8.09]]], ["MAPA", "00:00:08:14", "¡Hola! //", [[8.46, 9.14]]], ["MAPITA", "00:00:09:12", "¡Hola! //", [[9.39, 10.09]]], ["DORA", "00:00:10:28", "¿Les gusta hacer dibujos? //", [[10.92, 12.7]]], ["[TODOS]", "00:00:14:27", "¡A nosotros también! //", [[14.9, 16.24]]], ["MAPA", "00:00:17:06", "He estado enseñándole a Mapita a hacer dibujos / que puedan ayudarnos en nuestras aventuras. / Él puede hacer toda clase de dibujos. //", [[17.19, 19.53], [19.64, 21.8], [22.27, 24.4]]], ["MAPITA", "00:00:26:26", "¡Sí, miren! / ¡Aquí tienen uno! //", [[26.87, 27.9], [28.0, 29.48]]], ["DORA", "00:00:29:29", "¿A quién dibujó Mapita? //", [[29.96, 31.54]]], ["DORA", "00:00:34:03", "¡A Botas, / correcto! //", [[34.11, 34.6], [34.65, 35.2]]], ["MAPITA", "00:00:35:10", "¿Cómo se ve, Dora? //", [[35.33, 36.94]]], ["DORA", "00:00:37:24", "Mapita, / creo que a tu dibujo aún le faltan algunas cosas. //", [[37.8, 38.83], [39.12, 41.88]]], ["DORA", "00:00:42:15", "Miren atentamente el dibujo de Mapita. //", [[42.5, 44.93]]], ["DORA", "00:00:45:22", "¡Le falta la cola de mono! //", [[45.73, 47.55]]], ["BOTAS", "00:00:48:12", "(GESTO) ¡Ji, ji, ji! //", [[48.41, 49.35]]], ["DORA", "00:00:49:28", "¿Qué otra cosa le falta? //", [[49.93, 51.3]]], ["DORA", "00:00:53:23", "¡Correcto! / ¡Las botas rojas! //", [[53.78, 54.64], [54.77, 55.64]]], ["BOTAS", "00:00:57:04", "¡Botas no es Botas sin su cola de mono / y sus botas rojas! //", [[57.14, 59.62], [59.76, 60.68]]], ["MAPITA", "00:01:01:02", "¡Lo arreglaré! //", [[61.07, 62.07]]], ["MAPITA", "00:01:05:12", "¡Lo tengo, / lo tengo! //", [[65.41, 65.95], [66.0, 66.65]]], ["DORA", "00:01:07:16", "Ahora el dibujo es igual a Botas. //", [[67.54, 69.51]]], ["BOTAS", "00:01:11:13", "¡Sí! / ¡Muchas gracias, Mapita! //", [[71.43, 71.9], [72.0, 73.59]]], ["BOTAS", "00:01:14:07", "¡Ese es un buen dibujo! //", [[74.22, 76.54]]]]},
    {n:"Ejercicio 2",sub:"Audiodescripción · narrador",f:["Accesibilidad","Voz neutra"],warm:"speed",lines:[["NARRADOR (V.O.)","00:00:15:10","Un ladrón se acerca a la niña. / Arrebata su bolso / y se aleja corriendo hacia un callejón. //"],["NARRADOR (V.O.)","00:00:24:00","Coco, su perro, se altera. / La niña trata de detenerlo. //"]]}]}]},
  {n:"Isla Arcade",z:7,c:"Isla extra · Juega con tu voz",h1:"#2fbf8f",h2:"#ffd447",ico:"arcade",arcade:1,levels:[
   {t:"g",n:"Reto de velocidad CPS-V",sub:"Sin audio: lee al tiempo exacto del nivel",g:"cpsaudio"},
@@ -349,7 +352,7 @@ window.WORLDS=[
 ];
 
 </script><script>
-/* Motor de adaptación: métrica (sílabas fonéticas con sinalefa), labiales (B/V/P/M), regionalismos y gramática */
+/* Motor de adaptación: métrica (sílabas gramaticales, sin sinalefa), labiales (B/V/P/M), regionalismos y gramática */
 window.ADAPT=(function(){
 const V="aeiouáéíóúü",STRONG="aeoáéóíú";/* í ú acentuadas rompen diptongo: se tratan como fuertes */
 const clean=s=>String(s).replace(/\((?:ON|OFF|G|GESTOS?|OFF\/ON)\)/gi," ").replace(/\([^)]*\)/g," ").replace(/[\/]+/g," | ").replace(/\[[^\]]*\]/g," ");
@@ -366,7 +369,7 @@ function analyze(text){const raw=clean(text);const toks=raw.match(/[A-Za-zÁÉÍ
   const {s,nuc}=wordNuclei(t);if(!nuc.length){prevEndV=false;return}
   if(pend){groups++;pend=false}
   const startsV=V.includes(s[0])||(s[0]==="h"&&V.includes(s[1]||""));
-  let base=syl;if(prevEndV&&startsV){base=syl-1}/* sinalefa */
+  let base=syl;/* sin sinalefa: se cuenta como al dar palmadas, sílaba por sílaba */
   s.split("").forEach((c,ci)=>{if("bvpm".includes(c)){let k=nuc.findIndex(n=>n>ci);if(k<0)k=nuc.length-1;lab.push(base+k)}});
   nuc.forEach((n,k)=>{let e=n;while(e<s.length&&V.includes(s[e])&&(k+1>=nuc.length||e<nuc[k+1]))e++;const c=vcls(s.slice(n,e));const at=base+k;
    if(vow[at]===undefined)vow[at]=c;else if(c==="A"||(c==="E"&&vow[at]==="I"))vow[at]=c});
@@ -628,9 +631,9 @@ const C=(cont,fl,pais,src,who,on,og,lit,ctx,hum,m,v,d,fig)=>({cont,fl,pais,reg:`
 window.ADW=[
 /* ISLA 1 · CIUDAD LIP-SYNC (sitcom y comedia de oficina) */
 [C("América","🇧🇷","Brasil","Sitcom de amigos (Brasil)","LUCAS",1,"Ele é um pão-duro!","¡Él es un pan duro!","Llega la cuenta del restaurante y el amigo esconde la billetera.","Expresión idiomática",
- ["¡Es más tacaño que un candado!","«Pão-duro» es «tacaño» en Brasil. La comparación con el candado (no se abre nunca) mantiene la imagen graciosa y se entiende en todo el continente."],
+ ["¡Es un gran tacaño!","«Pão-duro» es «tacaño» en Brasil. «Tacaño» se entiende en todo el continente, «gran» le da la fuerza del remate y la frase dura lo mismo que la original."],
  ["¡Es un codo!","Muy gracioso en México y Centroamérica, pero en Sudamérica «codo» no significa tacaño."],
- ["¡Él es un pan duro!","Traducción literal: en español no tiene sentido y el público pensará en comida."],"Comparación hiperbólica"),
+ ["¡Él es un pan duro!","Traducción literal: en español no tiene sentido y el público pensará en comida."],"Hipérbole"),
  C("Europa","🇮🇹","Italia","Comedia familiar (Italia)","NONNA",1,"Non ha peli sulla lingua!","¡No tiene pelos en la lengua!","La abuela le dice al novio de su nieta que su peinado es horrible.","Expresión idiomática compartida",
  ["¡No tiene pelos en la lengua!","Aquí la traducción literal es la mejor: en español existe la misma expresión con el mismo sentido. Lección: no todo se cambia."],
  ["¡Es muy directa!","Correcta y neutra, pero pierde la imagen y el remate cómico."],
@@ -640,104 +643,104 @@ window.ADW=[
  ["¡Qué bonita estás!","Neutra y clara, pero pierde la referencia a la cara que el actor señala con las manos."],
  ["¡Tu cara es muy pequeña!","Literal: el público latino lo oirá como un comentario extraño, no como un piropo."],"Adaptación de referente cultural"),
  C("África","🇳🇬","Nigeria","Comedia de Nollywood (Nigeria)","MAMÁ ADA",1,"Wahala dey o!","¡Hay problemas, oh!","La mamá entra y ve el jarrón roto en el piso.","Exclamación popular (pidgin)",
- ["¡Ay, ahora sí se armó!","«Wahala dey» anuncia que viene un lío. «Se armó» se usa en casi todos los países y tiene la misma energía de remate."],
+ ["¡Ay, ya se armó!","«Wahala dey» anuncia que viene un lío. «Se armó» se usa en casi todos los países y tiene la misma energía de remate."],
  ["¡Hay problemas!","Correcta, pero suena a noticiero y no a mamá furiosa."],
  ["¡Wahala, oh!","Dejarlo sin traducir solo lo entiende quien conoce el pidgin nigeriano."],"Interjección de alarma"),
  C("Oceanía","🇦🇺","Australia","Sitcom de oficina (Australia)","DAZZA",1,"I'm flat out like a lizard drinking!","¡Estoy ocupado como una lagartija bebiendo!","Su jefa le pide otra tarea y él tiene cinco pantallas abiertas.","Comparación idiomática australiana",
- ["¡Estoy a mil, no tengo tiempo ni de respirar!","La lagartija que bebe (pegada al agua, sin moverse) es una imagen solo australiana. «Estar a mil» y «sin tiempo ni de respirar» se entienden en todo el continente."],
+ ["¡Estoy a mil, no tengo tiempo ni para respirar, jefa!","La lagartija que bebe (pegada al agua, sin moverse) es una imagen solo australiana. «Estar a mil» y «sin tiempo ni de respirar» se entienden en todo el continente."],
  ["Estoy muy ocupado.","Clara y neutra, pero sin chiste: el personaje es exagerado."],
  ["¡Estoy ocupado como una lagartija bebiendo!","Literal: nadie entiende qué tiene que ver la lagartija."],"Hipérbole")],
 /* ISLA 2 · NARRACIÓN (documental, publicidad y voice over) */
 [C("América","🇨🇦","Canadá, Quebec","Documental de oficios (Quebec)","NARRADORA",0,"Le salaire? C'est pas le Pérou!","¿El salario? ¡No es el Perú!","Se ven pescadores contando pocas monedas en el muelle.","Expresión idiomática con un país",
- ["¿El salario? No es ninguna fortuna.","«No es el Perú» viene de las riquezas de oro que Europa asoció con Perú. En Latinoamérica sonaría raro y hasta ofensivo para el público peruano."],
+ ["¿El salario? No es gran cosa.","«No es el Perú» viene de las riquezas de oro que Europa asoció con Perú. En Latinoamérica sonaría raro y hasta ofensivo para el público peruano."],
  ["¿El salario? No da para mucho.","Neutra y oral, buena opción para un voice over sencillo."],
  ["¿El salario? ¡No es el Perú!","Literal: confunde y puede incomodar a una parte del público."],"Metonimia (un país por la riqueza)"),
  C("Europa","🇩🇪","Alemania","Documental de viajes (Alemania)","TURISTA",0,"Ich verstehe nur Bahnhof.","Solo entiendo estación de tren.","Un turista escucha un dialecto en un mercado y no entiende nada.","Expresión idiomática",
- ["No entiendo ni jota.","Es la expresión equivalente en español. Como es voice over, importa la duración más que la boca: ambas frases son cortas."],
+ ["Yo no entiendo ni una jota.","Es la expresión equivalente en español. Como es voice over, importa la duración más que la boca: ocupa el mismo tiempo que la pista."],
  ["No entiendo nada.","Correcta, pero pierde el color coloquial del testimonio."],
  ["Solo entiendo estación de tren.","Literal: el espectador buscará un tren en la imagen."],"Idiomatismo equivalente"),
  C("Asia","🇮🇳","India","Documental agrícola (India)","CAMPESINO",0,"Ab pachhtaye hot kya, jab chidiya chug gayi khet.","¿De qué sirve arrepentirse cuando los pájaros ya se comieron el campo?","En pantalla se ve un sembrado vacío y bandadas de aves.","Proverbio",
- ["¿De qué sirve lamentarse, si los pájaros ya se comieron la cosecha?","El proverbio funciona tal cual porque la imagen muestra el campo y los pájaros: la metáfora se ve. Solo se pule para que suene natural."],
+ ["¿De qué sirve lamentarse, cuando los pájaros ya se comieron la cosecha?","El proverbio funciona tal cual porque la imagen muestra el campo y los pájaros: la metáfora se ve. Solo se pule para que suene natural."],
  ["Ya no sirve llorar sobre la leche derramada.","Universal, pero no casa con lo que se ve: no hay leche en pantalla."],
  ["Ya fue, mano, ni modo.","Muy coloquial y regional para un testimonio de documental."],"Metáfora visual (proverbio)"),
- C("África","🇰🇪","Kenia","Documental de naturaleza (Kenia)","NARRADOR",0,"Haraka haraka haina baraka.","Prisa prisa no tiene bendición.","Una tortuga avanza lento mientras una liebre tropieza.","Proverbio suajili",
+ C("África","🇰🇪","Kenia","Documental de naturaleza (Kenia)","NARRADOR",0,"Haraka haraka haina baraka.","La prisa-prisa no tiene bendición.","Una tortuga avanza lento mientras una liebre tropieza.","Proverbio suajili",
  ["Vísteme despacio, que tengo prisa.","Es el refrán equivalente en español y suena natural en la voz de un narrador."],
  ["La prisa no trae nada bueno.","Clara y neutra, aunque menos memorable."],
- ["Prisa prisa no tiene bendición.","Literal: suena traducido y la repetición no funciona en español."],"Refrán equivalente"),
+ ["La prisa-prisa no tiene bendición.","Literal: suena traducido y la repetición no funciona en español."],"Refrán equivalente"),
  C("Oceanía","🇳🇿","Nueva Zelanda","Comercial de seguros (Nueva Zelanda)","KIWI",1,"Yeah nah, she'll be right!","Sí no, ¡ella estará bien!","El papá arregla el bote con cinta adhesiva y sonríe a cámara.","Jerga relajada (understatement)",
  ["Tranquilo, ¡esto sale bien!","«She'll be right» significa «todo va a salir bien» con actitud despreocupada. El chiste está en que el bote está mal arreglado."],
  ["Todo estará bien.","Correcta, pero muy formal para un papá relajado."],
  ["Sí no, ¡ella estará bien!","Literal: «ella» no se refiere a nadie y «sí no» confunde."],"Ironía por subestimación")],
 /* ISLA 3 · VOLCÁN DE EMOCIONES (anime, drama y familia) */
 [C("América","🇨🇺","Cuba","Telenovela juvenil (Cuba)","YANET",1,"¡Me cogió la guagua!","¡Me cogió el autobús!","Se despierta y ve que el examen empezó hace media hora.","Jerga + palabra tabú en otros países",
- ["¡Se me hizo tardísimo!","En Cuba significa «se me hizo tarde». Pero «coger» es vulgar en México y Argentina y «guagua» es «bebé» en Chile: hay que cambiar las dos palabras."],
+ ["¡Ay, se me hizo tarde!","En Cuba significa «se me hizo tarde». Pero «coger» es vulgar en México y Argentina y «guagua» es «bebé» en Chile: hay que cambiar las dos palabras."],
  ["¡Me dejó el autobús!","Neutra, pero cambia el sentido: ella no iba a tomar un bus."],
  ["¡Me cogió la guagua!","En varios países el público se reirá por otra razón: pierde la emoción de pánico."],"Adaptación por tabú lingüístico"),
  C("Europa","🇷🇺","Rusia","Drama familiar (Rusia)","KATIA",1,"Не вешай мне лапшу на уши! (Ne veshay mne lapshu na ushi!)","¡No me cuelgues fideos en las orejas!","Ella descubre que su hermano mintió sobre dónde estaba.","Expresión idiomática",
- ["¡No me vengas con cuentos!","Es la forma natural de decir «no me mientas» en todo el continente y tiene la misma fuerza de reclamo."],
+ ["¡A mí no me vengas con cuentos, hermano!","Es la forma natural de decir «no me mientas» en todo el continente y tiene la misma fuerza de reclamo."],
  ["¡Me estás mintiendo!","Clara, pero pierde el color de la expresión."],
  ["¡No me cuelgues fideos en las orejas!","Literal: el público se reirá de la imagen y no sentirá el enojo."],"Idiomatismo equivalente"),
  C("Asia","🇯🇵","Japón","Anime de familia (Japón)","HARU",1,"いただきます! (Itadakimasu!)","¡Recibo humildemente!","La familia, emocionada, se sienta a la mesa tras una pelea.","Ritual cultural",
- ["¡Gracias por la comida!","Conserva el sentido de gratitud del ritual japonés y casa con las manos juntas del personaje."],
+ ["¡Gracias por esta comida!","Conserva el sentido de gratitud del ritual japonés y casa con las manos juntas del personaje."],
  ["¡Buen provecho!","Muy natural, aunque en español se le dice a los demás y no es un agradecimiento."],
  ["¡Recibo humildemente!","Literal: suena solemne y extraño en una escena familiar."],"Adaptación de fórmula de cortesía"),
  C("África","🇪🇬","Egipto","Comedia dramática (Egipto)","MAMÁ",1,"!يا نهار أبيض (Ya nahar abyad!)","¡Oh, día blanco!","La mamá ve la libreta de calificaciones llena de rojo.","Interjección de sorpresa",
- ["¡No puede ser!","«Ya nahar abyad» es una exclamación de asombro. «¡No puede ser!» tiene la misma fuerza y sílabas parecidas."],
+ ["¡No, no puede ser!","«Ya nahar abyad» es una exclamación de asombro. «¡No, no puede ser!» tiene la misma fuerza y las mismas sílabas."],
  ["¡Ay, qué día!","Neutra, pero suena más a cansancio que a sorpresa."],
  ["¡Oh, día blanco!","Literal: no transmite ninguna emoción en español."],"Interjección equivalente"),
  C("Oceanía","🇫🇯","Fiyi","Comedia de pueblo (Fiyi)","SEMI",1,"Relax, bro, it's Fiji time!","Relájate, hermano, ¡es hora de Fiyi!","Llega dos horas tarde a la fiesta y todos lo miran enojados.","Estereotipo cultural del tiempo",
- ["Tranquilos, ¡llegué en hora latina!","«Fiji time» es llegar tarde sin estrés. La «hora latina» es la broma equivalente que el público latinoamericano reconoce y se ríe de sí mismo."],
+ ["Tranquilos, ¡que llegué en la hora latina!","«Fiji time» es llegar tarde sin estrés. La «hora latina» es la broma equivalente que el público latinoamericano reconoce y se ríe de sí mismo."],
  ["Tranquilos, ¡voy a mi ritmo!","Neutra y comprensible, pero sin el guiño cultural."],
  ["Relájate, hermano, ¡es hora de Fiyi!","Literal: casi nadie conoce la expresión y el chiste no llega."],"Sustitución de referente cultural")],
 /* ISLA 4 · MONTAÑA ÉPICA (épico, aventura y ADR) */
 [C("América","🇵🇪","Perú","Aventura épica (Perú)","COMPAÑERO",1,"¡Está chévere, causa!","¡Está chévere, causa!","El escudero ve el castillo enemigo por primera vez y sonríe.","Jerga regional",
- ["¡Está increíble, hermano!","«Causa» significa «amigo» solo en Perú. «Hermano» se entiende en todo el continente y conserva el cariño."],
+ ["¡Está genial, hermano!","«Causa» significa «amigo» solo en Perú. «Hermano» se entiende en todo el continente y conserva el cariño."],
  ["¡Está chévere, amigo!","«Chévere» se entiende en gran parte del continente, pero en algunos países suena muy caribeño para una épica."],
  ["¡Está chévere, causa!","Fuera de Perú «causa» confunde: suena a «motivo»."],"Adaptación de jerga"),
  C("Europa","🏴","Escocia","Epopeya de clanes (Escocia)","REY",1,"Lang may yer lum reek!","¡Que tu chimenea eche humo mucho tiempo!","El rey levanta la copa antes de la batalla final.","Brindis tradicional",
- ["¡Que nunca se apague tu fuego!","El brindis desea prosperidad (una casa con fuego encendido). «Que nunca se apague tu fuego» conserva la imagen y suena épico."],
+ ["¡Que jamás se apague el fuego en tu hogar!","El brindis desea prosperidad (una casa con fuego encendido). «Que jamás se apague el fuego en tu hogar» conserva la imagen y suena épico."],
  ["¡Larga vida y prosperidad!","Claro, pero recuerda a una saga de ciencia ficción y pierde la imagen del fuego."],
  ["¡Que tu chimenea eche humo mucho tiempo!","Literal: suena a broma doméstica en un momento solemne."],"Metáfora de prosperidad"),
  C("Asia","🇨🇳","China","Leyenda de artes marciales (China)","MAESTRO",1,"对牛弹琴 (Duì niú tán qín)","Tocarle el laúd a una vaca.","El maestro explica la técnica y el discípulo bosteza.","Proverbio (chengyu)",
- ["¡Es como hablarle a la pared!","Mismo sentido (hablar con quien no escucha) y muy usado en el continente. El público se ríe del discípulo."],
+ ["¡Es como hablarle a una pared!","Mismo sentido (hablar con quien no escucha) y muy usado en el continente. El público se ríe del discípulo."],
  ["Es como predicar en el desierto.","Correcta y más solemne, pero menos graciosa."],
  ["Es como tocarle el laúd a una vaca.","Literal: puede dar risa por lo raro, pero no se entiende el reclamo."],"Proverbio equivalente"),
  C("África","🇿🇦","Sudáfrica","Aventura de rescate (Sudáfrica)","GENERAL",1,"We attack now-now!","¡Atacamos ahora-ahora!","Las tropas se lanzan, pero el general se queda tomando té.","Malentendido de tiempo",
- ["¡Atacamos en un ratito!","En Sudáfrica «now-now» significa «dentro de un rato», no «ya». El chiste es que nadie entiende cuándo es."],
+ ["¡Atacaremos en un ratito!","En Sudáfrica «now-now» significa «dentro de un rato», no «ya». El chiste es que nadie entiende cuándo es."],
  ["¡Atacamos ahorita!","En México «ahorita» también puede ser «más tarde»: funciona allí, pero en otros países se entiende «ya»."],
  ["¡Atacamos ahora-ahora!","Literal: el público entiende «inmediatamente» y se pierde el chiste."],"Ambigüedad temporal"),
  C("Oceanía","🇼🇸","Samoa","Epopeya del océano (Samoa)","JEFE",1,"O le ala i le pule o le tautua.","El camino al poder es el servicio.","El viejo jefe entrega su bastón al joven navegante.","Proverbio",
- ["Quien quiere mandar, primero aprende a servir.","Suena a refrán en español, tiene ritmo de discurso épico y conserva la idea."],
+ ["Quien quiere mandar, primero debe servir.","Suena a refrán en español, tiene ritmo de discurso épico y conserva la idea."],
  ["El camino al poder es servir.","Literal y correcta, aunque más plana."],
  ["Pa' mandar hay que chambear.","Jerga regional que rompe la solemnidad del momento."],"Antítesis (mandar / servir)")],
 /* ISLA 5 · VALLE NEUTRO (comedia y español neutro) */
 [C("América","🇨🇱","Chile","Sketch de barrio (Chile)","PANCHO",1,"¿Cachai? ¡Voy al tiro!","¿Cachas? ¡Voy al tiro!","Le explica a su abuela cómo usar el celular y sale corriendo.","Jerga regional",
- ["¿Entiendes? ¡Voy enseguida!","«Cachai» (¿entiendes?) y «al tiro» (enseguida) son muy chilenos. La versión neutra conserva la prisa y el tono juvenil."],
+ ["¿Ya ves? ¡Voy volando!","«Cachai» (¿entiendes?) y «al tiro» (enseguida) son muy chilenos. «¿Ya ves?» y «voy volando» conservan la prisa y el tono juvenil con las mismas sílabas."],
  ["¿Me captas? ¡Voy de una!","Juvenil, pero «de una» es colombiano: cambia un regionalismo por otro."],
  ["¿Cachai? ¡Voy al tiro!","Fuera de Chile suena a disparo: confunde."],"Neutralización de jerga"),
  C("Europa","🇵🇹","Portugal","Comedia de vecinos (Portugal)","DONA ROSA",1,"Hoje ela está com os azeites!","¡Hoy ella está con los aceites!","La vecina tira la puerta y todos se esconden.","Expresión idiomática",
- ["¡Hoy amaneció con el pie izquierdo!","«Estar com os azeites» es estar de mal humor. «Levantarse con el pie izquierdo» es la expresión equivalente que todo el continente conoce."],
+ ["¡Amaneció con el pie izquierdo!","«Estar com os azeites» es estar de mal humor. «Levantarse con el pie izquierdo» es la expresión equivalente que todo el continente conoce."],
  ["¡Hoy está de mal humor!","Neutra y clara, sin chiste."],
  ["¡Hoy ella está con los aceites!","Literal: suena a que está cocinando."],"Idiomatismo equivalente"),
  C("Asia","🇵🇭","Filipinas","Comedia de oficina (Filipinas)","JOMAR",1,"Bahala na!","¡Que sea lo que sea!","Entra a la entrevista de trabajo sin haber preparado nada.","Expresión de fatalismo alegre",
- ["¡Que sea lo que Dios quiera!","Es la frase que en Latinoamérica se dice antes de lanzarse a algo sin control. Misma actitud de valentía cómica."],
+ ["¡Sea lo que Dios quiera!","Es la frase que en Latinoamérica se dice antes de lanzarse a algo sin control. Misma actitud de valentía cómica."],
  ["¡Ya veremos!","Neutra, pero suena más tranquila que valiente."],
  ["¡Bahala na!","Sin traducir: solo lo entiende el público filipino."],"Fórmula equivalente"),
  C("África","🇲🇦","Marruecos","Comedia familiar (Marruecos)","YASMÍN",1,"Inshallah, mama…","Si Dios quiere, mamá…","La mamá le pide ordenar el cuarto; ella sigue con el celular.","Evasiva cortés",
- ["Sí, mamá… en un ratito.","El chiste es la evasiva: «inshallah» aquí significa «tal vez nunca». «En un ratito» con tono perezoso hace el mismo efecto en todo el continente."],
+ ["Ya voy, mamá… ya voy.","El chiste es la evasiva: «inshallah» aquí significa «tal vez nunca». «Ya voy… ya voy» con tono perezoso hace el mismo efecto en todo el continente."],
  ["Si Dios quiere, mamá…","También se usa como evasiva en Latinoamérica, pero algunas audiencias la oirán como respuesta religiosa."],
  ["Inshallah, mamá…","Sin traducir: se pierde el juego de la evasiva."],"Ironía por evasiva"),
  C("Oceanía","🌺","Hawái","Comedia de playa (Hawái)","TÍO KEKOA",1,"Come, brah, we go talk story!","¡Ven, hermano, vamos a hablar historia!","El tío invita al surfista a sentarse a conversar en la arena.","Jerga local (pidgin hawaiano)",
- ["¡Ven, hermano, vamos a conversar un rato!","«Talk story» es charlar largo y tendido. La versión neutra conserva la calidez del tío."],
+ ["¡Ven, hermano, vamos a charlar un rato!","«Talk story» es charlar largo y tendido. La versión neutra conserva la calidez del tío."],
  ["¡Ven, hermano, vamos a echar chisme!","Graciosa, pero «chisme» cambia el sentido a hablar de otros."],
  ["¡Ven, hermano, vamos a hablar historia!","Literal: suena a clase de historia."],"Neutralización de jerga")],
 /* ISLA 6 · GALAXIA EDUCA (infantil y educativo) */
-[C("América","🇵🇷","Puerto Rico","Serie infantil de títeres (Puerto Rico)","GALLINA LOLA",1,"¡Ay bendito, se cayó el pollito!","¡Ay bendito, se cayó el pollito!","El pollito resbala en el charco y la gallina corre a ayudarlo.","Interjección de ternura regional",
- ["¡Ay, pobrecito, se cayó el pollito!","«¡Ay bendito!» es compasión en Puerto Rico. «Pobrecito» se entiende en todo el continente y mantiene la rima con «pollito»."],
- ["¡Ay bendito, se cayó el pollito!","Se entiende en el Caribe, pero en otros países suena a exclamación religiosa."],
- ["¡Ay, qué chévere, se cayó el pollito!","Cambia la emoción: parece que se alegra de la caída."],"Rima interna"),
+[C("América","🇵🇷","Puerto Rico","Serie infantil de títeres (Puerto Rico)","GALLINA LOLA",1,"¡Ay, bendito! ¡Se me cayó el pollito!","¡Ay, bendito! ¡Se me cayó el pollito!","El pollito resbala en el charco y la gallina corre a ayudarlo.","Interjección de ternura regional",
+ ["¡Pobrecito! ¡Se me cayó el pollito!","«¡Ay bendito!» es compasión en Puerto Rico. «Pobrecito» se entiende en todo el continente y mantiene la rima con «pollito»."],
+ ["¡Ay, bendito! ¡Se me cayó el pollito!","Se entiende en el Caribe, pero en otros países suena a exclamación religiosa."],
+ ["¡Qué chévere! ¡Se me cayó el pollito!","Cambia la emoción: parece que se alegra de la caída."],"Rima interna"),
  C("Europa","🇮🇪","Irlanda","Programa de ciencias (Irlanda)","NIAMH",1,"Ah, it's grand!","¡Ah, está grandioso!","El volcán de bicarbonato se desborda sobre la mesa y ella sonríe nerviosa.","Falso amigo (grand = está bien)",
- ["Eh… ¡todo bajo control!","En Irlanda «grand» significa «está bien, normal». El chiste es decir que todo está bien mientras todo explota."],
+ ["¡Todo bajo control!","En Irlanda «grand» significa «está bien, normal». El chiste es decir que todo está bien mientras todo explota."],
  ["Está bien.","Correcto, pero sin la ironía del momento."],
  ["¡Ah, está grandioso!","Falso amigo: parece que celebra el desastre."],"Ironía por falso amigo"),
  C("Asia","🇻🇳","Vietnam","Fábula animada (Vietnam)","BÚFALO",1,"Ăn cháo đá bát!","¡Comer la sopa y patear el plato!","El mono come la fruta del búfalo y luego se burla de él.","Proverbio",
@@ -745,11 +748,11 @@ window.ADW=[
  ["¡Eso es ser malagradecido!","Clara para niños, aunque pierde la imagen del refrán."],
  ["¡Comiste la sopa y pateaste el plato!","Literal: los niños verán solo una travesura con el plato."],"Refrán equivalente"),
  C("África","🇸🇳","Senegal","Serie infantil (Senegal)","ABUELA FATOU",1,"Ici, c'est la teranga!","¡Aquí es la teranga!","La abuela recibe a los niños nuevos del barrio con jugo y pan.","Valor cultural (hospitalidad)",
- ["¡Aquí, mi casa es tu casa!","«Teranga» es la hospitalidad senegalesa. «Mi casa es tu casa» es la frase latinoamericana con el mismo valor y los niños la conocen."],
+ ["¡Mi casa es tu casa!","«Teranga» es la hospitalidad senegalesa. «Mi casa es tu casa» es la frase latinoamericana con el mismo valor y los niños la conocen."],
  ["¡Aquí todos son bienvenidos!","Neutra y clara, aunque menos cálida."],
  ["¡Aquí es la teranga!","Sin traducir: la palabra no le dice nada al público infantil."],"Adaptación de valor cultural"),
  C("Oceanía","🇦🇺","Australia","Documental infantil (Australia)","PRESENTADOR",1,"A platypus lays eggs? Fair dinkum!","¿El ornitorrinco pone huevos? ¡Justo dinkum!","El presentador abre los ojos con sorpresa frente al ornitorrinco.","Jerga australiana",
- ["¿El ornitorrinco pone huevos? ¡¿En serio?!","«Fair dinkum» es «¡de verdad!». «¡¿En serio?!» tiene la misma sorpresa y abre la boca en la E, igual que el actor."],
+ ["¿El ornitorrinco pone huevos? ¡¿Es en serio?!","«Fair dinkum» es «¡de verdad!». «¡¿Es en serio?!» tiene la misma sorpresa y abre la boca en la E, igual que el actor."],
  ["¿El ornitorrinco pone huevos? ¡De verdad!","Correcta, aunque suena a afirmación si no se exagera la entonación."],
  ["¿El ornitorrinco pone huevos? ¡Justo dinkum!","Literal: una palabra inventada para el público latino."],"Interjección equivalente")]
 ];
@@ -954,6 +957,8 @@ HIG:[
  "La mandíbula suelta articula mejor que la mandíbula apretada.",
  "Proyectar es enviar el sonido lejos con resonancia, no subir el volumen con el cuello."
 ],
+/* higiene y cuidado vocal y bucal por isla: 12 consejos propios por isla, ninguno repetido entre islas */
+HIGW:[["Bebe agua a sorbos pequeños antes y durante la sesión: las cuerdas vocales vibran mejor hidratadas.", "Evita carraspear: golpea las cuerdas vocales. Traga saliva o toma un sorbo de agua.", "Cepilla tus dientes y tu lengua antes de grabar: una boca limpia hace menos chasquidos en el micrófono.", "Una manzana verde antes de grabar ayuda a reducir la saliva espesa y los ruidos de boca.", "Evita los lácteos justo antes de la cabina: espesan la saliva y enturbian la dicción.", "Hidrata los labios con bálsamo: los labios secos suenan en las P, B y M.", "Calienta la voz al menos cinco minutos antes de grabar; en frío se lesiona con más facilidad.", "Mantén el agua a temperatura ambiente: muy fría tensa la musculatura de la garganta.", "Relaja la mandíbula con un bostezo suave antes de cada toma: abre espacio sin forzar.", "No hables por encima de tu volumen cómodo para escucharte en los audífonos; mejor sube la mezcla.", "Si tienes la boca seca, respira por la nariz entre líneas: la nariz humedece el aire.", "Usa hilo dental a diario: las encías sanas también cuidan tu herramienta de trabajo."], ["Inspira por la nariz entre frases: calienta, filtra y humedece el aire que llega a la laringe.", "Por cada hora de narración, descansa la voz diez minutos en silencio.", "No llenes los pulmones al máximo: con una inspiración cómoda y apoyo abdominal alcanza.", "El café y el té negro resecan: por cada taza, toma un vaso de agua.", "Narra con la espalda larga y los hombros sueltos: la postura libera la laringe.", "Si se te acaba el aire, no empujes el final de la frase con la garganta: marca una pausa y respira.", "Haz vahos de solo vapor de agua tibia unos minutos: hidratan las cuerdas vocales directamente.", "Evita las pastillas mentoladas antes de narrar: refrescan, pero resecan la mucosa.", "Un ambiente con buena humedad cuida tu voz; el aire acondicionado directo la reseca.", "Termina cada sesión larga con un zumbido suave de boca cerrada para enfriar la voz.", "Enjuágate la boca con agua después del café: cuidas el esmalte y evitas la saliva pegajosa.", "Lee con el texto a la altura de los ojos: bajar la cabeza comprime la garganta."], ["Los gritos se actúan con apoyo abdominal y garganta abierta, nunca apretando el cuello.", "Si sientes ardor, picor o dolor al emitir, detente: el dolor no es parte del entrenamiento.", "Después de una escena de gritos, descansa en silencio el mismo tiempo que gritaste.", "El llanto y la risa actuados nacen del aire y del diafragma; la laringe solo acompaña.", "Tras un esfuerzo vocal fuerte, sopla suave por un pitillo dentro de un vaso con agua: descarga las cuerdas vocales.", "No grabes escenas de esfuerzo con la voz ya ronca: una lesión pequeña puede crecer.", "Suelta el cuello con giros lentos antes de las tomas intensas: la tensión del cuello aprieta la laringe.", "Evita el alcohol antes de grabar: deshidrata y adormece la señal de alerta de la garganta.", "Graba los gritos al final de la sesión, cuando ya está hecho el resto del trabajo.", "Un susurro forzado cansa más que una voz suave: para la intimidad usa poco volumen, pero con voz.", "Si te emocionas de verdad y se te cierra la garganta, respira profundo y toma agua antes de repetir.", "La voz rasgada de un personaje se logra con resonancia y actitud, no raspando las cuerdas vocales."], ["Proyectar es enviar la voz con resonancia, no subir el volumen con el cuello.", "Los zumbidos con M, N y NG masajean las cuerdas vocales: úsalos para calentar y para enfriar.", "Para la voz grave no empujes la laringe hacia abajo: relaja y deja resonar el pecho.", "Duerme siete u ocho horas: la voz épica necesita cuerdas vocales descansadas.", "Evita hablar fuerte en lugares con ruido; es el abuso vocal más común fuera de la cabina.", "Antes de una frase larga, suelta los hombros: el aire baja mejor y no se tensa la garganta.", "No sostengas una nota o un grito hasta quedarte sin aire: el final sin apoyo lastima.", "Si vas a grabar mucho rato, cena liviano la noche anterior: el reflujo irrita la laringe.", "Evita comidas muy picantes o ácidas antes de grabar si sufres de acidez.", "El trino de labios («brrr») equilibra el aire y la voz: hazlo entre tomas exigentes.", "El humo del cigarrillo y del vapeador irrita y reseca las cuerdas vocales: aléjate de él.", "Tras una jornada épica, dale a tu voz un rato de silencio total antes de seguir hablando."], ["La lengua también se calienta: haz círculos con ella por dentro de los labios antes de los trabalenguas.", "Cepilla la lengua cada día: mejora la higiene bucal y la sensibilidad para articular.", "Mandíbula suelta y dientes separados: apretar los dientes ensucia la dicción y cansa.", "Si usas ortodoncia o retenedores, límpialos bien: la placa cambia la saliva y el sonido de las S.", "Articula con precisión, no con fuerza: exagerar con tensión fatiga los músculos de la cara.", "Visita al odontólogo cada seis meses: tus dientes forman parte de tu dicción.", "Evita los dulces pegajosos antes de grabar: dejan residuos y generan ruidos de boca.", "Si se te traba la lengua, baja la velocidad y toma agua: forzar la rapidez solo suma tensión.", "Masajea las mejillas y la articulación de la mandíbula con las yemas de los dedos antes de grabar.", "Las bebidas con gas pueden provocar eructos en plena toma: déjalas para después.", "Respira por la nariz mientras esperas tu entrada: la boca abierta se seca rápido.", "Un enjuague bucal sin alcohol cuida la boca sin resecar la mucosa."], ["Las voces infantiles se hacen con resonancia alta y sonrisa, sin apretar la garganta.", "Si un personaje te deja la garganta cansada, cambia la forma de hacerlo: una voz sana se puede repetir cien veces.", "Alterna personajes exigentes con tu voz natural para que la laringe descanse.", "Lávate las manos antes de tocar el micrófono, el antipop y los audífonos: la cabina es un espacio compartido.", "No compartas botella de agua ni antipop: así se cuidan todas las voces del estudio.", "Con gripa o laringitis no se graba: forzar una voz inflamada puede dejar una lesión.", "Una ronquera de más de dos semanas se revisa con fonoaudiología u otorrinolaringología.", "No tomes analgésicos para grabar con dolor de garganta: tapan la alarma y terminas forzando.", "El reposo vocal también es entrenamiento: programa ratos de silencio en tu día.", "Lleva un registro de cómo queda tu voz después de cada sesión: aprenderás a conocer tus límites.", "Antes de dormir evita las comidas pesadas: el reflujo nocturno amanece en tu voz.", "Una revisión de voz al año con un profesional es parte del oficio del actor de doblaje."], ["Juega con tu voz, pero para cuando la sientas cansada: los récords no valen una disfonía.", "Entre un juego y otro, toma un sorbo de agua y suelta los hombros.", "Si llevas más de media hora usando la voz sin parar, haz una pausa de cinco minutos en silencio.", "Estira el cuello y bosteza entre partidas: reinicia la musculatura de la laringe.", "Si compites, no grites para ganar: gana quien mejor apoya el aire.", "La voz rinde mejor de pie o sentado con la espalda larga, no recostado.", "Si tu voz suena distinta al final del día, es fatiga: hoy toca descanso.", "Aprovecha las pausas para respirar por la nariz y humedecer la garganta.", "Comer algo ligero antes de practicar evita los ruidos de estómago en el micrófono.", "Mantén limpia la rejilla del micrófono del teléfono: capta mejor y no tendrás que forzar la voz.", "Practica en un lugar silencioso: con ruido de fondo se tiende a subir el volumen sin darse cuenta.", "Cierra la práctica con un zumbido suave descendente: es el enfriamiento de tu voz."]],
 /* chequeo de garganta: qué se siente después del ejercicio */
 CHECK:[
  {k:"vib",t:"Vibración en la cara",ok:1},{k:"abd",t:"Trabajo en abdomen y costillas",ok:1},{k:"aire",t:"El aire me alcanzó",ok:1},{k:"lib",t:"Voz libre y suelta",ok:1},
@@ -1010,7 +1015,8 @@ const NN=["Do","Do#","Re","Re#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
 const nn=m=>{m=Math.round(m);return NN[(m%12+12)%12]+(Math.floor(m/12)-1)};
 const h2m=h=>69+12*Math.log2(h/440),m2h=m=>440*Math.pow(2,(m-69)/12);
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
-const tip=i=>D.HIG[i==null?Math.floor(Math.random()*D.HIG.length):i];
+/* consejo de higiene vocal: baraja propia de cada isla, sin repetir hasta agotarla */
+const TIPQ={};const tip=()=>{const w=Math.max(0,Math.min(D.HIGW.length-1,window.VEA_WI||0));if(!TIPQ[w]||!TIPQ[w].length)TIPQ[w]=D.HIGW[w].map((t,k)=>k).sort(()=>Math.random()-.5);return D.HIGW[w][TIPQ[w].pop()]};
 
 /* ---------- MOTOR DE MICRÓFONO ---------- */
 const MIC={ok:false,demo:false,base:-38,dl:0,dh:0,speak:false,f0n:0};
@@ -1039,10 +1045,10 @@ function pnoName(s){return PN[((s-36)/3)%4]+(Math.floor(s/12)-1)}
 function pnoLoad(){if(PNO.ld)return;PNO.ld=1;const c=actx();for(let s=36;s<=84;s+=3){const k=s;fetch("piano/"+pnoName(k)+".mp3").then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ko)=>c.decodeAudioData(a,ok,ko))).then(b=>PNO.buf[k]=b).catch(()=>{})}}
 function tone(m,t0,dur,vol=.18){const c=actx();pnoLoad();const s=Math.max(36,Math.min(84,36+3*Math.round((m-36)/3))),b=PNO.buf[s];
  if(!b)return toneSyn(m,t0,dur,vol);const t=c.currentTime+t0+.01,src=c.createBufferSource(),g=c.createGain();src.buffer=b;src.playbackRate.value=Math.pow(2,(m-s)/12);
- g.gain.setValueAtTime(vol*4.2,t);g.gain.setValueAtTime(vol*4.2,t+Math.max(.2,dur));g.gain.exponentialRampToValueAtTime(.0005,t+Math.max(.2,dur)+.5);src.connect(g).connect(c.destination);src.start(t);src.stop(t+Math.max(.2,dur)+.6)}
+ g.gain.setValueAtTime(vol*4.2,t);g.gain.setValueAtTime(vol*4.2,t+Math.max(.2,dur));g.gain.exponentialRampToValueAtTime(.0005,t+Math.max(.2,dur)+.5);src.connect(g).connect(VOUT(c));src.start(t);src.stop(t+Math.max(.2,dur)+.6)}
 function toneSyn(m,t0,dur,vol=.18){/* piano sintetizado: parciales con leve inarmonía, decaimiento por parcial y golpe de martillo */
  const c=actx(),f=m2h(m),t=c.currentTime+t0+.01,out=c.createGain(),lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.setValueAtTime(Math.min(14000,f*10),t);lp.frequency.exponentialRampToValueAtTime(Math.max(500,f*2.5),t+dur+.8);
- out.gain.setValueAtTime(vol*1.5,t);out.gain.setValueAtTime(vol*1.5,t+dur);out.gain.exponentialRampToValueAtTime(.0005,t+dur+.45);lp.connect(out).connect(c.destination);
+ out.gain.setValueAtTime(vol*1.5,t);out.gain.setValueAtTime(vol*1.5,t+dur);out.gain.exponentialRampToValueAtTime(.0005,t+dur+.45);lp.connect(out).connect(VOUT(c));
  const lowK=Math.max(.6,Math.min(2.2,262/f));[1,.55,.32,.22,.14,.09,.06,.04].forEach((a,i)=>{const n=i+1,o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f*n*Math.sqrt(1+.00035*n*n);
   const dk=(2.6*lowK)/(1+i*.55);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.004);g.gain.exponentialRampToValueAtTime(a*.35,t+.12);g.gain.exponentialRampToValueAtTime(Math.max(a*.002,.0001),t+dk+.12);
   o.connect(g).connect(lp);o.start(t);o.stop(t+dur+.6)});
@@ -1059,8 +1065,8 @@ function say(text,o={}){return new Promise(res=>{if(!window.speechSynthesis)retu
 function hum(pts,base,dur,vol=.16){/* pts [[t,semi|null]] -> glide */const c=actx(),o=c.createOscillator(),g=c.createGain();o.type="triangle";const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=900;const t=c.currentTime+.05;
  o.frequency.setValueAtTime(m2h(base+(pts[0][1]||0)),t);g.gain.setValueAtTime(0,t);
  pts.forEach(([x,s],i)=>{const tt=t+x*dur;if(s==null){g.gain.linearRampToValueAtTime(0,tt)}else{o.frequency.linearRampToValueAtTime(m2h(base+s),tt);g.gain.linearRampToValueAtTime(vol,tt+.04)}});
- g.gain.linearRampToValueAtTime(0,t+dur+.05);o.connect(f).connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.1)}
-function click(hi){const c=actx(),o=c.createOscillator(),g=c.createGain();o.frequency.value=hi?1500:1000;g.gain.setValueAtTime(.2,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.06);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.07)}
+ g.gain.linearRampToValueAtTime(0,t+dur+.05);o.connect(f).connect(g).connect(VOUT(c));o.start(t);o.stop(t+dur+.1)}
+function click(hi){const c=actx(),o=c.createOscillator(),g=c.createGain();VBEAT(hi);o.frequency.value=hi?660:440;g.gain.setValueAtTime(.09,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.06);o.connect(g).connect(VOUT(c));o.start();o.stop(c.currentTime+.07)}
 
 /* ---------- CSS ---------- */
 const CSS=`
@@ -1525,7 +1531,7 @@ function ac(){return X.MIC.ctx||(X.MIC.ctx=new (window.AudioContext||window.webk
 function sfx(k){try{if(k==="ok"){tone(79,0,.12,.09);tone(84,.09,.18,.09)}else if(k==="win"){[72,76,79,84].forEach((m,i)=>tone(m,i*.09,.25,.08))}else if(k==="bad"){tone(64,0,.16,.07);tone(60,.12,.3,.07)}else if(k==="tick")click(0);else if(k==="go")tone(84,0,.25,.1)}catch(e){}}
 /* voz "original" sintética (balbuceo con formantes): sirve como diálogo ajeno sin usar audio con derechos */
 function babble(t0,dur,{duck=null,duckTo=.25,vol=.12,f0=150}={}){const c=ac(),t=c.currentTime+t0,o=c.createOscillator(),bp=c.createBiquadFilter(),bp2=c.createBiquadFilter(),g=c.createGain(),m=c.createGain();o.type="sawtooth";
- bp.type="bandpass";bp.Q.value=4;bp2.type="bandpass";bp2.Q.value=6;o.connect(bp);o.connect(bp2);bp.connect(g);bp2.connect(g);g.connect(m).connect(c.destination);m.gain.setValueAtTime(vol,t);
+ bp.type="bandpass";bp.Q.value=4;bp2.type="bandpass";bp2.Q.value=6;o.connect(bp);o.connect(bp2);bp.connect(g);bp2.connect(g);g.connect(m).connect(VOUT(c));m.gain.setValueAtTime(vol,t);
  if(duck!=null){m.gain.setValueAtTime(vol,t+duck);m.gain.linearRampToValueAtTime(vol*duckTo,t+duck+.25)}
  let tt=t;g.gain.setValueAtTime(0,t);while(tt<t+dur){const syl=.12+Math.random()*.12,gap=Math.random()<.18?.18:.03;g.gain.linearRampToValueAtTime(1,tt+.03);bp.frequency.setValueAtTime(R([300,500,700,850]),tt);bp2.frequency.setValueAtTime(R([900,1200,1800,2300]),tt);o.frequency.setValueAtTime(f0*(1+(Math.random()-.5)*.25),tt);g.gain.linearRampToValueAtTime(.15,tt+syl);g.gain.linearRampToValueAtTime(0,tt+syl+gap*.5);tt+=syl+gap}
  g.gain.setValueAtTime(0,t+dur);o.start(t);o.stop(t+dur+.1);return()=>{try{o.stop()}catch(e){}}}
@@ -1537,7 +1543,7 @@ function result(o,cfg,key,score,title,rows,msg,again){score=Math.round(clamp(sco
  const best=X.ST.best[key]||0;if(score>best){X.ST.best[key]=score;X.save()}
  o.b.innerHTML=`<div style="text-align:center"><span class="kk">${esc(title)}</span><div class="gm-big g2-pop" style="margin:8px 0">${score}<small style="font-size:24px">/100</small></div><div class="g2-stars">${"★".repeat(score>=85?3:score>=60?2:score>=30?1:0)}${"☆".repeat(3-(score>=85?3:score>=60?2:score>=30?1:0))}</div><p>${score>best?"¡Nuevo récord!":"Récord: "+best}</p></div>
   <div class="gm-res">${rows.map(([a,b])=>`<div><strong>${esc(a)}</strong>${esc(b)}</div>`).join("")}</div>${msg?`<div class="gm-card">${esc(msg)}</div>`:""}<div data-ck></div><button class="gm-btn p" data-again>Jugar otra vez</button><div class="gm-tip">${esc(tip())}</div>`;
- check(o.b.querySelector("[data-ck]"));o.b.querySelector("[data-again]").onclick=again;const xp=Math.max(5,Math.min(40,Math.round(score/3)));cfg.onXP&&cfg.onXP(xp,`+${xp} XP`);cfg.onScore&&cfg.onScore(score,key);sfx(score>=60?"win":"ok")}
+ if(key!=="onoff"&&key!=="regio")check(o.b.querySelector("[data-ck]"));/* los Cazadores no usan la voz: sin chequeo de garganta */o.b.querySelector("[data-again]").onclick=again;const xp=Math.max(5,Math.min(40,Math.round(score/3)));cfg.onXP&&cfg.onXP(xp,`+${xp} XP`);cfg.onScore&&cfg.onScore(score,key);sfx(score>=60?"win":"ok")}
 const CSS=`.g2-count{position:absolute;inset:0;display:grid;place-items:center;background:#0f0619cc;z-index:4;text-align:center}.g2-count b{display:block;font-size:90px;line-height:1;animation:g2p .6s}.g2-count span{color:#cdb8f2;font-weight:700}
 @keyframes g2p{0%{transform:scale(1.8);opacity:0}100%{transform:scale(1);opacity:1}}.g2-pop{animation:g2p .5s}.g2-stars{color:#ffd447;font-size:26px;letter-spacing:4px}
 .g2-light{display:flex;gap:10px;justify-content:center;background:#07030d;border-radius:20px;padding:12px;margin:10px auto;width:fit-content}.g2-light i{width:46px;height:46px;border-radius:50%;background:#2a1747;transition:.15s}.g2-light i.r{background:#ff3b5c;box-shadow:0 0 22px #ff3b5c}.g2-light i.y{background:#ffd447;box-shadow:0 0 22px #ffd447}.g2-light i.g{background:#46e39a;box-shadow:0 0 22px #46e39a}
@@ -1689,7 +1695,7 @@ reg("termo","Termómetro emocional",function(host,cfg={}){const o=shell(host,cfg
 /* 3B. Erupción de esfuerzos estilo «ninja de frutas»: cada fruta pide un gesto de voz y tu voz la corta */
 const ERU={ha:["¡JA!","golpe corto","#ffd447"],air:["¡FFFUH!","explosión de aire: soplido fuerte, sin voz","#7ad7ff"],nng:["¡NNNGH!","esfuerzo de ½ a 1 s","#ff9a3c"],aah:["¡AAAAH!","caída: grito largo (más de 1 s)","#ff5c8a"]};
 const FRUT=["🍉","🍍","🥥","🍊","🍎","🍑","🥭","🍋"];
-function slashSnd(){try{const c=ac(),t=c.currentTime,n=c.createBuffer(1,Math.floor(c.sampleRate*.18),c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const src=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();src.buffer=n;bp.type="bandpass";bp.Q.value=2;bp.frequency.setValueAtTime(5000,t);bp.frequency.exponentialRampToValueAtTime(900,t+.17);g.gain.value=.35;src.connect(bp).connect(g).connect(c.destination);src.start(t)}catch(e){}}
+function slashSnd(){try{const c=ac(),t=c.currentTime,n=c.createBuffer(1,Math.floor(c.sampleRate*.18),c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const src=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();src.buffer=n;bp.type="bandpass";bp.Q.value=2;bp.frequency.setValueAtTime(5000,t);bp.frequency.exponentialRampToValueAtTime(900,t+.17);g.gain.value=.35;src.connect(bp).connect(g).connect(VOUT(c));src.start(t)}catch(e){}}
 reg("erupcion","Erupción de esfuerzos",function(host,cfg={}){const o=shell(host,cfg.duel?"Erupción · turno de "+cfg.duel:"Erupción de esfuerzos");
  intro(o,"ZONA 3 · DIAFRAGMA","Erupción de esfuerzos",`<p>El volcán lanza frutas. Cada fruta trae una orden de voz: haz ese esfuerzo con la voz y la cortas en el aire. Si la dejas caer, se pierde.</p><div class="gm-card" style="font-size:14px">${Object.values(ERU).map(e=>`<div><b style="color:${e[2]}">${e[0]}</b> · ${e[1]}</div>`).join("")}</div><div class="gm-card" style="font-size:13px">💪 Todos salen del abdomen, nunca de la garganta. Si raspa, baja la intensidad.</div>`,()=>calibrate(o,play));
  function play(){o.b.innerHTML=`<div class="gm-hud"><span data-sc>0 cortes</span><span data-cb></span><span data-lf>❤❤❤❤❤</span></div>`;const C=cvs(o,1.05);o.b.insertAdjacentHTML("beforeend",`<p data-s style="text-align:center;font-weight:700;min-height:24px">Prepárate…</p>`);demoBtn(o);
@@ -1802,9 +1808,9 @@ reg("reso","Eco de la montaña: resonadores",function(host,cfg={}){const o=shell
   if(st.tgt!=null&&st.m){const y0=H*.45,sy=v=>y0-(v-st.tgt)*6;x.strokeStyle="#ffd44788";x.setLineDash([6,6]);x.beginPath();x.moveTo(W*.1,y0);x.lineTo(W*.9,y0);x.stroke();x.setLineDash([]);x.fillStyle=Math.abs(st.m-st.tgt)<=1?"#5fe3a1":"#ff5c8a";x.beginPath();x.arc(W*.5,Math.max(10,Math.min(H-10,sy(st.m))),8,0,7);x.fill()}
   if(st.beats){st.beats.forEach((b,i)=>{const cx=W*(.1+i*.8/7),cy=H*.36;x.fillStyle=b===1?"#5fe3a1":b===2?"#ff5c8a":i===st.bi?"#ffd447":"#ffffff33";x.beginPath();x.arc(cx,cy,b?9:6+(i===st.bi?4:0),0,7);x.fill()})}
   x.textAlign="left"}
- function hn(m,at,dur,vol){try{const c=X.MIC.ctx||(hn.c=hn.c||new AudioContext()),t=c.currentTime+at+.02,g=c.createGain(),lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=650;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*1.6,t+.18);g.gain.setValueAtTime(vol*1.6,t+Math.max(.2,dur-.25));g.gain.linearRampToValueAtTime(0,t+dur);[["sawtooth",1],["triangle",.5]].forEach(([ty,k])=>{const os=c.createOscillator();os.type=ty;os.frequency.value=m2h(m)*k;os.connect(lp);os.start(t);os.stop(t+dur+.05)});lp.connect(g).connect(c.destination)}catch(e){}}
+ function hn(m,at,dur,vol){try{const c=X.MIC.ctx||(hn.c=hn.c||new AudioContext()),t=c.currentTime+at+.02,g=c.createGain(),lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=650;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*1.6,t+.18);g.gain.setValueAtTime(vol*1.6,t+Math.max(.2,dur-.25));g.gain.linearRampToValueAtTime(0,t+dur);[["sawtooth",1],["triangle",.5]].forEach(([ty,k])=>{const os=c.createOscillator();os.type=ty;os.frequency.value=m2h(m)*k;os.connect(lp);os.start(t);os.stop(t+dur+.05)});lp.connect(g).connect(VOUT(c))}catch(e){}}
  function echo(m){const mm=Math.max(40,Math.min(76,Math.round(m||55)));[0,.38,.76].forEach((d,i)=>hn(mm,d,.5,.14/(i+1)))}
- function drum(at,big){try{const c=X.MIC.ctx||new AudioContext(),t=c.currentTime+at,os=c.createOscillator(),g=c.createGain();os.type="sine";os.frequency.setValueAtTime(big?110:90,t);os.frequency.exponentialRampToValueAtTime(40,t+.25);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);os.connect(g).connect(c.destination);os.start(t);os.stop(t+.32)}catch(e){}}
+ function drum(at,big){try{const c=X.MIC.ctx||new AudioContext(),t=c.currentTime+at,os=c.createOscillator(),g=c.createGain();os.type="sine";os.frequency.setValueAtTime(big?110:90,t);os.frequency.exponentialRampToValueAtTime(40,t+.25);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);os.connect(g).connect(VOUT(c));os.start(t);os.stop(t+.32)}catch(e){}}
  function stage(){if(k>=5)return finale();const R=RESO[k];o.b.innerHTML=`<div class="gm-hud"><span>Piedra ${k+1}/5</span><span>🔥 ${lit.length} encendidas</span></div>`;const C=cvs(o,.62);scene(C,{});
   o.b.insertAdjacentHTML("beforeend",`<div class="gm-card"><b style="color:${R.c}">${esc(R.n)}</b><p style="font-size:14px;margin:6px 0 0"><b>Cómo:</b> ${esc(R.how)}</p><p style="font-size:13.5px;margin:6px 0 0"><b>Para qué:</b> ${esc(R.why)}</p><p style="font-size:14px;margin:6px 0 0"><b>🎯 Reto:</b> ${esc(R.task)}</p></div><p data-s style="text-align:center;font-weight:700"></p><button class="gm-btn p" data-go>🎙 Encender la piedra ${R.k}</button>`);demoBtn(o,()=>R.mode==="drum"?0:200);
   const sEl=o.b.querySelector("[data-s]");let tgt=null;
@@ -2144,7 +2150,7 @@ const VIDEO=i=>`videos/clase${i+1}.mp4`;
 
 /* ================= SONIDO: cortinas por isla e interfaz ================= */
 let AC=null,master=null,timer=null,curW=null,on=(()=>{try{return localStorage.getItem("vea_music")!=="0"}catch(e){return true}})(),step=0,nextT=0;
-function ctx(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.0;master.connect(AC.destination)}if(AC.state==="suspended")AC.resume();return AC}
+function ctx(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.0;master.connect(VOUT(AC))}if(AC.state==="suspended")AC.resume();return AC}
 const m2h=m=>440*Math.pow(2,(m-69)/12);
 function note(m,t,d,type="sine",v=.2,cut=2400){const c=AC,o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type=type;o.frequency.value=m2h(m);f.type="lowpass";f.frequency.value=cut;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+d+.05)}
 function noise(t,d,v=.1,fq=6000,type="highpass"){const c=AC,b=c.createBuffer(1,Math.floor(c.sampleRate*d),c.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type=type;f.frequency.value=fq;g.gain.value=v;s.connect(f).connect(g).connect(master);s.start(t)}
@@ -2165,7 +2171,7 @@ function music(w){curW=w==null?null:w;if(!on||curW==null){fade(0);return}ctx();i
 function fade(v){if(!AC)return;master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(v?.9:0,AC.currentTime,.35);if(!v)setTimeout(()=>{if(master.gain.value<.05&&timer&&(!on||curW==null)){clearInterval(timer);timer=null}},1400)}
 function toggle(){on=!on;try{localStorage.setItem("vea_music",on?"1":"0")}catch(e){}if(on){const w=curW;curW=null;music(w==null?"map":w)}else fade(0);return on}
 /* sonidos de interfaz */
-function ui(k){try{ctx();const t=AC.currentTime,g=AC.createGain();g.gain.value=1;const out=AC.destination;const n=(m,dt,d,ty="triangle",v=.12)=>{const o=AC.createOscillator(),e=AC.createGain();o.type=ty;o.frequency.value=m2h(m);e.gain.setValueAtTime(0,t+dt);e.gain.linearRampToValueAtTime(v,t+dt+.01);e.gain.exponentialRampToValueAtTime(.001,t+dt+d);o.connect(e).connect(out);o.start(t+dt);o.stop(t+dt+d+.05)};
+function ui(k){try{ctx();const t=AC.currentTime,g=AC.createGain();g.gain.value=1;const out=VOUT(AC);const n=(m,dt,d,ty="triangle",v=.12)=>{const o=AC.createOscillator(),e=AC.createGain();o.type=ty;o.frequency.value=m2h(m);e.gain.setValueAtTime(0,t+dt);e.gain.linearRampToValueAtTime(v,t+dt+.01);e.gain.exponentialRampToValueAtTime(.001,t+dt+d);o.connect(e).connect(out);o.start(t+dt);o.stop(t+dt+d+.05)};
  if(k==="tap")n(84,0,.08,"sine",.1);if(k==="select"){n(72,0,.15);n(79,.06,.2);n(84,.12,.3)}if(k==="back"){n(79,0,.12);n(72,.07,.2)}if(k==="star"){[84,88,91,96].forEach((m,i)=>n(m,i*.08,.35,"sine",.1))}if(k==="open"){const b=AC.createBuffer(1,AC.sampleRate*.45,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/a.length)*.6;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),e=AC.createGain();s.buffer=b;f.type="bandpass";f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(4000,t+.4);e.gain.value=.25;s.connect(f).connect(e).connect(out);s.start(t);n(91,.3,.5,"sine",.08)}
  if(k==="done"){[72,76,79,84,88].forEach((m,i)=>n(m,i*.07,.5,"triangle",.1))}}catch(e){}}
 return{AV,avatar,GUIDE,guide,TALE,QUIZ,ACT,VIDEO,music,toggle,ui,isOn:()=>on}})();
@@ -2209,7 +2215,7 @@ function renderMap(){const all=W.map((_,i)=>i),tot=W.reduce((a,w,i)=>a+doneIn(i)
  document.querySelectorAll(".wd").forEach(b=>{b.onmouseenter=()=>ST.ui("tap");b.onclick=()=>{ST.ui("open");if(b.dataset.t){flash(TRACK);openTrack()}else{flash(W[+b.dataset.i]);openWorld(+b.dataset.i)}}})}
 /* ---------- ISLA POR DENTRO ---------- */
 let WI=0;const MICRO=[[0,1],[2,3,4],[5]];
-function openWorld(i){WI=i;const w=W[i];document.body.style.setProperty("--h1",w.h1);document.body.style.setProperty("--h2",w.h2);const T=ST.TALE[i],d=doneIn(i),n=w.levels.length;
+function openWorld(i){WI=i;window.VEA_WI=i;const w=W[i];document.body.style.setProperty("--h1",w.h1);document.body.style.setProperty("--h2",w.h2);const T=ST.TALE[i],d=doneIn(i),n=w.levels.length;
  const beat=!T?null:d>=n?["DESENLACE",T.fin]:d>=2?["NUDO",T.nudo]:["INICIO",T.ini];
  $("banner").innerHTML=`${art(w,"b"+i).replace('class="art"','style="width:120px"')}<div><span class="kk" style="color:#fff">${esc(w.c)}</span><h2>${esc(w.n)}</h2><p>${d} de ${n} ítems · ${"★".repeat(starsOf(i))}${"☆".repeat(3-starsOf(i))}</p></div>`
   +(beat?`<div class="tale">${ST.guide(i,56)}<div><b>${beat[0]} · ${esc(ST.GUIDE[i][0]).toUpperCase()}</b><p>${esc(beat[1])}</p></div></div>`:"")
