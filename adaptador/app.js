@@ -76,6 +76,7 @@
     if (q && !(`${l.char} ${l.orig} ${l.adapt}`.toLowerCase().includes(q))) return false;
     if (ty && !allNotes(l).some((n) => n.tipo === ty)) return false;
     if ($("fWarn").checked && !(l.warn || []).length) return false;
+    if ($("fUnrev").checked && l.rev) return false;
     return true;
   }
   function fitHtml(l) {
@@ -92,13 +93,13 @@
 <div class="dec">${n.figura ? `<span class="fig">${esc(n.figura.charAt(0).toUpperCase() + n.figura.slice(1))}:</span> ` : ""}${n.original ? `<s>«${esc(n.original)}»</s>` : ""}${n.decision ? ` → <b>«${esc(n.decision)}»</b>` : ""}${n.estrategia && n.estrategia !== "adaptacion" && D.STRAT[n.estrategia] ? `<span class="st">${esc(D.STRAT[n.estrategia])}</span>` : ""}${n.auto ? " <em>(pista automática, aún sin IA)</em>" : ""}</div><p>${esc(n.explicacion)}</p></div>`).join("");
     const warn = (l.warn || []).length ? `<div class="wbox">${ic("warn")}<div>${l.warn.map((w) => `<p>${esc(w)}</p>`).join("")}</div></div>` : "";
     const alts = l.alts.length ? `<div class="alts">Otras formas de decirlo:${l.alts.map((a, k) => `<button class="alt" data-alt="${i}:${k}">${esc(a)}<span>Usar esta</span></button>`).join("")}</div>` : "";
-    return `<article class="card${sel ? " sel" : ""}${(l.warn || []).length ? " haswarn" : ""}" data-i="${i}">
+    return `<article class="card${sel ? " sel" : ""}${(l.warn || []).length ? " haswarn" : ""}${PROD.cardClass(l)}" data-i="${i}">
 <div class="chead"><span class="num">${i + 1}</span><span class="av" style="background:hsl(${hue(l.char)} 55% 42%)">${esc((l.char || "?")[0])}</span><span class="who">${esc(l.char) || "Sin personaje"}</span>
 <button class="mode ${l.mode === "ON" ? "on" : ""}" data-mode="${i}" title="${l.mode === "ON" ? "En cámara: se ven los labios. Clic para cambiar a fuera de cámara." : "Fuera de cámara: no se ven los labios. Clic para cambiar a en cámara."}">${l.mode === "ON" ? "EN CÁMARA" : "FUERA DE CÁMARA"}</button>
 ${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}${fit}<button class="x" data-del="${i}" title="Quitar esta línea" style="${fit ? "" : "margin-left:auto"}">${ic("x")}</button></div>
 <div class="pair"><div><small>Original</small><div class="orig">${esc(l.orig)}</div>${l.literal ? `<div class="lit">Literal: ${esc(l.literal)}</div>` : ""}</div>
 <div><small>Español neutro</small><div class="adapt" contenteditable="true" data-ed="${i}" spellcheck="true" lang="es" data-ph="Aún sin adaptar. Escribe aquí o usa la IA.">${esc(l.adapt)}</div></div></div>
-${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why">${why}</div>` : ""}${alts}</article>`;
+${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why">${why}</div>` : ""}${alts}${PROD.cardCtl(l, i)}</article>`;
   }
   const MOB = () => matchMedia("(max-width:820px)").matches;
   function render() {
@@ -111,13 +112,15 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     if ($("clr")) $("clr").onclick = clearFilters;
     $("count").textContent = shown === S.lines.length ? `${shown} líneas` : `${shown} de ${S.lines.length} líneas`;
     renderSide(); steps();
+    if (!$("prodView").hidden) PROD.view();
   }
-  function clearFilters() { tab("guion"); $("fSearch").value = ""; $("fType").value = ""; $("fWarn").checked = false; render(); }
+  function clearFilters() { tab("guion"); $("fSearch").value = ""; $("fType").value = ""; $("fWarn").checked = false; $("fUnrev").checked = false; render(); }
   function renderSide() {
     const c = {}; let warn = 0, done = 0;
     S.lines.forEach((l) => { allNotes(l).forEach((n) => (c[n.tipo] = (c[n.tipo] || 0) + 1)); if ((l.warn || []).length) warn++; if (l.adapt) done++; });
     const n = S.lines.length;
-    $("summary").innerHTML = `<div class="big-n">${done} <small>de ${n} líneas adaptadas</small></div><div class="pbar"><i style="width:${n ? (done / n) * 100 : 0}%"></i></div>` +
+    const rv = S.lines.filter((l) => l.rev).length;
+    $("summary").innerHTML = `<div class="big-n">${done} <small>de ${n} líneas adaptadas</small></div><div class="pbar"><i style="width:${n ? (done / n) * 100 : 0}%"></i></div>` + (rv ? `<p class="sm muted" style="margin:6px 0 0">${rv} de ${n} revisadas</p>` : "") +
       (warn ? `<button class="rev" id="bRev">${ic("warn")} ${warn} ${warn === 1 ? "línea para revisar" : "líneas para revisar"}</button>` : done ? `<div class="allgood">${ic("check")} Sin avisos pendientes</div>` : "");
     if ($("bRev")) $("bRev").onclick = () => { $("fWarn").checked = true; $("fType").value = ""; render(); };
     const cur = $("fType").value;
@@ -140,8 +143,9 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
 
   /* ---------- eventos de las tarjetas ---------- */
   $("rows").addEventListener("click", (e) => {
+    if (PROD.onRows(e)) return;
     const del = e.target.closest("[data-del]");
-    if (del) { S.lines.splice(+del.dataset.del, 1); S.sel = -1; render(); return; }
+    if (del) { PROD.delLine(+del.dataset.del); return; }
     const md = e.target.closest("[data-mode]");
     if (md) { const l = S.lines[+md.dataset.mode]; l.mode = l.mode === "ON" ? "OFF" : "ON"; check(l); render(); return; }
     const alt = e.target.closest("[data-alt]");
@@ -154,14 +158,15 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     const l = S.lines[+ed.dataset.ed], v = ed.innerText.replace(/\s+/g, " ").trim();
     if (v !== l.adapt) { l.adapt = v; check(l); render(); }
   });
+  $("rows").addEventListener("change", (e) => PROD.onRowsChange(e));
   $("rows").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest("[data-ed]")) { e.preventDefault(); e.target.blur(); } });
   $("types").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (!b) return; $("fType").value = $("fType").value === b.dataset.f ? "" : b.dataset.f; $("fWarn").checked = false; render(); });
-  ["fSearch", "fWarn", "fCompact"].forEach((id) => $(id).addEventListener("input", render));
+  ["fSearch", "fWarn", "fCompact", "fUnrev"].forEach((id) => $(id).addEventListener("input", render));
   $("cLang").addEventListener("change", () => { S.lines.forEach(check); render(); });
   $("cFps").addEventListener("change", render);
 
   /* ---------- abrir ---------- */
-  function load(lines, name) { manualSent = false;
+  function load(lines, name) { manualSent = false; PROD.reset();
     if (!lines.length) return say("No encontré diálogos", "No pude separar personajes y diálogos en ese archivo. Prueba con «Pegar texto» o revisa que el guion tenga los diálogos escritos (no escaneados como imagen).");
     S = { lines: lines.map((l) => check({ notes: [], alts: [], adapt: "", literal: "", ...l })), glossary: [], sel: -1, file: name }; exported = false;
     $("cTitle").value = (name || "").replace(/\.[^.]+$/, "");
@@ -170,18 +175,37 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     clearFilters();
     status(`Guion abierto: ${name}. ${tcs.length ? `${tcs.length} líneas traen timecode.` : "No trae timecode: al exportar se calculan tiempos aproximados."}`);
   }
-  function useFile(f) {
+  // PDF escaneado: se lee con OCR (reconoce el texto de las fotos de las páginas)
+  async function ocrFile(f) {
+    if (!window.OCR) { say("No puedo leer este PDF", "Este PDF es escaneado (fotos de las páginas) y esta versión no trae el lector de imágenes."); return null; }
+    const min = Math.max(1, Math.round((f.pages * 2.5) / Math.max(1, Math.min(3, Math.floor((navigator.hardwareConcurrency || 2) / 2))) / 60));
+    if ((await ask("Este PDF es escaneado", `Tiene ${f.pages} páginas y son fotos del guion, sin texto adentro. Puedo leerlas con reconocimiento de texto (OCR). Tarda más o menos ${min} ${min === 1 ? "minuto" : "minutos"}${MOB() ? " en el celular puede tardar más" : ""}. Después revisa los nombres de los personajes por si alguna letra quedó mal.`, [["cancel", "Cancelar"], ["ok", "Leerlo con OCR", "pri"]])) !== "ok") return null;
+    let stop = false;
+    dialog(`<h2>Leyendo el guion escaneado</h2><p id="ocrMsg">Preparando el lector… la primera vez descarga unos 15 MB.</p><div class="pbar"><i id="ocrBar" style="width:0"></i></div><div class="btns"><button value="cancel">Cancelar</button></div>`);
+    $("dlg").addEventListener("close", () => (stop = true), { once: true });
+    const t0 = Date.now();
+    try {
+      const buf = f.buf || Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0)).buffer;
+      const text = await window.OCR.read(buf, { lang: $("cLang").value, isCancelled: () => stop, onProgress: (d, n) => { if (!$("ocrBar")) return; $("ocrBar").style.width = (d / n) * 100 + "%"; const left = Math.round(((Date.now() - t0) / d) * (n - d) / 60000); $("ocrMsg").textContent = `Página ${d} de ${n}${d > 2 ? ` · faltan unos ${left || 1} min` : ""}`; } });
+      if ($("dlg").open) $("dlg").close();
+      if (!text) { toast("Lectura cancelada"); return null; }
+      return text;
+    } catch (err) { if ($("dlg").open) $("dlg").close(); say("No pude leer el PDF escaneado", String((err && err.message) || err)); return null; }
+  }
+  async function useFile(f) {
     if (!f) return;
     if (f.error) return say("No pude abrir el archivo", f.error);
+    if (f.needOcr) { const t = await ocrFile(f); if (!t) return; f = { ...f, text: t, needOcr: false, ocr: true }; }
     try {
       const r = F.parseFile(f, +$("cFps").value);
       if (r.lines && r.ctx !== undefined) { // proyecto guardado
-        S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: f.name }; exported = false;
+        S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: f.name }; exported = false; PROD.restore(r.prod);
         Object.entries({ cTitle: "title", cLang: "lang", cSyn: "syn", cTone: "tone", cClient: "client", cFps: "fps", cStart: "startTc" }).forEach(([id, k]) => r.ctx[k] != null && ($(id).value = r.ctx[k]));
         S.lines.forEach(check); clearFilters(); status(`Proyecto «${f.name}» abierto.`); return;
       }
-      load(r.lines, f.name);
-      if (f.ext === "pdf" && r.lines.length < 6) say("Leí muy poco de este PDF", `Solo encontré ${r.lines.length} ${r.lines.length === 1 ? "línea" : "líneas"} con texto. Si el libreto es escaneado (una foto o imagen de las páginas), la app no puede leer el texto. Prueba con el Word original, o copia el texto y usa «Pegar texto».`);
+      load(F.mergeNames(r.lines), f.name);
+      if (f.ocr && r.lines.length) { if (/[ñáéíóú]/i.test(r.lines.slice(0, 40).map((l) => l.orig).join(" ")) && !/^español/.test($("cLang").value)) { $("cLang").value = /\b(vosotr[oa]s|habéis|estáis|tenéis|sois|queréis)\b/i.test(r.lines.map((l) => l.orig).join(" ")) ? "español de España" : "español regional"; S.lines.forEach(check); render(); } toast(`Leí ${r.lines.length} líneas con OCR. Revisa los personajes en «Producción y pagos».`); }
+      if (f.ext === "pdf" && !f.ocr && r.lines.length < 6) say("Leí muy poco de este PDF", `Solo encontré ${r.lines.length} ${r.lines.length === 1 ? "línea" : "líneas"} con texto. Si el libreto es escaneado (una foto o imagen de las páginas), la app no puede leer el texto. Prueba con el Word original, o copia el texto y usa «Pegar texto».`);
     } catch (err) { say("No pude leer el guion", err.message); }
   }
   const openFile = async () => useFile(await window.api.openScript());
@@ -195,7 +219,9 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
   document.addEventListener("drop", async (e) => {
     const file = e.dataTransfer.files[0]; if (!file) return;
     status(`Leyendo ${file.name}…`);
-    useFile(await window.api.readFile(file));
+    if (window.api.readFile) return useFile(await window.api.readFile(file));
+    const bytes = new Uint8Array(await file.arrayBuffer()); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    useFile(await window.api.readDropped({ name: file.name, data: btoa(bin) }));
   });
 
   $("bPaste").onclick = () => dialog(`<h2>Pegar guion</h2><p>Un diálogo por renglón. Sirve «PERSONAJE: texto», con o sin timecode, columnas copiadas de Word o Excel, o formato de guion de cine.</p><textarea id="pasteT" placeholder="JENNY: No way. You're pulling my leg."></textarea><div class="btns"><button value="cancel">Cancelar</button><button value="ok" class="pri">Usar este texto</button></div>`,
@@ -203,7 +229,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
   $("bPasteAdapt").onclick = () => {
     dialog(`<h2>Revisar mi traducción</h2><p>Pega tu traducción, un diálogo por renglón y en el mismo orden del guion (${S.lines.length} líneas). La app busca regionalismos, «vosotros», signos y si cada línea cabe en el tiempo.</p><textarea id="pasteA"></textarea><div class="btns"><button value="cancel">Cancelar</button><button value="ok" class="pri">Revisar</button></div>`, () => {
       const ls = $("pasteA").value.replace(/\r/g, "").split("\n").map((x) => x.trim()).filter(Boolean).map((x) => x.replace(/^(\d{1,2}:\d{2}:\d{2}[:;.,]\d{1,3}\s*)?([A-ZÁÉÍÓÚÑ][^:]{0,38}:\s*)?/, ""));
-      ls.forEach((t, i) => { if (S.lines[i]) { S.lines[i].adapt = t; check(S.lines[i]); } });
+      ls.forEach((t, i) => { if (S.lines[i]) { S.lines[i].adapt = S.lines[i].aiAdapt = t; check(S.lines[i]); } });
       render(); toast(ls.length !== S.lines.length ? `Ojo: pegaste ${ls.length} renglones y el guion tiene ${S.lines.length}.` : `Revisé ${ls.length} líneas.`);
     });
   };
@@ -238,7 +264,7 @@ ${JSON.stringify(items, null, 1)}`;
     let n = 0;
     (res.lineas || []).forEach((r) => {
       const l = S.lines[r.id - 1]; if (!l) return;
-      l.adapt = (r.adaptacion || "").trim(); l.literal = r.literal || ""; l.osylAI = r.silabas_original > 0 ? r.silabas_original : undefined; l.alts = (r.alternativas || []).filter(Boolean);
+      l.adapt = l.aiAdapt = (r.adaptacion || "").trim(); l.literal = r.literal || ""; l.osylAI = r.silabas_original > 0 ? r.silabas_original : undefined; l.alts = (r.alternativas || []).filter(Boolean);
       l.notes = (r.notas || []).filter((x) => x && x.explicacion).map((x) => ({ ...x, tipo: D.TYPES[x.tipo] ? x.tipo : "otro" }));
       check(l); n++;
     });
@@ -306,7 +332,7 @@ ${JSON.stringify(items, null, 1)}`;
     const st = await window.api.getSettings();
     dialog(`<h2>${msg ? "Falta la clave de IA" : "Ajustes"}</h2>${msg ? `<p>${esc(msg)}</p>` : ""}
 <label>Clave de API de Anthropic ${st.hasKey ? '<span class="ok">· guardada ✓</span>' : ""}<input id="sKey" type="password" placeholder="${st.hasKey ? "Deja vacío para conservar la actual" : "Empieza por sk-ant-…"}"></label>
-<p style="font-size:12.5px">Se saca en <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a> (se paga por uso, normalmente centavos por guion). Queda guardada solo en este navegador, en este computador. No la uses en un computador compartido.</p>
+<p style="font-size:12.5px">Se saca en <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a> (se paga por uso, normalmente centavos por guion). ${window.api.web ? "Queda guardada solo en este navegador, en este computador. No la uses en un computador compartido." : "Queda guardada cifrada solo en este PC."}</p>
 <label>Calidad <select id="sModel"><option value="claude-opus-5-5">La mejor (Claude Opus 5.5)</option><option value="claude-sonnet-5-5">Más económica (Claude Sonnet 5.5)</option></select></label>
 <label>Cuidado al adaptar <select id="sEffort"><option value="high">Alto: recomendado para guiones complejos</option><option value="medium">Medio: más rápido</option><option value="xhigh">Máximo: más lento</option></select></label>
 ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa «Usar Claude.ai gratis».</p>' : ""}
@@ -339,14 +365,14 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
       srt: () => ({ name: `${base}_adaptado.srt`, data: F.srt(L, c.fps, c.start), filters: [{ name: "SRT", extensions: ["srt"] }] }),
       doc: () => ({ name: `${base}_guion_adaptado.doc`, data: F.wordDoc(L, c.fps, c.start, c), filters: [{ name: "Word", extensions: ["doc"] }] }),
       report: () => ({ name: `${base}_informe_adaptacion.html`, data: F.report(L, c.fps, c.start, c), filters: [{ name: "HTML", extensions: ["html"] }] }),
-      project: () => ({ name: `${base}.adaptacion.json`, data: JSON.stringify({ ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, lines: L.map(({ warn, hints, syl, osyl, ...l }) => l) }, null, 1), filters: [{ name: "Proyecto", extensions: ["json"] }] }),
+      project: () => ({ name: `${base}.adaptacion.json`, data: JSON.stringify({ ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), lines: L.map(({ warn, hints, syl, osyl, ...l }) => l) }, null, 1), filters: [{ name: "Proyecto", extensions: ["json"] }] }),
     };
     const p = b.dataset.x === "reportpdf" ? await window.api.savePdf({ name: `${base}_informe_para_el_cliente.pdf`, html: F.report(L, c.fps, c.start, c) }) : await window.api.saveFile(X[b.dataset.x]());
     if (!p) return;
     if (p === "printed") { exported = true; steps(); toast("En la ventana de imprimir elige «Guardar como PDF»"); return; }
     exported = true; steps(); status(`Guardado: ${p}`);
     const help = HELP[b.dataset.x];
-    if (help) { dialog(`<h2>${help[0]}</h2><div class="path">Guardado en Descargas: ${esc(p)}</div>${help[1]}<div class="btns"><button value="cancel" class="pri">Listo</button></div>`); }
+    if (help) { const fold = !!window.api.showInFolder; dialog(`<h2>${help[0]}</h2><div class="path">${fold ? "" : "Guardado en Descargas: "}${esc(p)}</div>${help[1]}<div class="btns">${fold ? '<button type="button" id="bShow">Mostrar en la carpeta</button>' : ""}<button value="cancel" class="pri">Listo</button></div>`); if (fold) $("bShow").onclick = () => window.api.showInFolder(p); }
     else toast("Archivo guardado");
   });
   const HELP = {
@@ -359,22 +385,24 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
 
   /* ---------- pestaña del informe ---------- */
   function tab(which) {
-    const inf = which === "informe";
-    $("tGuion").classList.toggle("on", !inf); $("tInforme").classList.toggle("on", inf);
-    $("guionView").hidden = inf; $("reportView").hidden = !inf;
-    if (inf) { const c = ctx(); $("rFrame").srcdoc = F.report(S.lines, c.fps, c.start, c); }
+    $("tGuion").classList.toggle("on", which === "guion"); $("tInforme").classList.toggle("on", which === "informe"); $("tProd").classList.toggle("on", which === "prod");
+    $("guionView").hidden = which !== "guion"; $("reportView").hidden = which !== "informe"; $("prodView").hidden = which !== "prod";
+    if (which === "informe") { const c = ctx(); $("rFrame").srcdoc = F.report(S.lines, c.fps, c.start, c); }
+    if (which === "prod") PROD.view();
   }
-  $("tGuion").onclick = () => tab("guion"); $("tInforme").onclick = () => tab("informe");
+  $("tGuion").onclick = () => tab("guion"); $("tInforme").onclick = () => tab("informe"); $("tProd").onclick = () => tab("prod");
+  $("bReplace").onclick = () => PROD.replaceDlg();
+  PROD.init({ S: () => S, render: () => render(), dialog, ask, toast, esc, ctx, check, showUnreviewed: () => { tab("guion"); $("fUnrev").checked = true; $("fWarn").checked = false; render(); } });
   $("rPdf").onclick = () => document.querySelector('[data-x="reportpdf"]').click();
   $("rDoc").onclick = async () => { const c = ctx(), base = (c.title || "guion").replace(/[\\/:*?"<>|]+/g, "_"); const p = await window.api.saveFile({ name: `${base}_informe_para_el_cliente.doc`, data: F.report(S.lines, c.fps, c.start, c), filters: [{ name: "Word", extensions: ["doc"] }] }); if (p) { exported = true; steps(); toast("Informe guardado"); } };
 
   /* ---------- celular: menú de abajo con tres pantallas ---------- */
   function view(v) { $("work").dataset.view = v; document.querySelectorAll("#mnav button").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); $("work").querySelectorAll(".side,.center").forEach((x) => (x.scrollTop = 0)); }
-  $("mnav").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) view(b.dataset.v); });
+  if ($("mnav")) $("mnav").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) view(b.dataset.v); });
   ["bAI", "bManual", "bPasteAdapt"].forEach((id) => $(id).addEventListener("click", () => view("center")));
   $("types").addEventListener("click", () => view("center"));
   const _render = render;
-  render = function () { _render(); $("mnav").hidden = !S.lines.length; };
+  render = function () { _render(); if ($("mnav")) $("mnav").hidden = !S.lines.length; };
 
   /* ---------- tema e inicio ---------- */
   function theme(t) { document.documentElement.dataset.theme = t; localStorage.setItem("theme", t); $("bTheme").innerHTML = ic(t === "dark" ? "sun" : "moon"); }

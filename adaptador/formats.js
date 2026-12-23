@@ -25,16 +25,24 @@ window.FMT = (function () {
 
   /* ---------- lectura ---------- */
   const OFF_RE = /\((?:V\.?\s?O\.?|O\.?\s?S\.?|O\.?\s?C\.?|OFF|VOZ EN OFF|NARRA(?:DOR|CIÓN)?)\)/i;
-  const CONT_RE = /\((?:CONT'?D|CONT\.|CONTINUED|CONTINÚA|CONT)\)/gi;
+  const CONT_RE = /\((?:CONT'?D|CONT\.|CONTINUED|CONTIN[UÚ]A|CONTINUO|CONTINUACI[OÓ]N|CONT)\)/gi;
   function isCue(s) {
     const t = s.replace(CONT_RE, "").trim();
     if (!t || t.length > 40) return false;
     if (/^(INT|EXT|INT\/EXT|I\/E)[\.\s]/i.test(t)) return false;
     if (/^(FADE|CUT|DISSOLVE|SMASH|FUNDE|CORTE)\b/i.test(t)) return false;
+    if (/:$/.test(t) || /^\d+[A-Z]?\s+(INT|EXT)/i.test(t)) return false; // transiciones y escenas numeradas
     const letters = t.replace(/\(.*?\)/g, "").replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, "");
     return letters.length >= 2 && letters === letters.toUpperCase() && !/[.!?]$/.test(t.replace(/\(.*?\)/g, "").trim());
   }
-  function mk(o) { const mode = o.mode || (OFF_RE.test(o.char || "") || OFF_RE.test(o.orig || "") ? "OFF" : "ON"); return { tcIn: null, tcOut: null, char: "", orig: "", adapt: "", literal: "", notes: [], alts: [], mode, ...o, mode }; }
+  function mk(o) {
+    let char = o.char || "", voz = false;
+    // "VOZ OFELIA" o "LOCUTOR RADIO VO": es el mismo personaje, fuera de cuadro
+    const vm = char.match(/^VOZ\s+(?!EN OFF\b)(.+)$/i); if (vm) { char = vm[1].trim(); voz = true; }
+    const vo = char.match(/^(.+?)\s+V\.?\s?O\.?$/i); if (vo) { char = vo[1].trim(); voz = true; }
+    const mode = o.mode || (voz || OFF_RE.test(o.char || "") || OFF_RE.test(o.orig || "") || /^NARRADORA?\b/i.test(char) ? "OFF" : "ON");
+    return { tcIn: null, tcOut: null, char: "", orig: "", adapt: "", literal: "", notes: [], alts: [], mode, ...o, char, mode };
+  }
   function cleanChar(c) { return (c || "").replace(CONT_RE, "").replace(OFF_RE, "").replace(/\s{2,}/g, " ").trim(); }
 
   function parseSrt(t, fps) {
@@ -76,7 +84,10 @@ window.FMT = (function () {
     const a = parseText1(t, fps, false);
     if (/-->/.test(t.slice(0, 2000))) return a;
     const b = parseText1(t, fps, true);
-    return a.length >= 3 && a.length >= b.length * 0.3 ? a : b.length > a.length ? b : a;
+    // en formato "NOMBRE: texto" los nombres van en mayúscula; si casi no, es un guion de cine con acciones del tipo "Y luego: ..."
+    const bCaps = b.filter((l) => l.char && l.char === l.char.toUpperCase()).length;
+    const scenes = (t.match(/^\s*(\d+[A-Z]?\s+)?(INT|EXT|INT\/EXT|I\/E)[.\s]/gim) || []).length; // encabezados de escena: es guion de cine
+    return a.length >= 3 && (a.length >= b.length * 0.3 || bCaps < b.length * 0.5 || scenes >= 2) ? a : b.length > a.length ? b : a;
   }
   function parseText1(t, fps, plain) {
     t = t.replace(/\r/g, "").replace(/\u00a0/g, " ");
@@ -333,5 +344,17 @@ td:nth-child(5){width:38%}.foot{color:#777;font-size:9pt;margin-top:24px;border-
 ${glossHtml(ctx.glossary)}<h2>Detalle línea por línea</h2>${items}
 <p class="foot">Informe generado con Adaptador Neutro · Voces en Acción. El conteo de sílabas del original es el declarado en la adaptación; el de la adaptación se calcula con sinalefa.</p></body></html>`;
   }
-  return { tcToSec, secToTc, parseFile, parseText, audition, ptText, srt, midi, wordDoc, transcript, zip, report, timed };
+  // nombres de personaje que el OCR leyó mal («VVOZ NARRADOR») se juntan con el nombre parecido más común
+  function mergeNames(lines) {
+    const c = {}; lines.forEach((l) => l.char && (c[l.char] = (c[l.char] || 0) + 1));
+    const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+    const map = {}, names = Object.keys(c).sort((a, b) => c[b] - c[a]);
+    const plain = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^(EL|LA|LOS|LAS|THE)\s+/, "");
+    // mismo nombre con o sin tilde (GARCES / GARCÉS) o con artículo (EL TARTA / TARTA): se queda el que tiene tilde, o el más usado
+    names.forEach((n) => { const twin = names.find((m) => m !== n && !map[m] && plain(m) === plain(n) && (/[ÁÉÍÓÚÑ]/.test(m) && !/[ÁÉÍÓÚÑ]/.test(n) || c[m] > c[n] || (c[m] === c[n] && m.length < n.length))); if (twin) map[n] = twin; });
+    names.forEach((n) => { if (map[n]) return; const best = names.find((m) => m !== n && c[m] >= 3 * c[n] && !map[m] && lev(n, m) <= Math.max(1, Math.floor(m.length / 6))); if (best) map[n] = best; });
+    lines.forEach((l) => { if (map[l.char]) l.char = map[l.char]; });
+    return lines;
+  }
+  return { mergeNames, tcToSec, secToTc, parseFile, parseText, audition, ptText, srt, midi, wordDoc, transcript, zip, report, timed };
 })();

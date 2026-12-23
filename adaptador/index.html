@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Adaptador">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Adaptador Neutro · Voces en Acción</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <header class="top">
@@ -83,7 +83,8 @@
   </aside>
 
   <section class="center">
-    <div class="tabs"><button id="tGuion" class="on">Guion</button><button id="tInforme">Informe para el cliente</button></div>
+    <div class="tabs"><button id="tGuion" class="on">Guion</button><button id="tInforme">Informe para el cliente</button><button id="tProd">Producción y pagos</button></div>
+    <div id="prodView" hidden></div>
     <div id="reportView" hidden>
       <div class="rbar"><div><b>Informe para entregar al cliente</b><p>Dice exactamente cuál fue cada adaptación y por qué se hizo.</p></div><button id="rPdf" class="pri">Guardar PDF</button><button id="rDoc">Guardar para Word</button></div>
       <iframe id="rFrame" title="Informe"></iframe>
@@ -92,7 +93,9 @@
     <div id="banner" class="banner"></div>
     <div class="filters">
       <div class="search"><span id="icSearch"></span><input id="fSearch" placeholder="Buscar una palabra o personaje…"></div>
+      <button id="bReplace" class="sm2" title="Cambiar una palabra en todo el guion">Reemplazar</button>
       <label class="chk"><input type="checkbox" id="fWarn"><span>Solo lo que hay que revisar</span></label>
+      <label class="chk"><input type="checkbox" id="fUnrev"><span>Sin revisar</span></label>
       <label class="chk"><input type="checkbox" id="fCompact"><span>Vista compacta</span></label>
       <span id="count" class="muted"></span>
       <select id="fType" hidden><option value=""></option></select>
@@ -142,10 +145,11 @@
 <div id="toast" class="toast" hidden></div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
-<script type="module" src="lib/web-api.js"></script>
-<script defer src="adapt.js"></script>
-<script defer src="data.js"></script>
-<script defer src="formats.js"></script>
-<script defer src="app.js"></script>
+<script type="module" src="lib/web-api.js?v=14"></script>
+<script defer src="adapt.js?v=14"></script>
+<script defer src="data.js?v=14"></script>
+<script defer src="formats.js?v=14"></script>
+<script defer src="prod.js?v=14"></script>
+<script defer src="app.js?v=14"></script>
 </body>
 </html>
