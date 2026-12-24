@@ -24,7 +24,11 @@ window.PROD = (function () {
 
   /* ---------- estado del proyecto (va dentro del proyecto guardado) ---------- */
   let P = fresh();
-  function fresh() { const m = DEF.meta; return { cast: {}, calls: {}, meta: { productora: m.productora, produccion: "", director: m.director, capitulo: "", locOrigen: m.locOrigen, locDoblaje: m.locDoblaje, fecha: "", anio: YEAR }, log: [], extra: [], review: { by: "", obs: "", done: false } }; }
+  const FORMATOS = ["Película", "Serie", "Telenovela", "Reality", "Documental", "Animación", "Anime", "Videojuego", "Audiolibro", "Comercial", "Otro"];
+  const SYNC = { lip: "Lipsync", vos: "Voice over en sincro", vod: "Voice over desfasado (entrada y salida)", vods: "Voice over desfasado en la entrada, termina en sincro" };
+  const SYNC_C = { lip: "Lipsync", vos: "VO en sincro", vod: "VO desfasado", vods: "VO desf. → sincro" };
+  const syncOf = (l) => l.sync || P.meta.sync || "lip";
+  function fresh() { const m = DEF.meta; return { cast: {}, calls: {}, meta: { productora: m.productora, produccion: "", director: m.director, capitulo: "", locOrigen: m.locOrigen, locDoblaje: m.locDoblaje, fecha: "", anio: YEAR, formato: "", sync: "lip", traduccion: "", adaptacion: "", ingeniero: "", mezcla: "" }, log: [], extra: [], review: { by: "", obs: "", done: false } }; }
   // valor por rangos: hasta N líneas vale X; por encima del último rango, línea extra
   const minCall = (t) => (t.bandas[0] || [0, 0])[1];
   const incl = (t) => (t.bandas[0] || [0])[0];
@@ -102,6 +106,8 @@ window.PROD = (function () {
     const needWhy = l.estado || sh;
     return `<div class="ctl">
 <label class="rv${l.rev ? " on" : ""}"><input type="checkbox" data-rv="${i}"${l.rev ? " checked" : ""}> Revisada</label>
+<select class="sy" data-sy="${i}" title="Tipo de sincronía de esta línea"><option value="">${e(SYNC_C[P.meta.sync || "lip"])} (como el proyecto)</option>${Object.entries(SYNC_C).map(([k, v]) => `<option value="${k}"${l.sync === k ? " selected" : ""}>${v}</option>`).join("")}</select>
+<label class="ge${l.gesto ? " on" : ""}" title="La línea tiene un gesto (respiración, risa, esfuerzo…)"><input type="checkbox" data-ge="${i}"${l.gesto ? " checked" : ""}> Gesto</label>
 <label class="lc" title="Líneas que cuenta para el pago. Se calcula sola; puedes corregirla.">Líneas <input type="number" min="0" data-lc="${i}" value="${n}"${l.lc != null ? ' class="man"' : ""}></label>
 ${chip}${needWhy ? `<input class="mot" data-mot="${i}" value="${e(l.motivo || "")}" placeholder="¿Por qué? (sale en el reporte)">` : ""}
 ${quit(l) ? `<button class="link" data-restore="${i}">Volver a incluir</button>` : ""}
@@ -122,6 +128,8 @@ ${quit(l) ? `<button class="link" data-restore="${i}">Volver a incluir</button>`
     const t = ev.target, S = H.S();
     if (t.dataset.lc != null) { const l = S.lines[+t.dataset.lc], v = t.value === "" ? null : Math.max(0, +t.value); l.lc = v === count(l.adapt || l.orig) ? null : v; H.render(); return true; }
     if (t.dataset.mot != null) { S.lines[+t.dataset.mot].motivo = t.value.trim(); return true; }
+    if (t.dataset.sy != null) { const l = S.lines[+t.dataset.sy]; if (t.value) l.sync = t.value; else delete l.sync; return true; }
+    if (t.dataset.ge != null) { const l = S.lines[+t.dataset.ge]; l.gesto = t.checked; t.parentElement.classList.toggle("on", t.checked); return true; }
     return false;
   }
   function log(tipo, l, txt) { P.log.push({ tipo, n: H.S().lines.indexOf(l) + 1, char: l.char, txt, at: new Date().toISOString() }); }
@@ -149,7 +157,7 @@ ${quit(l) ? `<button class="link" data-restore="${i}">Volver a incluir</button>`
       const adapt = $("aA").value.replace(/\s+/g, " ").trim();
       if (!adapt) { $("aA").style.borderColor = "var(--bad)"; return false; }
       const tipo = document.querySelector('input[name="aT"]:checked').value;
-      const l = H.check({ char: $("aC").value.trim(), orig: $("aO").value.replace(/\s+/g, " ").trim(), adapt, literal: "", notes: [], alts: [], mode: prev.mode || "ON", tcIn: null, tcOut: null, estado: tipo, motivo: $("aM").value.trim(), rev: true });
+      const l = H.check({ char: $("aC").value.trim(), orig: $("aO").value.replace(/\s+/g, " ").trim(), adapt, literal: "", notes: [], alts: [], mode: prev.mode || "ON", tcIn: null, tcOut: null, estado: tipo, motivo: $("aM").value.trim(), rev: true, page: prev.page, pageEst: prev.pageEst });
       S.lines.splice(i + 1, 0, l); log(tipo, l, l.motivo); H.render(); H.toast("Línea agregada");
     });
   }
@@ -200,7 +208,7 @@ ${quit(l) ? `<button class="link" data-restore="${i}">Volver a incluir</button>`
   }
 
   /* ---------- pestaña de producción ---------- */
-  const M = [["productora", "Productora de doblaje"], ["produccion", "Producción (serie o película)"], ["director", "Director de doblaje"], ["capitulo", "Capítulo"], ["locOrigen", "Locación de origen"], ["locDoblaje", "Locación de doblaje"], ["fecha", "Fecha de inicio"], ["anio", "Año de la tarifa"]];
+  const M = [["productora", "Productora de doblaje"], ["produccion", "Producción (serie o película)"], ["director", "Director de doblaje"], ["capitulo", "Capítulo"], ["locOrigen", "Locación de origen"], ["locDoblaje", "Locación de doblaje"], ["fecha", "Fecha de inicio"], ["anio", "Año de la tarifa"], ["traduccion", "Traducción"], ["adaptacion", "Adaptación"], ["ingeniero", "Ingeniero de grabación"], ["mezcla", "Mezcla"]];
   function view() {
     const S = H.S(), chs = chapters(), acts = byActor(chs), chars = byCharacter([chs.find((c) => c.lines === S.lines)]);
     const t = tarifa(+P.meta.anio || YEAR), noRate = !t.bandas.some((b) => b[1] > 0), allActors = [...new Set(Object.values(P.cast).filter(Boolean))];
@@ -210,7 +218,7 @@ ${quit(l) ? `<button class="link" data-restore="${i}">Volver a incluir</button>`
     $("prodView").innerHTML = `
 <div class="pgrid">
 <section class="panel"><h3>Datos de la producción</h3><p class="hint">Salen en los formatos de control y de pago.</p>
-<div class="mgrid">${M.map(([k, lab]) => `<label>${lab}<input data-meta="${k}" value="${e(P.meta[k] ?? "")}"${k === "anio" ? ' type="number"' : ""}${k === "fecha" ? ' placeholder="Ej.: enero 6 de 2026"' : ""}${k === "capitulo" ? ' placeholder="Ej.: 7"' : ""}></label>`).join("")}</div></section>
+<div class="mgrid"><label>Formato<select data-meta="formato"><option value="">Elige…</option>${FORMATOS.map((f) => `<option${P.meta.formato === f ? " selected" : ""}>${f}</option>`).join("")}</select></label><label>Tipo de doblaje<select data-meta="sync">${Object.entries(SYNC).map(([k, v]) => `<option value="${k}"${(P.meta.sync || "lip") === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>${M.map(([k, lab]) => `<label>${lab}<input data-meta="${k}" value="${e(P.meta[k] ?? "")}"${k === "anio" ? ' type="number"' : ""}${k === "fecha" ? ' placeholder="Ej.: enero 6 de 2026"' : ""}${k === "capitulo" ? ' placeholder="Ej.: 7"' : ""}></label>`).join("")}</div></section>
 
 <section class="panel"><div class="ph"><div><h3>Reparto de este capítulo</h3><p class="hint">Escribe el actor de cada personaje. Si un actor hace varios personajes, se suman.</p></div></div>
 <datalist id="actL">${allActors.map((a) => `<option value="${e(a)}">`).join("")}</datalist>
@@ -226,6 +234,9 @@ ${acts.map((a) => { const p = pay(a), d = p.budgetTotal == null ? null : p.total
 <div class="caps"><b>Sumar capítulos</b> <span class="muted">Para el formato de varios capítulos (por ejemplo del 1 al 15), carga los proyectos guardados de los otros capítulos.</span>
 <div>${P.extra.map((c, k) => `<span class="capchip">Cap. ${e(c.cap)} · ${c.lines.length} líneas <button class="icon" data-rmcap="${k}" title="Quitar">×</button></span>`).join("")}<button id="pAddCaps">+ Cargar capítulos</button><input type="file" id="pCapsIn" accept=".json" multiple hidden></div></div></section>
 
+<section class="panel wide"><div class="ph"><div><h3>Páginas y créditos</h3><p class="hint">${pagesInfo()}</p></div></div>
+<div class="pbtns"><button data-px="paginas:pdf" class="pri">Control por página (PDF)</button><button data-px="paginas:xls">Control por página (Excel)</button><button data-px="creditos:pdf">Hoja de créditos (PDF)</button><button data-px="creditos:doc">Créditos para Word</button></div></section>
+
 <section class="panel wide"><div class="ph"><div><h3>Control de cambios</h3><p class="hint">Líneas acortadas o alargadas, agregadas en cabina, que faltaban en el guion o que no se graban. Esto cambia lo que se le paga a cada actor.</p></div><button id="pFind">Buscar y reemplazar</button></div>
 ${changes.length ? `<div class="tscroll"><table class="ptab"><tr><th>#</th><th>Personaje</th><th>Qué pasó</th><th>Línea</th><th class="n">Líneas</th><th>Motivo</th></tr>${changes.map(({ l, i, k }) => `<tr><td>${i + 1}</td><td>${e(l.char)}</td><td><span class="est e-${k}">${EST[k] || (k === "acortada" ? "Se acortó" : "Se alargó")}</span></td><td class="sm">${e(l.adapt || l.orig)}</td><td class="n">${added(l) ? "+" + lines(l) : quit(l) ? "−" + budget(l) : budget(l) + " → " + lines(l)}</td><td class="sm">${e(l.motivo || "")}</td></tr>`).join("")}</table></div>` : `<p class="muted">Todavía no hay cambios. En cada tarjeta del guion puedes agregar una línea, quitarla o corregir cuántas líneas cuenta.</p>`}
 ${P.log.filter((x) => x.tipo === "reemplazo").map((x) => `<p class="sm">Se cambió «${e(x.de)}» por «${e(x.a)}» en ${x.lineas.length} ${x.lineas.length === 1 ? "línea" : "líneas"}${x.txt ? ": " + e(x.txt) : ""}.</p>`).join("")}</section>
@@ -235,7 +246,7 @@ ${P.log.filter((x) => x.tipo === "reemplazo").map((x) => `<p class="sm">Se cambi
 <div class="row2"><label>Quién revisa <input id="pBy" value="${e(P.review.by)}" placeholder="Tu nombre"></label><label>Observaciones <input id="pObs" value="${e(P.review.obs)}" placeholder="Ej.: falta grabar la canción del cap. 7"></label></div>
 <div class="pbtns"><button id="pUnrev">Ver solo las que faltan</button><button data-px="revision:pdf" class="pri">Reporte de revisión (PDF)</button><button data-px="revision:doc">Reporte para Word</button></div></section>
 </div>`;
-    $("prodView").querySelectorAll("[data-meta]").forEach((x) => x.addEventListener("change", () => { P.meta[x.dataset.meta] = x.dataset.meta === "anio" ? +x.value || YEAR : x.value.trim(); view(); }));
+    $("prodView").querySelectorAll("[data-meta]").forEach((x) => x.addEventListener("change", () => { P.meta[x.dataset.meta] = x.dataset.meta === "anio" ? +x.value || YEAR : x.value.trim(); syncLeft(); if (x.dataset.meta === "sync") H.render(); else view(); }));
     $("prodView").querySelectorAll("[data-calls]").forEach((x) => x.addEventListener("change", () => { P.calls[x.dataset.calls] = Math.max(0, +x.value || 0); view(); }));
     $("prodView").querySelectorAll("[data-cast]").forEach((x) => x.addEventListener("change", () => { P.cast[x.dataset.cast] = x.value.trim(); view(); }));
     $("pRates").onclick = ratesDlg; $("pFind").onclick = replaceDlg;
@@ -346,20 +357,71 @@ ${acts.length ? `<h2>Efecto en el presupuesto por actor</h2><table><tr><th>Actor
 ${sec("Lo que faltó revisar", unrev, ({ l, i }) => `<tr><td>${i + 1}</td><td>${e(l.char)}</td><td>${e(l.adapt || "(sin adaptar) " + l.orig)}</td></tr>`, ["Línea"])}
 ${!unrev.length ? `<p><b>Se revisaron todas las líneas.</b></p>` : ""}`);
   }
-  const FMTS = { control: ["control_de_lineas", fmtControl], resumen: ["resumen_general_de_control", fmtResumen], pagos: ["pagos_por_actor", fmtPagos], revision: ["reporte_de_revision", fmtRevision] };
+  // páginas del guion: [{ i: orden, label: número como sale en el guion (3, 3A…) }]
+  function pageCols() {
+    const S = H.S(); if (S.pages && S.pages.length) return S.pages;
+    const m = new Map(); S.lines.forEach((l) => { if (l.page != null) m.set(l.pi ?? +l.page, String(l.page)); });
+    return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([i, label]) => ({ i, label }));
+  }
+  const pKey = (l) => l.pi ?? (l.page != null ? +l.page : null);
+  function pagesInfo() {
+    const L = H.S().lines, cols = pageCols(), est = L.some((l) => l.pageEst), extra = cols.filter((c) => /[A-Z]$/.test(c.label)).length;
+    if (!cols.length) return "Este guion no trae páginas. Al exportar se cuentan como una sola.";
+    return `Guion de ${cols.length} ${cols.length === 1 ? "página" : "páginas"}${est ? " (calculadas: el archivo no trae páginas, se cuenta como guion impreso de unos 54 renglones)" : `, con la numeración del guion (de la ${e(cols[0].label)} a la ${e(cols[cols.length - 1].label)}${extra ? `, incluidas ${extra} con letra como ${e(cols.find((c) => /[A-Z]$/.test(c.label)).label)}` : ""})`}. La cuadrícula muestra las líneas de cada actor en cada página, el tipo de sincronía y los gestos. Formato: ${e(P.meta.formato || "sin elegir")} · ${e(SYNC[P.meta.sync || "lip"])}.`;
+  }
+  function headBox(title) {
+    const m = P.meta, c = H.ctx(), mx = pageCols().length;
+    return `<table class="head"><tr><td>Fecha: ${e(m.fecha || new Date().toLocaleDateString("es-CO"))}</td><td colspan="3" class="n"><b>${title}</b></td><td>Formato: ${e(m.formato)}</td></tr>
+<tr><td>Productora: ${e(m.productora)}</td><td>Proyecto: ${e(m.produccion || c.title)}</td><td>Capítulo: ${e(m.capitulo)}</td><td>Páginas: ${mx || ""}</td><td>Director: ${e(m.director)}</td></tr>
+<tr><td colspan="5">Tipo de doblaje: ${e(SYNC[m.sync || "lip"])}</td></tr></table>`;
+  }
+  function fmtPaginas() { // CONTROL DE LÍNEAS POR PÁGINA DE GUION
+    const L = H.S().lines.filter((l) => !quit(l)), cols0 = pageCols(), cols = cols0.length ? cols0 : [{ i: null, label: "1" }];
+    const pg = (l) => (cols0.length ? pKey(l) : null);
+    const rows = new Map(); L.forEach((l) => { const name = (l.char || "Sin personaje").trim(), k = name; if (!rows.has(k)) rows.set(k, { name, actor: actorOf(name), per: {}, tot: 0, sy: {}, ge: 0, interv: 0 }); const r = rows.get(k), n = lines(l); r.per[pg(l)] = (r.per[pg(l)] || 0) + n; r.tot += n; r.interv++; r.sy[syncOf(l)] = (r.sy[syncOf(l)] || 0) + n; if (l.gesto) r.ge++; });
+    const R = [...rows.values()].sort((a, b) => b.tot - a.tot), W = 18, perPage = {}; L.forEach((l) => (perPage[pg(l)] = (perPage[pg(l)] || 0) + lines(l)));
+    let grids = "";
+    for (let k = 0; k < cols.length; k += W) {
+      const ps = cols.slice(k, k + W), last = k + W >= cols.length;
+      grids += `<table class="grid"><tr><th class="who">Personaje / Actor</th>${ps.map((p) => `<th>Pág. ${e(p.label)}</th>`).join("")}${last ? "<th>Total</th>" : ""}</tr>
+${R.map((r) => `<tr><td class="who"><b>${e(r.name)}</b><br><span class="sm">${e(r.actor || "sin asignar")}</span></td>${ps.map((p) => `<td class="n">${r.per[p.i] || ""}</td>`).join("")}${last ? `<td class="n"><b>${r.tot}</b></td>` : ""}</tr>`).join("")}
+<tr class="tot"><td class="who">Total página</td>${ps.map((p) => `<td class="n">${perPage[p.i] || ""}</td>`).join("")}${last ? `<td class="n">${R.reduce((s, r) => s + r.tot, 0)}</td>` : ""}</tr></table>`;
+    }
+    const K = Object.keys(SYNC);
+    const syT = `<h2>Sincronía y gestos por personaje (en líneas)</h2><table><tr><th>Personaje</th><th>Actor</th><th>Interv.</th>${K.map((k) => `<th>${SYNC_C[k]}</th>`).join("")}<th>Con gesto</th><th>Total</th></tr>${R.map((r) => `<tr><td>${e(r.name)}</td><td>${e(r.actor)}</td><td class="n">${r.interv}</td>${K.map((k) => `<td class="n">${r.sy[k] || ""}</td>`).join("")}<td class="n">${r.ge ? r.ge + " interv." : "No"}</td><td class="n">${r.tot}</td></tr>`).join("")}</table>`;
+    const det = `<h2>Detalle línea por línea</h2><table><tr><th>Pág.</th><th>#</th><th>Personaje</th><th>Actor</th><th>Texto</th><th>Líneas</th><th>Sincronía</th><th>Gesto</th></tr>${H.S().lines.map((l, i) => quit(l) ? "" : `<tr><td class="n">${l.page || ""}</td><td class="n">${i + 1}</td><td>${e(l.char)}</td><td>${e(actorOf((l.char || "").trim()))}</td><td class="sm">${e(l.adapt || l.orig)}</td><td class="n">${lines(l)}</td><td class="sm">${SYNC_C[syncOf(l)]}</td><td class="n">${l.gesto ? "Sí" : "No"}</td></tr>`).join("")}</table>`;
+    const note = L.some((l) => l.pageEst) ? `<p class="sm">Páginas calculadas: el archivo no traía páginas, se contó como guion impreso de unos 54 renglones por página.</p>` : "";
+    return doc("Control de líneas por página", `<style>@page{size:landscape;margin:10mm}table.grid th,table.grid td{padding:3px 4px;font-size:9pt}table.grid td.who,table.grid th.who{text-align:left;min-width:140px}</style>` + headBox("CONTROL DE LÍNEAS POR PÁGINA DE GUION") + note + grids + syT + det);
+  }
+  function fmtCreditos() { // HOJA DE CRÉDITOS
+    const m = P.meta, c = H.ctx(), R = byCharacter([chapters().find((x) => x.lines === H.S().lines)]).sort((a, b) => b.lines - a.lines);
+    const row = (k, v) => (v ? `<tr><td class="lab">${k}</td><td>${e(v)}</td></tr>` : "");
+    const asig = R.filter((r) => r.actor), sin = R.filter((r) => !r.actor);
+    return doc("Hoja de créditos", `<style>td.lab{width:38%;font-weight:700;font-family:Arial}</style><h1>HOJA DE CRÉDITOS</h1>
+<table>${row("Proyecto", m.produccion || c.title)}${row("Formato", m.formato)}${row("Capítulo", m.capitulo)}${row("Idioma original", c.lang)}${row("Locación de origen", m.locOrigen)}${row("Tipo de doblaje", SYNC[m.sync || "lip"])}${row("Productora de doblaje", m.productora)}${row("Dirección de doblaje", m.director)}${row("Traducción", m.traduccion)}${row("Adaptación", m.adaptacion)}${row("Ingeniero de grabación", m.ingeniero)}${row("Mezcla", m.mezcla)}${row("Locación de doblaje", m.locDoblaje)}${row("Fecha", m.fecha)}</table>
+<h2>Reparto</h2><table><tr><th>Personaje</th><th>Actor / Actriz</th></tr>${asig.map((r) => `<tr><td>${e(r.name)}</td><td>${e(r.actor)}</td></tr>`).join("")}${sin.map((r) => `<tr><td>${e(r.name)}</td><td class="sm">(sin asignar)</td></tr>`).join("")}</table>
+${[...new Set(asig.map((r) => r.actor))].length ? `<h2>Voces</h2><p>${[...new Set(asig.map((r) => r.actor))].map(e).join(" · ")}</p>` : ""}`);
+  }
+  const FMTS = { paginas: ["control_por_pagina", fmtPaginas], creditos: ["hoja_de_creditos", fmtCreditos], control: ["control_de_lineas", fmtControl], resumen: ["resumen_general_de_control", fmtResumen], pagos: ["pagos_por_actor", fmtPagos], revision: ["reporte_de_revision", fmtRevision] };
   async function exportDoc(kind, as) {
-    const [suffix, fn] = FMTS[kind], c = H.ctx(), base = (P.meta.produccion || c.title || "guion").replace(/[\\/:*?"<>|]+/g, "_") + (P.meta.capitulo && kind !== "control" && kind !== "resumen" && kind !== "pagos" ? `_cap${P.meta.capitulo}` : "");
+    const [suffix, fn] = FMTS[kind], c = H.ctx(), base = (P.meta.produccion || c.title || "guion").replace(/[\\/:*?"<>|]+/g, "_") + (P.meta.capitulo && !["control", "resumen", "pagos"].includes(kind) ? `_cap${P.meta.capitulo}` : "");
     const html = fn();
     const p = as === "pdf" ? await window.api.savePdf({ name: `${base}_${suffix}.pdf`, html })
       : await window.api.saveFile({ name: `${base}_${suffix}.${as}`, data: html, filters: [{ name: as === "xls" ? "Excel" : "Word", extensions: [as] }] });
     if (p === "printed") H.toast("En la ventana de imprimir elige «Guardar como PDF»"); else if (p) H.toast("Guardado");
   }
 
+  function syncLeft() { if ($("cFormat")) $("cFormat").value = P.meta.formato || ""; if ($("cSync")) $("cSync").value = P.meta.sync || "lip"; }
   /* ---------- enganche con app.js ---------- */
   return {
-    init(h) { H = h; },
-    reset() { const keep = P.extra; P = fresh(); P.extra = []; void keep; },
-    restore(p) { P = { ...fresh(), ...(p || {}), extra: [] }; },
+    init(h) {
+      H = h;
+      const f = $("cFormat"), y = $("cSync");
+      if (f) { f.innerHTML = `<option value="">Elige…</option>` + FORMATOS.map((x) => `<option>${x}</option>`).join(""); f.addEventListener("change", () => { P.meta.formato = f.value; if (!$("prodView").hidden) view(); }); }
+      if (y) { y.innerHTML = Object.entries(SYNC).map(([k, v]) => `<option value="${k}">${v}</option>`).join(""); y.addEventListener("change", () => { P.meta.sync = y.value; H.render(); }); }
+    },
+    reset() { P = fresh(); P.extra = []; syncLeft(); },
+    restore(p) { P = { ...fresh(), ...(p || {}), extra: [] }; P.meta = { ...fresh().meta, ...((p && p.meta) || {}) }; syncLeft(); },
     dump() { const { extra, ...rest } = P; return rest; },
     view, cardCtl, cardClass, onRows, onRowsChange, delLine, replaceDlg, lines, count,
     titleHint(t) { if (!P.meta.produccion) P.meta.produccion = t; },

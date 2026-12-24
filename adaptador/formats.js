@@ -92,15 +92,47 @@ window.FMT = (function () {
   function parseText1(t, fps, plain) {
     t = t.replace(/\r/g, "").replace(/\u00a0/g, " ");
     if (/^\s*(WEBVTT|1\s*\n\s*\d{1,2}:\d{2}:\d{2}[,.]\d{3}\s*-->)/.test(t) || /\d{2}:\d{2}:\d{2}[,.]\d{3}\s*-->/.test(t.slice(0, 400))) return parseSrt(t, fps);
-    const raw = t.split("\n");
+    let raw = t.split("\n");
+    // marcadores de página del PDF: [[pág N impreso]]. Se quitan del texto y cada renglón recuerda su página
+    // (con la numeración del guion, que puede traer páginas con letra como 3A)
+    const PG = /^\[\[pág (\d+) (\d{1,3}[A-Z]?|-)\]\]$/, pgOf = [];
+    let pageList = null, labOf = (i) => undefined, est = false;
+    if (raw.some((l) => PG.test(l))) {
+      const mk2 = raw.filter((l) => PG.test(l)).map((l) => l.match(PG)), N = mk2.length, lab = {};
+      const has = mk2.filter((m) => m[2] !== "-").length >= Math.max(2, N * 0.3);
+      if (has) {
+        const num = (x) => parseInt(x, 10), given = {}; mk2.forEach((m) => { if (m[2] !== "-") given[+m[1]] = m[2]; });
+        let prev = null;
+        mk2.forEach((m) => {
+          const n = +m[1];
+          if (given[n]) { lab[n] = given[n]; prev = num(given[n]); return; }
+          if (prev != null) { // página sin número: la siguiente del guion, o una con letra si la que sigue ya es esa
+            const nx = Object.keys(given).map(Number).filter((k) => k > n).sort((a, b) => a - b)[0], last = lab[n - 1] || String(prev);
+            if (nx != null && num(given[nx]) === prev + 1) { const L = (last.match(/[A-Z]$/) || [""])[0]; lab[n] = prev + (L ? String.fromCharCode(L.charCodeAt(0) + 1) : "A"); return; }
+            lab[n] = String(++prev); return;
+          }
+          const nx = Object.keys(given).map(Number).filter((k) => k > n).sort((a, b) => a - b)[0];
+          const v = nx != null ? num(given[nx]) - (nx - n) : 0; lab[n] = v >= 1 ? String(v) : null; // antes del 1: portada
+        });
+      } else mk2.forEach((m) => (lab[+m[1]] = m[1]));
+      pageList = mk2.map((m) => ({ i: +m[1], label: lab[+m[1]] })).filter((p) => p.label);
+      let cur = null; const keep = [];
+      raw.forEach((l) => { const m = l.match(PG); if (m) { cur = +m[1]; return; } keep.push(l); pgOf.push(cur); });
+      raw = keep; labOf = (i) => (i != null ? lab[i] || undefined : undefined);
+    } else { // sin páginas (Word, texto): se calcula como guion impreso, unos 54 renglones de 60 letras por página
+      est = true; let rows = 0; raw.forEach((l) => { pgOf.push(1 + Math.floor(rows / 54)); rows += Math.max(1, Math.ceil(l.length / 60)); });
+      const mx = pgOf[pgOf.length - 1] || 1; pageList = Array.from({ length: mx }, (_, k) => ({ i: k + 1, label: String(k + 1) }));
+      labOf = (i) => (i != null ? String(i) : undefined);
+    }
+    const pageAt = (i) => labOf(pgOf[i]), piAt = (i) => (labOf(pgOf[i]) ? pgOf[i] : undefined), estAt = () => est;
     const header = raw[0] && /\b(personaje|character|di[aá]logo|dialogue|timecode|tc|text)\b/i.test(raw[0]) && /[\t;,]/.test(raw[0]);
     const delim = !plain && raw.slice(0, 20).filter((l) => l.includes("\t")).length > 3 ? "\t" : null;
     const csvLike = !plain && !delim && raw.slice(0, 20).filter((l) => /^[^,]*,[^,]*,/.test(l)).length > 5 && /\d{1,2}:\d{2}/.test(t.slice(0, 600));
     const lines = [];
     const cues = raw.filter((l) => isCue(l.trim())).length;
     const screenplay = !plain && !delim && !csvLike && cues >= 3 && cues < raw.filter((l) => l.trim()).length * 0.6;
-    let pendingChar = null, pendingTc = null, buf = [];
-    const flush = () => { if (pendingChar && buf.length) lines.push(mk({ char: cleanChar(pendingChar), mode: OFF_RE.test(pendingChar) ? "OFF" : undefined, orig: buf.join(" ").replace(/\s+/g, " ").trim(), tcIn: pendingTc })); buf = []; };
+    let pendingChar = null, pendingTc = null, buf = [], cuePage, cuePi, cueEst;
+    const flush = () => { if (pendingChar && buf.length) lines.push(mk({ char: cleanChar(pendingChar), mode: OFF_RE.test(pendingChar) ? "OFF" : undefined, orig: buf.join(" ").replace(/\s+/g, " ").trim(), tcIn: pendingTc, page: cuePage, pi: cuePi, pageEst: cueEst || undefined })); buf = []; };
     raw.forEach((l, idx) => {
       if (header && idx === 0) return;
       const s = l.trim();
@@ -110,14 +142,14 @@ window.FMT = (function () {
         const prev = lines[lines.length - 1];
         if (r && delim && !l.includes("\t") && !prev) return; // título antes de la tabla
         if (r && r.tcIn == null && !r.char && prev && (prev.tcIn != null || prev.char)) { prev.orig += " " + r.orig; return; } // renglón partido
-        if (r) lines.push(mk({ ...r, mode: OFF_RE.test(r.char) || OFF_RE.test(r.orig) ? "OFF" : undefined, char: cleanChar(r.char) }));
+        if (r) lines.push(mk({ ...r, mode: OFF_RE.test(r.char) || OFF_RE.test(r.orig) ? "OFF" : undefined, char: cleanChar(r.char), page: pageAt(idx), pi: piAt(idx), pageEst: estAt(idx) || undefined }));
         return;
       }
       if (screenplay) {
         if (!s) { flush(); pendingChar = null; pendingTc = null; return; }
         const tm = s.match(TC_START); let body = s;
         if (tm && tm[0].trim() && /\d/.test(tm[1])) { pendingTc = tcToSec(tm[1], fps); body = s.slice(tm[0].length); if (!body) return; }
-        if (isCue(body)) { flush(); pendingChar = body; return; }
+        if (isCue(body)) { flush(); pendingChar = body; cuePage = pageAt(idx); cuePi = piAt(idx); cueEst = estAt(idx); return; }
         if (pendingChar) buf.push(body);
         return;
       }
@@ -132,9 +164,10 @@ window.FMT = (function () {
       else if (isCue(body) && !tcIn) { pendingChar = body; return; }
       else if (pendingChar && !char) { char = pendingChar; }
       if (!body.trim()) { if (char) pendingChar = char; return; }
-      lines.push(mk({ tcIn, tcOut, char: cleanChar(char), mode: OFF_RE.test(char) || OFF_RE.test(body) ? "OFF" : undefined, orig: body.trim() }));
+      lines.push(mk({ tcIn, tcOut, char: cleanChar(char), mode: OFF_RE.test(char) || OFF_RE.test(body) ? "OFF" : undefined, orig: body.trim(), page: pageAt(idx), pi: piAt(idx), pageEst: estAt(idx) || undefined }));
     });
     if (screenplay) flush();
+    lines.pages = pageList || undefined;
     return lines;
   }
   function splitCsv(l) {

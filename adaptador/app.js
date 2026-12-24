@@ -195,7 +195,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
   }
   function openProject(r, name) {
     manualSent = false;
-    S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: name, id: newId() }; exported = false; PROD.restore(r.prod);
+    S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: name, id: newId(), pages: r.pages }; exported = false; PROD.restore(r.prod);
     Object.entries({ cTitle: "title", cLang: "lang", cSyn: "syn", cTone: "tone", cClient: "client", cFps: "fps", cStart: "startTc" }).forEach(([id, k]) => r.ctx[k] != null && ($(id).value = r.ctx[k]));
     S.lines.forEach(check); clearFilters();
   }
@@ -212,7 +212,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     };
   })();
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const snapshot = () => { const c = ctx(); return { ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), lines: S.lines.map(({ warn, hints, syl, osyl, ...l }) => l) }; };
+  const snapshot = () => { const c = ctx(); return { ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), pages: S.pages, lines: S.lines.map(({ warn, hints, syl, osyl, ...l }) => l) }; };
   let autoT = null, autoOk = true;
   async function autosave() {
     clearTimeout(autoT); autoT = null;
@@ -278,7 +278,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     try {
       const r = F.parseFile(f, +$("cFps").value);
       if (r.lines && r.ctx !== undefined) { openProject(r, f.name); status(`Proyecto «${f.name}» abierto.`); return; }
-      load(F.mergeNames(r.lines), f.name);
+      load(F.mergeNames(r.lines), f.name); S.pages = r.lines.pages;
       if (f.ocr && r.lines.length) { if (/[ñáéíóú]/i.test(r.lines.slice(0, 40).map((l) => l.orig).join(" ")) && !/^español/.test($("cLang").value)) { $("cLang").value = /\b(vosotr[oa]s|habéis|estáis|tenéis|sois|queréis)\b/i.test(r.lines.map((l) => l.orig).join(" ")) ? "español de España" : "español regional"; S.lines.forEach(check); render(); } toast(`Leí ${r.lines.length} líneas con OCR. Revisa los personajes en «Producción y pagos».`); }
       if (f.ext === "pdf" && !f.ocr && r.lines.length < 6) say("Leí muy poco de este PDF", `Solo encontré ${r.lines.length} ${r.lines.length === 1 ? "línea" : "líneas"} con texto. Si el libreto es escaneado (una foto o imagen de las páginas), la app no puede leer el texto. Prueba con el Word original, o copia el texto y usa «Pegar texto».`);
     } catch (err) { say("No pude leer el guion", err.message); }
@@ -441,7 +441,7 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
       srt: () => ({ name: `${base}_adaptado.srt`, data: F.srt(L, c.fps, c.start), filters: [{ name: "SRT", extensions: ["srt"] }] }),
       doc: () => ({ name: `${base}_guion_adaptado.doc`, data: F.wordDoc(L, c.fps, c.start, c), filters: [{ name: "Word", extensions: ["doc"] }] }),
       report: () => ({ name: `${base}_informe_adaptacion.html`, data: F.report(L, c.fps, c.start, c), filters: [{ name: "HTML", extensions: ["html"] }] }),
-      project: () => ({ name: `${base}.adaptacion.json`, data: JSON.stringify({ ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), lines: L.map(({ warn, hints, syl, osyl, ...l }) => l) }, null, 1), filters: [{ name: "Proyecto", extensions: ["json"] }] }),
+      project: () => ({ name: `${base}.adaptacion.json`, data: JSON.stringify({ ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), pages: S.pages, lines: L.map(({ warn, hints, syl, osyl, ...l }) => l) }, null, 1), filters: [{ name: "Proyecto", extensions: ["json"] }] }),
     };
     const p = b.dataset.x === "reportpdf" ? await window.api.savePdf({ name: `${base}_informe_para_el_cliente.pdf`, html: F.report(L, c.fps, c.start, c) }) : await window.api.saveFile(X[b.dataset.x]());
     if (!p) return;

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Adaptador">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Adaptador Neutro · Voces en Acción</title>
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <header class="top">
@@ -67,6 +67,7 @@
         <select id="cLang"><option value="inglés">Inglés</option><option value="portugués">Portugués</option><option value="francés">Francés</option><option value="italiano">Italiano</option><option value="alemán">Alemán</option><option value="japonés">Japonés</option><option value="coreano">Coreano</option><option value="español de España">Español de España</option><option value="español regional">Español regional (México, Argentina…)</option><option value="otro">Otro</option></select></label>
       <label>¿Para qué público?
         <select id="cTone"><option>Familiar / todo público</option><option>Infantil</option><option>Juvenil</option><option>Adulto (se permite lenguaje fuerte suavizado)</option><option>Documental / narración</option><option>Corporativo</option></select></label>
+      <div class="row2"><label>Formato <select id="cFormat"></select></label><label>Tipo de doblaje <select id="cSync"></select></label></div>
       <label>¿De qué trata y quién es quién? <textarea id="cSyn" rows="3" placeholder="Ej.: comedia de atracos. Max es el líder fanfarrón, Jenny no le cree nada…"></textarea></label>
       <label>Pedidos del cliente <span class="opt">opcional</span><textarea id="cClient" rows="2" placeholder="Ej.: no traducir marcas; decir «auto», no «carro»"></textarea></label>
       <details><summary>Opciones de tiempo</summary>
@@ -147,11 +148,11 @@
 <div id="toast" class="toast" hidden></div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
-<script type="module" src="lib/web-api.js?v=17"></script>
-<script defer src="adapt.js?v=17"></script>
-<script defer src="data.js?v=17"></script>
-<script defer src="formats.js?v=17"></script>
-<script defer src="prod.js?v=17"></script>
-<script defer src="app.js?v=17"></script>
+<script type="module" src="lib/web-api.js?v=19"></script>
+<script defer src="adapt.js?v=19"></script>
+<script defer src="data.js?v=19"></script>
+<script defer src="formats.js?v=19"></script>
+<script defer src="prod.js?v=19"></script>
+<script defer src="app.js?v=19"></script>
 </body>
 </html>
