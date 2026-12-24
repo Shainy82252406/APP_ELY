@@ -89,6 +89,27 @@ window.FMT = (function () {
     const scenes = (t.match(/^\s*(\d+[A-Z]?\s+)?(INT|EXT|INT\/EXT|I\/E)[.\s]/gim) || []).length; // encabezados de escena: es guion de cine
     return a.length >= 3 && (a.length >= b.length * 0.3 || bCaps < b.length * 0.5 || scenes >= 2) ? a : b.length > a.length ? b : a;
   }
+  // Número impreso de cada página. Descarta los que el lector entendió mal (654 entre 64 y 66) o repitió,
+  // y completa los que faltan con la secuencia del guion.
+  function pageLabels(list) {
+    const N = list.length, lab = {}, num = (x) => parseInt(x, 10);
+    let g = list.filter((m) => m[1] !== "-");
+    if (g.length < Math.max(2, N * 0.3)) { list.forEach((m) => (lab[m[0]] = String(m[0]))); return lab; }
+    const best = [], from = []; let end = 0; // la cadena más larga que avanza como mucho una página por hoja
+    g.forEach((m, i) => { best[i] = 1; from[i] = -1; for (let k = 0; k < i; k++) { const d = num(m[1]) - num(g[k][1]); if (d >= 0 && d <= m[0] - g[k][0] && best[k] + 1 > best[i]) { best[i] = best[k] + 1; from[i] = k; } } if (best[i] > best[end]) end = i; });
+    const keep = new Set(); for (let i = end; i >= 0; i = from[i]) keep.add(i);
+    const given = {}, used = new Set(); g.forEach((m, i) => { if (keep.has(i) && !used.has(m[1])) { given[m[0]] = m[1]; used.add(m[1]); } });
+    const ks = Object.keys(given).map(Number).sort((a, b) => a - b); let prev = null;
+    const letter = (last) => { const L = (last.match(/[A-Z]$/) || [""])[0]; let c = L ? L.charCodeAt(0) + 1 : 65; while (used.has(prev + String.fromCharCode(c))) c++; const v = prev + String.fromCharCode(c); used.add(v); return v; };
+    list.forEach(([n]) => {
+      if (given[n]) { lab[n] = given[n]; prev = num(given[n]); return; }
+      const nx = ks.find((k) => k > n);
+      if (prev == null) { const v = nx != null ? num(given[nx]) - (nx - n) : 0; lab[n] = v >= 1 ? String(v) : null; return; } // antes del 1: portada
+      if (nx != null && num(given[nx]) <= prev + 1 && !(num(given[nx]) === prev + 1 && /[A-Z]$/.test(given[nx]) && !used.has(String(prev + 1)))) { lab[n] = letter(lab[n - 1] || String(prev)); return; }
+      lab[n] = String(++prev); used.add(lab[n]);
+    });
+    return lab;
+  }
   function parseText1(t, fps, plain) {
     t = t.replace(/\r/g, "").replace(/\u00a0/g, " ");
     if (/^\s*(WEBVTT|1\s*\n\s*\d{1,2}:\d{2}:\d{2}[,.]\d{3}\s*-->)/.test(t) || /\d{2}:\d{2}:\d{2}[,.]\d{3}\s*-->/.test(t.slice(0, 400))) return parseSrt(t, fps);
@@ -99,22 +120,7 @@ window.FMT = (function () {
     let pageList = null, labOf = (i) => undefined, est = false;
     if (raw.some((l) => PG.test(l))) {
       const mk2 = raw.filter((l) => PG.test(l)).map((l) => l.match(PG)), N = mk2.length, lab = {};
-      const has = mk2.filter((m) => m[2] !== "-").length >= Math.max(2, N * 0.3);
-      if (has) {
-        const num = (x) => parseInt(x, 10), given = {}; mk2.forEach((m) => { if (m[2] !== "-") given[+m[1]] = m[2]; });
-        let prev = null;
-        mk2.forEach((m) => {
-          const n = +m[1];
-          if (given[n]) { lab[n] = given[n]; prev = num(given[n]); return; }
-          if (prev != null) { // página sin número: la siguiente del guion, o una con letra si la que sigue ya es esa
-            const nx = Object.keys(given).map(Number).filter((k) => k > n).sort((a, b) => a - b)[0], last = lab[n - 1] || String(prev);
-            if (nx != null && num(given[nx]) === prev + 1) { const L = (last.match(/[A-Z]$/) || [""])[0]; lab[n] = prev + (L ? String.fromCharCode(L.charCodeAt(0) + 1) : "A"); return; }
-            lab[n] = String(++prev); return;
-          }
-          const nx = Object.keys(given).map(Number).filter((k) => k > n).sort((a, b) => a - b)[0];
-          const v = nx != null ? num(given[nx]) - (nx - n) : 0; lab[n] = v >= 1 ? String(v) : null; // antes del 1: portada
-        });
-      } else mk2.forEach((m) => (lab[+m[1]] = m[1]));
+      Object.assign(lab, pageLabels(mk2.map((m) => [+m[1], m[2]])));
       pageList = mk2.map((m) => ({ i: +m[1], label: lab[+m[1]] })).filter((p) => p.label);
       let cur = null; const keep = [];
       raw.forEach((l) => { const m = l.match(PG); if (m) { cur = +m[1]; return; } keep.push(l); pgOf.push(cur); });
@@ -389,5 +395,5 @@ ${glossHtml(ctx.glossary)}<h2>Detalle línea por línea</h2>${items}
     lines.forEach((l) => { if (map[l.char]) l.char = map[l.char]; });
     return lines;
   }
-  return { mergeNames, tcToSec, secToTc, parseFile, parseText, audition, ptText, srt, midi, wordDoc, transcript, zip, report, timed };
+  return { pageLabels, mergeNames, tcToSec, secToTc, parseFile, parseText, audition, ptText, srt, midi, wordDoc, transcript, zip, report, timed };
 })();

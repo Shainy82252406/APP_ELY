@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Adaptador">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Adaptador Neutro · Voces en Acción</title>
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <header class="top">
@@ -50,9 +50,9 @@
   </div>
   <div class="how">
     <div><i>1</i><b>Trae tu guion</b><p>La app separa sola el timecode, el personaje y el diálogo.</p></div>
-    <div><i>2</i><b>Se adapta con IA</b><p>Cada línea queda en español neutro, lista para grabar.</p></div>
+    <div><i>2</i><b>Se adapta con IA</b><p>Cada línea trae 4 propuestas en español neutro, y puedes poner la tuya.</p></div>
     <div><i>3</i><b>Revisa el porqué</b><p>Cada cambio trae su explicación. Tú decides y corriges.</p></div>
-    <div><i>4</i><b>Llévalo al estudio</b><p>Marcadores para Pro Tools y Audition, Word y subtítulos.</p></div>
+    <div><i>4</i><b>Grábalo y controla el avance</b><p>Llévalo a Pro Tools o Audition y marca en Cabina lo que ya se grabó.</p></div>
   </div>
 </section>
 
@@ -79,6 +79,7 @@
     </div>
     <div class="panel go">
       <button id="bAI" class="ai big wide"></button>
+      <button id="bTry" class="wide">Probar con 10 líneas</button>
       <p class="hint ctr">¿No tienes clave de IA?</p>
       <button id="bManual" class="wide">Usar Claude.ai gratis (copiar y pegar)</button>
       <button id="bPasteAdapt" class="wide">Ya tengo mi traducción: revisarla</button>
@@ -86,7 +87,8 @@
   </aside>
 
   <section class="center">
-    <div class="tabs"><button id="tGuion" class="on">Guion</button><button id="tInforme">Informe para el cliente</button><button id="tProd">Producción y pagos</button></div>
+    <div class="tabs"><button id="tGuion" class="on">Guion</button><button id="tCabina">Cabina</button><button id="tProd">Producción y pagos</button><button id="tInforme">Informe para el cliente</button></div>
+    <div id="boothView" hidden></div>
     <div id="prodView" hidden></div>
     <div id="reportView" hidden>
       <div class="rbar"><div><b>Informe para entregar al cliente</b><p>Dice exactamente cuál fue cada adaptación y por qué se hizo.</p></div><button id="rPdf" class="pri">Guardar PDF</button><button id="rDoc">Guardar para Word</button></div>
@@ -97,6 +99,7 @@
     <div class="filters">
       <div class="search"><span id="icSearch"></span><input id="fSearch" placeholder="Buscar una palabra o personaje…"></div>
       <button id="bReplace" class="sm2" title="Cambiar una palabra en todo el guion">Reemplazar</button>
+      <button id="bPunct" class="sm2" title="Arregla signos ¿? ¡!, espacios, puntos suspensivos y mayúsculas en todo el guion">Corregir puntuación</button>
       <label class="chk"><input type="checkbox" id="fWarn"><span>Solo lo que hay que revisar</span></label>
       <label class="chk"><input type="checkbox" id="fUnrev"><span>Sin revisar</span></label>
       <label class="chk"><input type="checkbox" id="fCompact"><span>Vista compacta</span></label>
@@ -148,11 +151,12 @@
 <div id="toast" class="toast" hidden></div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
-<script type="module" src="lib/web-api.js?v=19"></script>
-<script defer src="adapt.js?v=19"></script>
-<script defer src="data.js?v=19"></script>
-<script defer src="formats.js?v=19"></script>
-<script defer src="prod.js?v=19"></script>
-<script defer src="app.js?v=19"></script>
+<script type="module" src="lib/web-api.js?v=20"></script>
+<script defer src="adapt.js?v=20"></script>
+<script defer src="data.js?v=20"></script>
+<script defer src="formats.js?v=20"></script>
+<script defer src="prod.js?v=20"></script>
+<script defer src="booth.js?v=20"></script>
+<script defer src="app.js?v=20"></script>
 </body>
 </html>

@@ -104,11 +104,26 @@ REGLAS OBLIGATORIAS
 
 7. Groserías: ajusta su fuerza al tono y público del proyecto sin perder la intención. Nombres propios y marcas se mantienen salvo que su significado importe. Monedas y unidades: decide si conviertes o mantienes y explica por qué. Respeta las marcas técnicas del guion: (ON), (OFF), (G), / pausa, // fin de intervención, risas y respiraciones. Usa el glosario dado y agrega términos nuevos que deban repetirse igual.
 
+8. PUNTUACIÓN Y ORTOGRAFÍA DEL ESPAÑOL. La puntuación guía la respiración y la entonación del actor, así que cada propuesta debe quedar lista para imprimir:
+   - Las preguntas abren con ¿ y cierran con ?; las exclamaciones abren con ¡ y cierran con !. El signo de apertura va donde empieza la pregunta o la exclamación, aunque sea a mitad de frase: «Si vienes, ¿me avisas?».
+   - El vocativo inicial queda fuera y con coma: «Carmen, ¿me oyes?». Al final queda dentro: «¿Me oyes, Carmen?». Las coletillas van aparte: «Vienes, ¿no?».
+   - Después de ? o ! no se escribe punto. Sí pueden seguir coma, punto y coma o puntos suspensivos.
+   - Los signos de apertura van pegados a la palabra que sigue y los de cierre a la que antecede. Sin espacios antes de coma, punto o dos puntos.
+   - Los puntos suspensivos son tres y van pegados a la palabra anterior. Úsalos para duda, pausa o frase interrumpida; no uses guion para cortar una frase.
+   - Los vocativos se separan siempre con coma: «Hola, Ofelia». Nunca va coma entre el sujeto y el verbo. No uses la raya larga ni la coma como se usan en inglés.
+   - Meses, días, idiomas y gentilicios van en minúscula. No copies las mayúsculas del inglés.
+   - Escribe los números como se dicen en voz alta, porque se van a grabar y a contar en sílabas.
+   - Evita el gerundio de consecuencia, la voz pasiva calcada, los pronombres sujeto repetidos y los posesivos con partes del cuerpo: «levantó la mano», no «levantó su mano».
+   - Lleva tilde todo lo que la lleva: mayúsculas, interrogativos y exclamativos (qué, cómo, dónde, cuándo).
+
 QUÉ DEVUELVES POR CADA LÍNEA
-- "adaptacion": el texto final, listo para grabar.
+- "propuestas": exactamente 4 versiones de la línea, listas para grabar y distintas de verdad entre sí (no el mismo texto con un sinónimo cambiado). Las 4 cumplen todas las reglas, incluida la métrica. La primera es la que recomiendas. Cada una tiene:
+   · "texto": la línea completa.
+   · "enfoque": de 2 a 5 palabras que digan en qué se distingue («fiel al original», «más natural al hablar», «más poética», «cuida las labiales»).
+   · "porque": una frase para el cliente que explique por qué elegirla.
 - "literal": traducción literal breve, para que el director y el cliente vean qué decía el original.
-- "silabas_original" y "silabas_adaptacion": tus conteos.
-- "notas": TODAS las decisiones de adaptación de la línea. Cada nota tiene:
+- "silabas_original" y "silabas_adaptacion": tus conteos, el segundo de la primera propuesta.
+- "notas": TODAS las decisiones de adaptación de la primera propuesta. Cada nota tiene:
    · "tipo": uno de ${Object.keys(TYPES).join(", ")}. Usa "figura_retorica" o "juego_de_palabras" cuando haya una figura.
    · "figura": el nombre exacto de la figura retórica o del tipo de juego de palabras (por ejemplo «hipérbole», «paronomasia», «doble sentido», «aliteración»). Si la nota no trata de una figura, deja "".
    · "estrategia": "se_mantiene" (funciona igual en español), "equivalente_idiomatico" (se usó la expresión equivalente), "recreacion" (se cambiaron las palabras conservando el mismo juego retórico) o "adaptacion" (otro tipo de ajuste: regionalismo, unidad, registro, sincronía…).
@@ -116,7 +131,6 @@ QUÉ DEVUELVES POR CADA LÍNEA
    · "decision": exactamente cómo quedó en la adaptación.
    · "explicacion": por qué se hizo, en lenguaje sencillo y con el tono de un informe para el cliente. Menciona qué regionalismos se evitaron y de qué país son cuando aplique.
   Si la línea es directa y no hubo decisiones, devuelve una lista vacía.
-- "alternativas": 0 a 2 versiones alternativas que también cumplan la regla de métrica.
 
 Además devuelves "glosario": solo los términos NUEVOS de este bloque que deban repetirse igual (nombres, apodos, lugares, frases recurrentes), con "original", "adaptado" y "motivo".
 
@@ -129,19 +143,18 @@ Responde solo con el JSON pedido, sin texto antes ni después.`;
   const SCHEMA = {
     type: "object", additionalProperties: false, required: ["lineas", "glosario"],
     properties: {
-      lineas: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "adaptacion", "literal", "silabas_original", "silabas_adaptacion", "notas", "alternativas"],
+      lineas: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "propuestas", "literal", "silabas_original", "silabas_adaptacion", "notas"],
         properties: {
-          id: { type: "integer" }, adaptacion: { type: "string" }, literal: { type: "string" }, silabas_original: { type: "integer" }, silabas_adaptacion: { type: "integer" },
+          id: { type: "integer" }, propuestas: { type: "array", items: { type: "object", additionalProperties: false, required: ["texto", "enfoque", "porque"], properties: { texto: { type: "string" }, enfoque: { type: "string" }, porque: { type: "string" } } } }, literal: { type: "string" }, silabas_original: { type: "integer" }, silabas_adaptacion: { type: "integer" },
           notas: { type: "array", items: { type: "object", additionalProperties: false, required: ["tipo", "figura", "estrategia", "original", "decision", "explicacion"],
             properties: { tipo: { type: "string", enum: Object.keys(TYPES) }, figura: { type: "string" }, estrategia: { type: "string", enum: Object.keys(STRAT) }, original: { type: "string" }, decision: { type: "string" }, explicacion: { type: "string" } } } },
-          alternativas: { type: "array", items: { type: "string" } },
         } } },
       glosario: { type: "array", items: { type: "object", additionalProperties: false, required: ["original", "adaptado", "motivo"],
         properties: { original: { type: "string" }, adaptado: { type: "string" }, motivo: { type: "string" } } } },
     },
   };
 
-  const SHAPE = `{"lineas":[{"id":1,"adaptacion":"…","literal":"…","silabas_original":7,"silabas_adaptacion":8,"notas":[{"tipo":"modismo","figura":"","estrategia":"equivalente_idiomatico","original":"…","decision":"…","explicacion":"…"}],"alternativas":["…"]}],"glosario":[{"original":"…","adaptado":"…","motivo":"…"}]}`;
+  const SHAPE = `{"lineas":[{"id":1,"propuestas":[{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"}],"literal":"…","silabas_original":7,"silabas_adaptacion":8,"notas":[{"tipo":"modismo","figura":"","estrategia":"equivalente_idiomatico","original":"…","decision":"…","explicacion":"…"}]}],"glosario":[{"original":"…","adaptado":"…","motivo":"…"}]}`;
 
   return { TYPES, STRAT, REG_EXTRA, EN, DEMO, systemPrompt, SCHEMA, SHAPE };
 })();

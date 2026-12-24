@@ -28,7 +28,7 @@ window.PROD = (function () {
   const SYNC = { lip: "Lipsync", vos: "Voice over en sincro", vod: "Voice over desfasado (entrada y salida)", vods: "Voice over desfasado en la entrada, termina en sincro" };
   const SYNC_C = { lip: "Lipsync", vos: "VO en sincro", vod: "VO desfasado", vods: "VO desf. → sincro" };
   const syncOf = (l) => l.sync || P.meta.sync || "lip";
-  function fresh() { const m = DEF.meta; return { cast: {}, calls: {}, meta: { productora: m.productora, produccion: "", director: m.director, capitulo: "", locOrigen: m.locOrigen, locDoblaje: m.locDoblaje, fecha: "", anio: YEAR, formato: "", sync: "lip", traduccion: "", adaptacion: "", ingeniero: "", mezcla: "" }, log: [], extra: [], review: { by: "", obs: "", done: false } }; }
+  function fresh() { const m = DEF.meta; return { cast: {}, calls: {}, meta: { productora: m.productora, produccion: "", director: m.director, capitulo: "", locOrigen: m.locOrigen, locDoblaje: m.locDoblaje, fecha: "", anio: YEAR, formato: "", sync: "lip", traduccion: "", adaptacion: "", ingeniero: "", mezcla: "" }, log: [], extra: [], capIds: [], review: { by: "", obs: "", done: false } }; }
   // valor por rangos: hasta N líneas vale X; por encima del último rango, línea extra
   const minCall = (t) => (t.bandas[0] || [0, 0])[1];
   const incl = (t) => (t.bandas[0] || [0])[0];
@@ -209,13 +209,58 @@ ${quit(l) ? `<button class="link" data-restore="${i}">Volver a incluir</button>`
 
   /* ---------- pestaña de producción ---------- */
   const M = [["productora", "Productora de doblaje"], ["produccion", "Producción (serie o película)"], ["director", "Director de doblaje"], ["capitulo", "Capítulo"], ["locOrigen", "Locación de origen"], ["locDoblaje", "Locación de doblaje"], ["fecha", "Fecha de inicio"], ["anio", "Año de la tarifa"], ["traduccion", "Traducción"], ["adaptacion", "Adaptación"], ["ingeniero", "Ingeniero de grabación"], ["mezcla", "Mezcla"]];
+  let sec = 0;
+  /* ---------- capítulos del mismo proyecto: salen de «Mis libretos» ---------- */
+  const keepGroup = () => { P.capIds = P.extra.map((c) => c.id).filter(Boolean); };
+  const toChapter = (r) => { const p = r.p, pr = p.prod || {}; return { id: r.id, cap: (pr.meta && pr.meta.capitulo) || (String(r.name).match(/\d+/) || ["?"])[0], lines: p.lines, cast: pr.cast || {}, title: r.name }; };
+  async function loadGroup() {
+    const mine = P, ids = [...(P.capIds || [])], out = [];
+    for (const id of ids) { const r = await H.lib.get(id).catch(() => null); if (r && r.p && r.p.lines) out.push(toChapter(r)); }
+    if (mine !== P) return; // ya se abrió otro guion
+    P.extra = out; if (ids.length) H.render();
+  }
+  async function addChapters() {
+    const S = H.S(), all = (await H.lib.all().catch(() => [])).filter((r) => r.id !== S.id), has = new Set(P.extra.map((c) => c.id));
+    const cur = P.meta.capitulo, guess = (t) => (String(t || "").match(/(?:cap[ií]?t?u?l?o?|ep(?:isodio)?|e)[\s._-]*0*(\d{1,3})(?!\d)/i) || ["", ""])[1]; // número sacado del nombre
+    H.dialog(`<h2>Agregar capítulos</h2><p>Marca los libretos que son capítulos de este mismo proyecto.</p>
+<label>Este guion es el capítulo <input id="cThis" value="${e(cur || guess(S.file))}" placeholder="Ej.: 1" style="max-width:120px"></label>
+${all.length ? `<div class="clist">${all.map((r) => `<div class="citem"><label><input type="checkbox" data-cid="${e(r.id)}"${has.has(r.id) ? " checked" : ""}><span>${e(r.name)}<small>${r.n} intervenciones</small></span></label><label class="cn">Cap. <input data-cnum="${e(r.id)}" value="${e(r.cap || guess(r.file) || guess(r.name))}" placeholder="N.º"></label></div>`).join("")}</div>` : `<p><i>Todavía no tienes otros libretos. Abre cada capítulo una vez y aparecerá aquí.</i></p>`}
+<button type="button" id="cFile" class="link">Traer capítulos desde archivos de proyecto</button><input type="file" id="cFileIn" accept=".json" multiple hidden>
+<div class="btns"><button value="cancel">Cancelar</button><button value="ok" class="pri">Guardar</button></div>`, () => {
+      P.meta.capitulo = $("cThis").value.trim();
+      const pick = [...document.querySelectorAll("[data-cid]")].filter((x) => x.checked).map((x) => [x.dataset.cid, document.querySelector(`[data-cnum="${x.dataset.cid}"]`).value.trim()]);
+      (async () => {
+        for (const [id, n] of pick) { const r = await H.lib.get(id); if (!r || !n) continue; r.p.prod = r.p.prod || {}; r.p.prod.meta = { ...(r.p.prod.meta || {}), capitulo: n }; r.cap = n; await H.lib.put(r); }
+        P.capIds = pick.map((x) => x[0]); await loadGroup(); if (!pick.length) { P.extra = []; H.render(); } H.save();
+      })();
+    });
+    $("cFile").onclick = () => $("cFileIn").click();
+    $("cFileIn").onchange = async (ev) => {
+      let n = 0, bad = 0;
+      for (const f of ev.target.files) { try { const p = JSON.parse((await f.text()).replace(/^\uFEFF/, "")); if (!p.lines) { bad++; continue; } const id = H.lib.newId(); await H.lib.put({ id, name: (p.ctx && p.ctx.title) || f.name, file: f.name, at: Date.now(), n: p.lines.length, done: p.lines.filter((l) => l.adapt).length, cap: (p.prod && p.prod.meta && p.prod.meta.capitulo) || (f.name.match(/\d+/) || [""])[0], p }); P.capIds = [...(P.capIds || []), id]; n++; } catch { bad++; } }
+      if (n) { await loadGroup(); H.save(); }
+      H.toast(n ? `Agregué ${n} ${n === 1 ? "capítulo" : "capítulos"}${bad ? `; ${bad} no los reconocí` : ""}` : "No reconocí esos archivos. Usa los que salen de «Guardar proyecto».");
+      if ($("dlg").open) { $("dlg").close(); addChapters(); }
+    };
+  }
+  async function openChapter(id) { // al pasar a otro capítulo, se lleva el grupo, el reparto y los datos del proyecto
+    const S = H.S(), group = [S.id, ...(P.capIds || [])].filter((x) => x && x !== id), from = P;
+    const at = document.body.dataset.tab; await H.openLib(id); if (at) H.tab(at); // sigue en la misma pestaña
+    if (P === from) return;
+    P.capIds = group;
+    ["productora", "produccion", "director", "formato", "ingeniero", "totalCaps"].forEach((k) => { if (!P.meta[k] && from.meta[k]) P.meta[k] = from.meta[k]; });
+    Object.entries(from.cast).forEach(([k, v]) => { if (v && !P.cast[k]) P.cast[k] = v; });
+    await loadGroup(); H.save();
+  }
   function view() {
     const S = H.S(), chs = chapters(), acts = byActor(chs), chars = byCharacter([chs.find((c) => c.lines === S.lines)]);
     const t = tarifa(+P.meta.anio || YEAR), noRate = !t.bandas.some((b) => b[1] > 0), allActors = [...new Set(Object.values(P.cast).filter(Boolean))];
     const tot = acts.reduce((s, a) => { const p = pay(a); s.l += a.lines; s.b += a.budget; s.p += p.total; s.pb += p.budgetTotal || 0; return s; }, { l: 0, b: 0, p: 0, pb: 0 });
     const changes = S.lines.map((l, i) => ({ l, i, k: l.estado || shape(l) })).filter((x) => x.k);
     const rev = S.lines.filter((l) => l.rev).length, perCap = cfg().alcance === "capitulo";
+    const G = ["Datos y reparto", "Pagos", "Páginas y créditos", "Cambios y revisión"];
     $("prodView").innerHTML = `
+<div class="subtabs" role="tablist">${G.map((g, k) => `<button role="tab" data-sec="${k}" aria-selected="${sec === k}">${g}</button>`).join("")}</div>
 <div class="pgrid">
 <section class="panel"><h3>Datos de la producción</h3><p class="hint">Salen en los formatos de control y de pago.</p>
 <div class="mgrid"><label>Formato<select data-meta="formato"><option value="">Elige…</option>${FORMATOS.map((f) => `<option${P.meta.formato === f ? " selected" : ""}>${f}</option>`).join("")}</select></label><label>Tipo de doblaje<select data-meta="sync">${Object.entries(SYNC).map(([k, v]) => `<option value="${k}"${(P.meta.sync || "lip") === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>${M.map(([k, lab]) => `<label>${lab}<input data-meta="${k}" value="${e(P.meta[k] ?? "")}"${k === "anio" ? ' type="number"' : ""}${k === "fecha" ? ' placeholder="Ej.: enero 6 de 2026"' : ""}${k === "capitulo" ? ' placeholder="Ej.: 7"' : ""}></label>`).join("")}</div></section>
@@ -231,8 +276,8 @@ ${noRate ? `<div class="wbox"><div><p><b>Faltan las tarifas.</b> Pon los valores
 ${acts.map((a) => { const p = pay(a), d = p.budgetTotal == null ? null : p.total - p.budgetTotal; return `<tr><td>${e(a.label)}</td><td class="sm">${e(a.chars.join(", "))}</td><td class="n"><b>${a.lines}</b></td><td class="n sm">${p.range}</td><td class="n"><input type="number" min="0" class="calls" data-calls="${e(a.label)}" value="${p.calls || ""}" placeholder="0"></td><td class="n"><b>${money(p.total)}</b></td><td class="n">${p.budgetTotal == null ? "" : money(p.budgetTotal) + ` <span class="sm">(${a.budget} l.)</span>`}</td><td class="n ${d < 0 ? "dn" : d > 0 ? "up" : ""}">${d ? (d > 0 ? "+" : "−") + money(Math.abs(d)) : ""}</td></tr>`; }).join("")}
 <tr class="tot"><td>Total</td><td></td><td class="n">${tot.l}</td><td></td><td></td><td class="n">${money(tot.p)}</td><td class="n">${perCap ? "" : money(tot.pb)}</td><td class="n ${tot.p - tot.pb < 0 ? "dn" : tot.p - tot.pb > 0 ? "up" : ""}">${perCap || !(tot.p - tot.pb) ? "" : (tot.p - tot.pb > 0 ? "+" : "−") + money(Math.abs(tot.p - tot.pb))}</td></tr></table></div>
 <div class="pbtns"><button data-px="pagos:pdf" class="pri">Pagos en PDF</button><button data-px="pagos:xls">Pagos en Excel</button><button data-px="control:pdf">Control de líneas por actor</button><button data-px="resumen:pdf">Resumen general de control</button><button data-px="control:doc">Control para Word</button><button data-px="resumen:doc">Resumen para Word</button></div>
-<div class="caps"><b>Sumar capítulos</b> <span class="muted">Para el formato de varios capítulos (por ejemplo del 1 al 15), carga los proyectos guardados de los otros capítulos.</span>
-<div>${P.extra.map((c, k) => `<span class="capchip">Cap. ${e(c.cap)} · ${c.lines.length} líneas <button class="icon" data-rmcap="${k}" title="Quitar">×</button></span>`).join("")}<button id="pAddCaps">+ Cargar capítulos</button><input type="file" id="pCapsIn" accept=".json" multiple hidden></div></div></section>
+<div class="caps"><b>Sumar capítulos</b> <span class="muted">Para pagar varios capítulos juntos (por ejemplo del 1 al 15).</span>
+<div>${P.extra.map((c, k) => `<span class="capchip">Cap. ${e(c.cap)} · ${c.lines.length} intervenciones <button class="icon" data-rmcap="${k}" title="Quitar">×</button></span>`).join("")}<button id="pAddCaps">+ Agregar capítulos</button></div></div></section>
 
 <section class="panel wide"><div class="ph"><div><h3>Páginas y créditos</h3><p class="hint">${pagesInfo()}</p></div></div>
 <div class="pbtns"><button data-px="paginas:pdf" class="pri">Control por página (PDF)</button><button data-px="paginas:xls">Control por página (Excel)</button><button data-px="creditos:pdf">Hoja de créditos (PDF)</button><button data-px="creditos:doc">Créditos para Word</button></div></section>
@@ -249,10 +294,13 @@ ${P.log.filter((x) => x.tipo === "reemplazo").map((x) => `<p class="sm">Se cambi
     $("prodView").querySelectorAll("[data-meta]").forEach((x) => x.addEventListener("change", () => { P.meta[x.dataset.meta] = x.dataset.meta === "anio" ? +x.value || YEAR : x.value.trim(); syncLeft(); if (x.dataset.meta === "sync") H.render(); else view(); }));
     $("prodView").querySelectorAll("[data-calls]").forEach((x) => x.addEventListener("change", () => { P.calls[x.dataset.calls] = Math.max(0, +x.value || 0); view(); }));
     $("prodView").querySelectorAll("[data-cast]").forEach((x) => x.addEventListener("change", () => { P.cast[x.dataset.cast] = x.value.trim(); view(); }));
+    // una sección a la vez
+    const secs = [...$("prodView").querySelectorAll(".pgrid > section")], of = [0, 0, 1, 2, 3, 3];
+    secs.forEach((x, k) => (x.hidden = of[k] !== sec));
+    $("prodView").querySelectorAll("[data-sec]").forEach((x) => (x.onclick = () => { sec = +x.dataset.sec; view(); }));
     $("pRates").onclick = ratesDlg; $("pFind").onclick = replaceDlg;
-    $("pAddCaps").onclick = () => $("pCapsIn").click();
-    $("pCapsIn").onchange = async (ev) => { let n = 0; for (const f of ev.target.files) { try { const p = JSON.parse(await f.text()); if (!p.lines) continue; const pr = p.prod || {}; P.extra.push({ cap: (pr.meta && pr.meta.capitulo) || (f.name.match(/\d+/) || ["?"])[0], lines: p.lines, cast: pr.cast || {}, title: (p.ctx && p.ctx.title) || f.name }); n++; } catch {} } H.toast(n ? `Sumé ${n} ${n === 1 ? "capítulo" : "capítulos"}` : "No reconocí esos archivos. Usa proyectos guardados con «Guardar proyecto»."); view(); };
-    $("prodView").querySelectorAll("[data-rmcap]").forEach((x) => (x.onclick = () => { P.extra.splice(+x.dataset.rmcap, 1); view(); }));
+    $("pAddCaps").onclick = addChapters;
+    $("prodView").querySelectorAll("[data-rmcap]").forEach((x) => (x.onclick = () => { P.extra.splice(+x.dataset.rmcap, 1); keepGroup(); view(); H.save(); }));
     $("pBy").onchange = () => (P.review.by = $("pBy").value.trim()); $("pObs").onchange = () => (P.review.obs = $("pObs").value.trim());
     $("pUnrev").onclick = () => H.showUnreviewed();
     $("prodView").querySelectorAll("[data-px]").forEach((x) => (x.onclick = () => exportDoc(...x.dataset.px.split(":"))));
@@ -404,7 +452,7 @@ ${[...new Set(asig.map((r) => r.actor))].length ? `<h2>Voces</h2><p>${[...new Se
   }
   const FMTS = { paginas: ["control_por_pagina", fmtPaginas], creditos: ["hoja_de_creditos", fmtCreditos], control: ["control_de_lineas", fmtControl], resumen: ["resumen_general_de_control", fmtResumen], pagos: ["pagos_por_actor", fmtPagos], revision: ["reporte_de_revision", fmtRevision] };
   async function exportDoc(kind, as) {
-    const [suffix, fn] = FMTS[kind], c = H.ctx(), base = (P.meta.produccion || c.title || "guion").replace(/[\\/:*?"<>|]+/g, "_") + (P.meta.capitulo && !["control", "resumen", "pagos"].includes(kind) ? `_cap${P.meta.capitulo}` : "");
+    const [suffix, fn] = FMTS[kind], c = H.ctx(), base = (P.meta.produccion || c.title || "guion").replace(/[\\/:*?"<>|]+/g, "_") + (P.meta.capitulo && !["control", "resumen", "pagos", "avance"].includes(kind) ? `_cap${P.meta.capitulo}` : "");
     const html = fn();
     const p = as === "pdf" ? await window.api.savePdf({ name: `${base}_${suffix}.pdf`, html })
       : await window.api.saveFile({ name: `${base}_${suffix}.${as}`, data: html, filters: [{ name: as === "xls" ? "Excel" : "Word", extensions: [as] }] });
@@ -421,8 +469,9 @@ ${[...new Set(asig.map((r) => r.actor))].length ? `<h2>Voces</h2><p>${[...new Se
       if (y) { y.innerHTML = Object.entries(SYNC).map(([k, v]) => `<option value="${k}">${v}</option>`).join(""); y.addEventListener("change", () => { P.meta.sync = y.value; H.render(); }); }
     },
     reset() { P = fresh(); P.extra = []; syncLeft(); },
-    restore(p) { P = { ...fresh(), ...(p || {}), extra: [] }; P.meta = { ...fresh().meta, ...((p && p.meta) || {}) }; syncLeft(); },
+    restore(p) { P = { ...fresh(), ...(p || {}), extra: [] }; P.meta = { ...fresh().meta, ...((p && p.meta) || {}) }; syncLeft(); loadGroup(); },
     dump() { const { extra, ...rest } = P; return rest; },
+    meta: () => P.meta, chapters, quit, actorOf, pageCols, pKey, doc, exportDoc, addChapters, openChapter, addFormat: (k, v) => (FMTS[k] = v),
     view, cardCtl, cardClass, onRows, onRowsChange, delLine, replaceDlg, lines, count,
     titleHint(t) { if (!P.meta.produccion) P.meta.produccion = t; },
   };
