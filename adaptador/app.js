@@ -21,9 +21,12 @@
   const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 
   let S = { lines: [], glossary: [], sel: -1, file: "" };
-  let running = false, cancelled = false, exported = false, runMsg = "";
+  let asking = -1, running = false, cancelled = false, exported = false, runMsg = "";
 
-  const ctx = () => ({ title: $("cTitle").value.trim(), lang: $("cLang").value, syn: $("cSyn").value.trim(), tone: $("cTone").value, client: $("cClient").value.trim(), fps: +$("cFps").value, start: F.tcToSec($("cStart").value, +$("cFps").value) || 0, glossary: S.glossary });
+  // idioma que hablan los actores, cuando el guion llegó en otro (por ejemplo: guion en inglés, audio en alemán)
+  const otherAudio = () => !!$("cAudio").value && $("cAudio").value !== $("cLang").value;
+  const studio = () => PROD.meta().critEstudio ?? localStorage.getItem("an_crit") ?? D.CRIT;
+  const ctx = () => ({ title: $("cTitle").value.trim(), lang: $("cLang").value, audio: otherAudio() ? $("cAudio").value : "", libre: !!PROD.meta().critLibre, crit: studio(), studio: PROD.meta().productora, cap: PROD.meta().capitulo, syn: $("cSyn").value.trim(), tone: $("cTone").value, client: $("cClient").value.trim(), fps: +$("cFps").value, start: F.tcToSec($("cStart").value, +$("cFps").value) || 0, glossary: S.glossary });
   const status = (t) => ($("status").textContent = t);
   const prog = (i, n) => ($("prog").innerHTML = n ? `<div class="pbar"><i style="width:${Math.round((i / n) * 100)}%"></i></div>` : "");
   let toastT;
@@ -32,7 +35,9 @@
   /* ---------- diálogos ---------- */
   function dialog(html, onOk) {
     const d = $("dlg"); $("dlgForm").innerHTML = html; d.returnValue = ""; d.showModal();
-    $("dlgForm").onsubmit = (e) => { const btn = e.submitter && e.submitter.value; if (btn === "ok" && onOk && onOk() === false) e.preventDefault(); };
+    // se cierra desde el clic y no con el envío del formulario, que algunos visores bloquean
+    $("dlgForm").onsubmit = (e) => e.preventDefault();
+    $("dlgForm").onclick = (e) => { const b = e.target.closest("button"); if (!b || b.type !== "submit") return; e.preventDefault(); if (b.value === "ok" && onOk && onOk() === false) return; if (d.open) d.close(b.value); };
   }
   const say = (title, text) => dialog(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="btns"><button value="cancel" class="pri">Entendido</button></div>`);
   function ask(title, text, opts) { // opts: [[valor, etiqueta, clase]]
@@ -44,8 +49,19 @@
 
   /* ---------- análisis local (sin IA) ---------- */
   function enSyl(t) { return (String(t).toLowerCase().match(/[a-z']+/g) || []).reduce((n, w) => { w = w.replace(/'/g, ""); let s = (w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").replace(/^y/, "").match(/[aeiouy]{1,2}/g) || []).length; return n + Math.max(1, s); }, 0); }
+  // otros idiomas: conteo aproximado por grupos de vocales (en japonés, por kana)
+  function anySyl(t, lang) {
+    if (/^español/.test(lang)) return A.analyze(t).syl;
+    if (lang === "inglés") return enSyl(t);
+    if (lang === "japonés") return /[\u4e00-\u9fff]/.test(t) ? 0 : (String(t).match(/[\u3041-\u3096\u30a1-\u30fa\u30fc]/g) || []).filter((c) => !/[ゃゅょャュョぁぃぅぇぉァィゥェォ]/.test(c)).length;
+    if (lang === "coreano") return (String(t).match(/[\uac00-\ud7a3]/g) || []).length;
+    let w = String(t).toLowerCase(); if (lang === "francés") w = w.replace(/(?<=[a-zà-ÿ]{2})(e|es|ent)(?![a-zà-ÿ])/g, "");
+    return (w.match(/[aeiouyà-æè-ïò-öø-üýÿœ]+/g) || []).length;
+  }
   const isEs = () => /^español/.test($("cLang").value);
-  const origSyl = (l) => (isEs() ? A.analyze(l.orig).syl : enSyl(l.orig));
+  const esAudio = () => (otherAudio() ? /^español/.test($("cAudio").value) : isEs());
+  // con otro idioma de audio, el guion que llegó no sirve para medir: cuenta lo que dice el actor, o nada si aún no se sabe
+  const origSyl = (l) => (otherAudio() ? (l.audio ? anySyl(l.audio, $("cAudio").value) : 0) : anySyl(l.orig, $("cLang").value));
   // regla de métrica: mismas sílabas que el original o entre 1 y 3 más
   const MAXPLUS = 3;
   const metricOk = (l) => { const d = l.syl - l.osyl; return d >= 0 && d <= MAXPLUS; };
@@ -53,14 +69,14 @@
   function check(l) {
     const w = [];
     l.syl = l.adapt ? A.analyze(l.adapt).syl : 0;
-    l.osyl = l.osylAI || origSyl(l);
+    l.osyl = (!!l.osylFor === otherAudio() && (!otherAudio() || l.osylFor === $("cAudio").value) && l.osylAI) || origSyl(l);
     if (l.adapt) {
       regionalsIn(l.adapt).forEach(([wd, n, why]) => w.push(`Quedó «${wd}» en la adaptación. Mejor «${n}». ${why}`));
       A.grammar(l.adapt).forEach((g) => w.push(g));
       const d = l.syl - l.osyl;
       if (l.osyl >= 1 && d < 0) w.push(`Métrica: el original tiene ${l.osyl} sílabas y la adaptación ${l.syl}. Faltan ${-d}: debe tener las mismas o hasta ${MAXPLUS} más.`);
       if (l.osyl >= 1 && d > MAXPLUS) w.push(`Métrica: el original tiene ${l.osyl} sílabas y la adaptación ${l.syl}. Se pasa por ${d}; el máximo permitido es ${MAXPLUS} de más.`);
-      if (l.mode === "ON" && isEs()) { const c = A.compare(l.orig, l.adapt, true); c.miss.slice(0, 2).forEach((x) => w.push(`Labios: cerca de la sílaba ${x + 1} el actor cierra la boca (M, B o P).`)); }
+      if (l.mode === "ON" && esAudio() && (l.audio || !otherAudio())) { const c = A.compare(otherAudio() ? l.audio : l.orig, l.adapt, true); c.miss.slice(0, 2).forEach((x) => w.push(`Labios: cerca de la sílaba ${x + 1} el actor cierra la boca (M, B o P).`)); }
     }
     l.warn = w;
     // pistas del original cuando todavía no hay notas de IA
@@ -81,6 +97,7 @@
     return true;
   }
   function fitHtml(l) {
+    if (l.adapt && !l.osyl && otherAudio()) return `<span class="fit" title="Falta saber qué dice el actor en ${esc($("cAudio").value)}">Métrica: falta el audio en ${esc($("cAudio").value)}</span>`;
     if (!l.adapt || !l.osyl) return "";
     const d = l.syl - l.osyl, t = `Sílabas del original: ${l.osyl}${l.osylAI ? "" : " (conteo aproximado)"}. Adaptación: ${l.syl}. Regla: iguales o hasta ${MAXPLUS} más.`;
     if (d === 0) return `<span class="fit ok" title="${t}">${ic("check")} Métrica exacta · ${l.syl} sílabas</span>`;
@@ -90,7 +107,7 @@
   // propuestas de la IA más la del usuario: la elegida es el texto final de la línea
   const isMine = (l) => !!l.adapt && !(l.props || []).some((p) => p.texto === l.adapt);
   function propsHtml(l, i) {
-    const chip = (t) => { const d = A.analyze(t).syl - l.osyl; return `<em class="${d >= 0 && d <= MAXPLUS ? "ok" : "warn"}" title="Sílabas frente al original">${d === 0 ? "exacta" : (d > 0 ? "+" : "−") + Math.abs(d) + " síl."}</em>`; };
+    const chip = (t) => { if (!l.osyl) return ""; const d = A.analyze(t).syl - l.osyl; return `<em class="${d >= 0 && d <= MAXPLUS ? "ok" : "warn"}" title="Sílabas frente al original">${d === 0 ? "exacta" : (d > 0 ? "+" : "−") + Math.abs(d) + " síl."}</em>`; };
     const mine = isMine(l), mt = mine ? l.adapt : l.mine || "";
     return `<div class="props"><div class="plab">Elige una propuesta o escribe la tuya</div>${l.props.map((p, k) => `<button class="prop${p.texto === l.adapt ? " on" : ""}" data-prop="${i}:${k}" title="${esc(p.porque || "")}"><i>${k + 1}</i><span>${esc(p.texto)}<small>${esc(p.enfoque || "")}${k === 0 ? " · recomendada" : ""}</small></span>${chip(p.texto)}</button>`).join("")}
 <div class="prop mine${mine ? " on" : ""}"><i>${ic("pen")}</i><input data-mine="${i}" value="${esc(mt)}" placeholder="Tu propuesta" aria-label="Tu propuesta para la línea ${i + 1}">${mt ? chip(mt) : ""}${mine ? "" : `<button class="sm2" data-usemine="${i}">Usar la mía</button>`}</div></div>`;
@@ -99,23 +116,23 @@
     l.adapt = text;
     if (!l.notes0) l.notes0 = l.notes;
     const k = l.props.indexOf(p);
-    l.notes = k === 0 ? l.notes0 : [{ tipo: "otro", figura: "", estrategia: "adaptacion", original: l.orig, decision: text, explicacion: p ? p.porque || p.enfoque : "Propuesta del equipo de adaptación." }];
+    l.notes = k === 0 ? l.notes0 : [{ tipo: "otro", figura: "", estrategia: "adaptacion", original: l.orig, decision: text, explicacion: p ? p.porque || p.enfoque : "Propuesta del equipo de adaptación.", cambio_fuerte: l.notes0.some(F.strong) }];
     check(l); render();
   }
   function cardHtml(l, i) {
     const fps = +$("cFps").value, notes = allNotes(l), sel = i === S.sel, fit = fitHtml(l);
     const tags = notes.map((n) => `<span class="tag t-${n.tipo}">${esc(SHORT[n.tipo] || n.tipo)}</span>`).join("");
     const why = notes.map((n) => `<div class="note t-${n.tipo}"><span class="tag t-${n.tipo}">${esc(SHORT[n.tipo] || n.tipo)}</span>
-<div class="dec">${n.figura ? `<span class="fig">${esc(n.figura.charAt(0).toUpperCase() + n.figura.slice(1))}:</span> ` : ""}${n.original ? `<s>«${esc(n.original)}»</s>` : ""}${n.decision ? ` → <b>«${esc(n.decision)}»</b>` : ""}${n.estrategia && n.estrategia !== "adaptacion" && D.STRAT[n.estrategia] ? `<span class="st">${esc(D.STRAT[n.estrategia])}</span>` : ""}${n.auto ? " <em>(pista automática, aún sin IA)</em>" : ""}</div><p>${esc(n.explicacion)}</p></div>`).join("");
+<div class="dec">${n.figura ? `<span class="fig">${esc(n.figura.charAt(0).toUpperCase() + n.figura.slice(1))}:</span> ` : ""}${n.original ? `<s>«${esc(n.original)}»</s>` : ""}${n.decision ? ` → <b>«${esc(n.decision)}»</b>` : ""}${n.auto || !l.notes.includes(n) ? "" : `<label class="inf"><input type="checkbox" data-inf="${i}:${l.notes.indexOf(n)}"${F.strong(n) ? " checked" : ""}> En el informe</label>`}${n.estrategia && n.estrategia !== "adaptacion" && D.STRAT[n.estrategia] ? `<span class="st">${esc(D.STRAT[n.estrategia])}</span>` : ""}${n.auto ? " <em>(pista automática, aún sin IA)</em>" : ""}</div><p>${esc(n.explicacion)}</p></div>`).join("");
     const warn = (l.warn || []).length ? `<div class="wbox">${ic("warn")}<div>${l.warn.map((w) => `<p>${esc(w)}</p>`).join("")}</div></div>` : "";
-    const alts = (l.props || []).length ? propsHtml(l, i) : l.alts.length ? `<div class="alts">Otras formas de decirlo:${l.alts.map((a, k) => `<button class="alt" data-alt="${i}:${k}">${esc(a)}<span>Usar esta</span></button>`).join("")}</div>` : "";
+    const alts = (l.props || []).length ? propsHtml(l, i) : l.alts.length ? `<div class="alts">Otras formas de decirlo:${l.alts.map((a, k) => `<button class="alt" data-alt="${i}:${k}">${esc(a)}<span>Usar esta</span></button>`).join("")}</div>` : `<div class="askp"><button class="ai" data-ask="${i}"${running ? " disabled" : ""}>${ic("spark")} ${asking === i ? "Pensando las propuestas…" : "Ver 4 propuestas"}</button></div>`;
     return `<article class="card${sel ? " sel" : ""}${(l.warn || []).length ? " haswarn" : ""}${PROD.cardClass(l)}" data-i="${i}">
 <div class="chead"><span class="num">${i + 1}</span><span class="av" style="background:hsl(${hue(l.char)} 55% 42%)">${esc((l.char || "?")[0])}</span><span class="who">${esc(l.char) || "Sin personaje"}</span>
 <button class="mode ${l.mode === "ON" ? "on" : ""}" data-mode="${i}" title="${l.mode === "ON" ? "En cámara: se ven los labios. Clic para cambiar a fuera de cámara." : "Fuera de cámara: no se ven los labios. Clic para cambiar a en cámara."}">${l.mode === "ON" ? "EN CÁMARA" : "FUERA DE CÁMARA"}</button>
 ${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}${fit}<button class="x" data-del="${i}" title="Quitar esta línea" style="${fit ? "" : "margin-left:auto"}">${ic("x")}</button></div>
-<div class="pair"><div><small>Original</small><div class="orig">${esc(l.orig)}</div>${l.literal ? `<div class="lit">Literal: ${esc(l.literal)}</div>` : ""}</div>
+<div class="pair"><div><small>Original</small><div class="orig">${esc(l.orig)}</div>${otherAudio() ? `<label class="aud">Audio en ${esc($("cAudio").value)}${l.audio && !l.audioReal ? " (estimado por la IA)" : ""}<input data-aud="${i}" value="${esc(l.audio || "")}" placeholder="Lo que dice el actor. Si no lo tienes, la IA lo estima"></label>` : ""}${l.literal ? `<div class="lit">Literal: ${esc(l.literal)}</div>` : ""}</div>
 <div><small>Español neutro</small><div class="adapt" contenteditable="true" data-ed="${i}" spellcheck="true" lang="es" data-ph="Aún sin adaptar. Escribe aquí o usa la IA.">${esc(l.adapt)}</div></div></div>
-${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why">${why}</div>` : ""}${alts}${PROD.cardCtl(l, i)}</article>`;
+${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why">${why}</div>` : ""}${alts}${l.adapt ? `<button class="link addwhy" data-addwhy="${i}">+ Explicar este cambio en el informe</button>` : ""}${PROD.cardCtl(l, i)}</article>`;
   }
   const MOB = () => matchMedia("(max-width:820px)").matches;
   function render() {
@@ -166,6 +183,10 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     if (del) { PROD.delLine(+del.dataset.del); return; }
     const md = e.target.closest("[data-mode]");
     if (md) { const l = S.lines[+md.dataset.mode]; l.mode = l.mode === "ON" ? "OFF" : "ON"; check(l); render(); return; }
+    const aq = e.target.closest("[data-ask]");
+    if (aq) return askLine(+aq.dataset.ask);
+    const aw = e.target.closest("[data-addwhy]");
+    if (aw) return addWhy(+aw.dataset.addwhy);
     const alt = e.target.closest("[data-alt]");
     if (alt) { const [i, k] = alt.dataset.alt.split(":").map(Number); const l = S.lines[i]; const old = l.adapt; l.adapt = l.alts[k]; l.alts[k] = old; check(l); render(); return; }
     const pr = e.target.closest("[data-prop]");
@@ -182,6 +203,10 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
   });
   $("rows").addEventListener("change", (e) => {
     const m = e.target.dataset.mine;
+    const au = e.target.dataset.aud;
+    if (au != null) { const l = S.lines[+au], v = e.target.value.trim(); l.audio = v; l.audioReal = !!v; l.osylAI = undefined; check(l); setTimeout(render, 0); return; }
+    const nf = e.target.dataset.inf;
+    if (nf != null) { const [a, k] = nf.split(":").map(Number); S.lines[a].notes[k].inf = e.target.checked; autoLater(); return; }
     if (m != null) { const l = S.lines[+m], v = e.target.value.replace(/\s+/g, " ").trim(), was = isMine(l); l.mine = v; if (was && v) setTimeout(() => pick(l, v), 0); return; }
     PROD.onRowsChange(e);
   });
@@ -195,6 +220,17 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
   ["fSearch", "fWarn", "fCompact", "fUnrev"].forEach((id) => $(id).addEventListener("input", render));
   $("cLang").addEventListener("change", () => { S.lines.forEach(check); render(); });
   $("cFps").addEventListener("change", render);
+  const audioUi = () => { $("bAudio").hidden = !otherAudio(); $("audHint").hidden = !otherAudio(); };
+  ["cLang", "cAudio"].forEach((id) => $(id).addEventListener("change", audioUi));
+  $("cAudio").addEventListener("change", () => { S.lines.forEach(check); render(); });
+  $("bAudio").onclick = () => {
+    const g = $("cAudio").value;
+    dialog(`<h2>Pegar el guion en ${esc(g)}</h2><p>Un diálogo por renglón y en el mismo orden del guion (${S.lines.length} líneas). Así las sílabas y los labios se miden contra lo que de verdad dice el actor.</p><textarea id="pasteG"></textarea><div class="btns"><button value="cancel">Cancelar</button><button value="ok" class="pri">Usar este audio</button></div>`, () => {
+      const ls = $("pasteG").value.replace(/\r/g, "").split("\n").map((x) => x.trim()).filter(Boolean);
+      ls.forEach((t, i) => { const l = S.lines[i]; if (l) { l.audio = t; l.audioReal = true; l.osylAI = undefined; check(l); } });
+      render(); toast(ls.length !== S.lines.length ? `Ojo: pegaste ${ls.length} renglones y el guion tiene ${S.lines.length}.` : `Listo: ${ls.length} líneas en ${g}.`);
+    });
+  };
 
   /* ---------- abrir ---------- */
   function load(lines, name) { manualSent = false; PROD.reset(); BOOTH.reset();
@@ -228,6 +264,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     manualSent = false; BOOTH.reset();
     S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: name, id: newId(), pages: r.pages }; exported = false; PROD.restore(r.prod);
     Object.entries({ cTitle: "title", cLang: "lang", cSyn: "syn", cTone: "tone", cClient: "client", cFps: "fps", cStart: "startTc" }).forEach(([id, k]) => r.ctx[k] != null && ($(id).value = r.ctx[k]));
+    $("cAudio").value = r.ctx.audio || ""; audioUi();
     S.lines.forEach(check); clearFilters();
   }
   // Mis libretos: cada guion abierto se guarda solo en este equipo (IndexedDB) y vuelve al abrir la app
@@ -345,13 +382,16 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
   function batchPrompt(idx) {
     const c = ctx();
     const prev = S.lines.slice(Math.max(0, idx[0] - 4), idx[0]).filter((l) => l.adapt).map((l) => `${l.char}: ${l.adapt}`);
-    const items = idx.map((i) => { const l = S.lines[i]; return { id: i + 1, tc: l.tcIn != null ? F.secToTc(l.tcIn, c.fps) : null, personaje: l.char || null, modo: l.mode, original: l.orig, silabas_aprox: l.osyl }; });
+    const items = idx.map((i) => { const l = S.lines[i]; return { id: i + 1, tc: l.tcIn != null ? F.secToTc(l.tcIn, c.fps) : null, personaje: l.char || null, modo: l.mode, original: l.orig, ...(c.audio && l.audioReal ? { audio_real: l.audio } : {}), ...(l.osyl ? { silabas_aprox: l.osyl } : {}), ...(l.tcIn != null && l.tcOut > l.tcIn ? { duracion_seg: +(l.tcOut - l.tcIn).toFixed(1) } : {}) }; });
     return `PROYECTO
 Título: ${c.title || "(sin título)"}
-Idioma original: ${c.lang}
+Idioma en que llegó el guion: ${c.lang}
+Idioma del audio (lo que hablan los actores): ${c.audio ? `${c.audio}. El guion en ${c.lang} es solo un puente: cuenta sílabas y cuida labios contra el ${c.audio}, y llena "audio_original"` : "el mismo del guion"}
 Tono y público: ${c.tone}
 Sinopsis y personajes: ${c.syn || "(no se dio)"}
-Instrucciones del cliente: ${c.client || "(ninguna)"}
+Criterios del cliente (mandan sobre los del estudio): ${[c.libre ? "Da total libertad para adaptar." : "", c.client].filter(Boolean).join("\n") || "(ninguno)"}
+Criterios del estudio:
+${c.crit || "(ninguno)"}
 
 GLOSARIO YA DECIDIDO (úsalo igual):
 ${S.glossary.length ? S.glossary.map((g) => `- ${g.original} → ${g.adaptado}`).join("\n") : "(vacío)"}
@@ -367,15 +407,18 @@ ${JSON.stringify(items, null, 1)}`;
     const a = t.indexOf("{"), b = t.lastIndexOf("}");
     return JSON.parse(t.slice(a, b + 1));
   }
-  function apply(res) {
-    let n = 0;
+  function apply(res, keep) { // keep: la persona ya escribió esa línea y solo quiere ver opciones
+    let n = 0; const aud = ctx().audio;
     (res.lineas || []).forEach((r) => {
       const l = S.lines[r.id - 1]; if (!l) return;
       const props = (r.propuestas || []).filter((p) => p && p.texto && p.texto.trim()).slice(0, 4).map((p) => ({ texto: A.ortho(p.texto).text, enfoque: p.enfoque || "", porque: p.porque || "" }));
       if (!props.length && !(r.adaptacion || "").trim()) return;
-      l.props = props; l.notes0 = undefined;
+      const own = keep && l.adapt && l.adapt.trim();
+      l.props = props; l.notes0 = undefined; l.osylFor = aud || undefined;
+      if (aud && !l.audioReal) l.audio = (r.audio_original || "").trim();
       l.adapt = l.aiAdapt = props.length ? props[0].texto : A.ortho(r.adaptacion).text; l.literal = r.literal || ""; l.osylAI = r.silabas_original > 0 ? r.silabas_original : undefined; l.alts = (r.alternativas || []).filter(Boolean);
       l.notes = (r.notas || []).filter((x) => x && x.explicacion).map((x) => ({ ...x, tipo: D.TYPES[x.tipo] ? x.tipo : "otro" }));
+      if (own) { l.mine = own; l.notes0 = l.notes; l.notes = []; l.adapt = own; }
       check(l); n++;
     });
     (res.glosario || []).forEach((g) => { if (g && g.original && !S.glossary.some((x) => x.original.toLowerCase() === g.original.toLowerCase())) S.glossary.push(g); });
@@ -383,7 +426,7 @@ ${JSON.stringify(items, null, 1)}`;
   }
   function batches(onlyPending, max) {
     const idx = S.lines.map((l, i) => i).filter((i) => !onlyPending || !S.lines[i].adapt).slice(0, max || undefined);
-    const out = []; for (let i = 0; i < idx.length; i += BATCH) out.push(idx.slice(i, i + BATCH));
+    const out = []; const B = document.body.dataset.claude ? 8 : BATCH; for (let i = 0; i < idx.length; i += B) out.push(idx.slice(i, i + B));
     return out;
   }
   async function runAI(max) {
@@ -400,7 +443,7 @@ ${JSON.stringify(items, null, 1)}`;
     for (let k = 0; k < bs.length && !cancelled; k++) {
       runMsg = `Parte ${k + 1} de ${bs.length} (líneas ${bs[k][0] + 1} a ${bs[k][bs[k].length - 1] + 1}). Cada parte tarda uno o dos minutos.`;
       status(runMsg); prog(k, bs.length); steps();
-      const r = await window.api.translate({ system: D.systemPrompt(), user: batchPrompt(bs[k]), schema: D.SCHEMA });
+      const r = await window.api.translate({ system: D.systemPrompt(), user: batchPrompt(bs[k]), schema: D.SCHEMA, shape: D.SHAPE });
       if (r.error) { if (!cancelled) failed = r.error; break; }
       try { n += apply(parseJson(r.text)); } catch (err) { failed = `No pude leer la respuesta de la parte ${k + 1}${r.truncated ? " porque llegó cortada" : ""}. Vuelve a pulsar el botón para continuar.`; break; }
       render();
@@ -410,6 +453,24 @@ ${JSON.stringify(items, null, 1)}`;
     if (failed) say("La adaptación se detuvo", failed + (n ? ` Lo que ya se adaptó (${n} líneas) quedó en pantalla.` : ""));
     else if (n) toast(`Listo: ${n} líneas adaptadas`);
   }
+  // propuestas para una sola línea, desde su tarjeta
+  async function askLine(i) {
+    if (running) return;
+    const st = await window.api.getSettings();
+    if (!st.hasKey) return manual(false, 1, [i]);
+    running = true; cancelled = false; asking = i; $("bAI").disabled = true; $("bCancel").hidden = false; runMsg = `Pensando 4 propuestas para la línea ${i + 1}.`; status(runMsg); render();
+    const l = S.lines[i], r = await window.api.translate({ system: D.systemPrompt(), user: batchPrompt([i]), schema: D.SCHEMA, shape: D.SHAPE });
+    let err = r.error; if (!err && S.lines[i] === l) { try { if (!apply(parseJson(r.text), true)) err = "La respuesta llegó vacía. Vuelve a intentarlo."; } catch { err = "No pude leer la respuesta. Vuelve a intentarlo."; } }
+    running = false; asking = -1; $("bAI").disabled = false; $("bCancel").hidden = true; render(); status(err ? "" : `Línea ${i + 1}: elige una de las 4 propuestas o escribe la tuya.`);
+    if (err && !cancelled) say("No salieron las propuestas", err);
+  }
+  function addWhy(i) {
+    const l = S.lines[i];
+    dialog(`<h2>Explicar el cambio de la línea ${i + 1}</h2><p>Sale en el informe del cliente con la página, la línea y el personaje.</p><p><b>${esc(l.char)}:</b> ${esc(l.adapt)}</p><label>¿Por qué se cambió?<textarea id="whyT" rows="3" placeholder="Ej.: el chiste no se entiende en español, así que se cambió por uno equivalente"></textarea></label><div class="btns"><button value="cancel">Cancelar</button><button value="ok" class="pri">Agregar al informe</button></div>`, () => {
+      const t = $("whyT").value.trim(); if (!t) { $("whyT").focus(); return false; }
+      l.notes = [...l.notes, { tipo: "otro", figura: "", estrategia: "adaptacion", original: l.orig, decision: l.adapt, explicacion: t, inf: true }]; check(l); render(); toast("Quedó en el informe del cliente");
+    });
+  }
   $("bAI").onclick = () => runAI();
   $("bTry").onclick = () => runAI(10);
   $("bCancel").onclick = () => { cancelled = true; window.api.cancel(); };
@@ -417,8 +478,8 @@ ${JSON.stringify(items, null, 1)}`;
   /* sin clave: se copia el pedido a Claude.ai y se pega la respuesta */
   // La primera parte manda todas las reglas; las siguientes, en el mismo chat, solo las líneas nuevas (gasta menos cupo)
   let manualSent = false;
-  function manual(full, max) {
-    const bs = batches(true, max);
+  function manual(full, max, only) {
+    const bs = only ? [only] : batches(true, max);
     if (!bs.length) return toast("Todas las líneas ya están adaptadas.");
     const b = bs[0], total = max ? 1 : Math.ceil(S.lines.length / BATCH), k = max ? 1 : total - bs.length + 1;
     const long = full === true || !manualSent;
@@ -431,16 +492,24 @@ ${JSON.stringify(items, null, 1)}`;
 <textarea id="manA" placeholder="Pega aquí la respuesta (empieza con { y termina con } )"></textarea>
 <p class="muted" style="font-size:12px;margin:6px 0 0">${long ? "" : `¿Tuviste que abrir un chat nuevo? <a href="#" id="manFull">Copiar con todas las reglas</a>. `}Gratis con una cuenta de claude.ai. Si algún día tienes clave de API, ponla en Ajustes ⚙ y se hace solo.</p>
 <div class="btns"><button value="cancel">Cerrar</button><button value="ok" class="ai">Aplicar respuesta</button></div>`, () => {
-      try { const n = apply(parseJson($("manA").value)); manualSent = true; render(); const left = max ? 0 : batches(true).length; toast(max ? `Apliqué ${n} líneas de prueba. Mira las propuestas en cada tarjeta.` : left ? `Apliqué ${n} líneas. Faltan ${left} ${left === 1 ? "parte" : "partes"}.` : `Apliqué ${n} líneas. ¡Guion completo!`); if (left) setTimeout(manual, 400); }
+      try { const n = apply(parseJson($("manA").value), !!only); manualSent = true; render(); const left = max ? 0 : batches(true).length; toast(max ? `Listo: ${n === 1 ? "una línea" : `${n} líneas`} con propuestas en su tarjeta.` : left ? `Apliqué ${n} líneas. Faltan ${left} ${left === 1 ? "parte" : "partes"}.` : `Apliqué ${n} líneas. ¡Guion completo!`); if (left) setTimeout(manual, 400); }
       catch { $("manA").style.borderColor = "var(--bad)"; toast("No reconocí la respuesta. Cópiala completa, desde la primera { hasta la última }."); return false; }
     });
     $("cpy").onclick = () => { navigator.clipboard.writeText(prompt); $("cpy").textContent = "✓ Copiado"; };
-    if ($("manFull")) $("manFull").onclick = (e) => { e.preventDefault(); $("dlg").close(); setTimeout(() => manual(true, max), 50); };
+    if ($("manFull")) $("manFull").onclick = (e) => { e.preventDefault(); $("dlg").close(); setTimeout(() => manual(true, max, only), 50); };
   }
   $("bManual").onclick = () => manual();
 
   /* ---------- ajustes ---------- */
   async function openSettings(msg) {
+    const st0 = await window.api.getSettings();
+    if (st0.claude) {
+      dialog(`<h2>Ajustes</h2><p>Esta versión usa tu cuenta de Claude: no necesita clave. Lo que pidas gasta cupo de tu plan, igual que un chat.</p>
+<label>Calidad <select id="sModel"><option value="claude-opus-5-6">La mejor (Claude Opus 5.6)</option><option value="claude-sonnet-5-6">Gasta menos cupo (Claude Sonnet 5.6)</option></select></label>
+<label>Cuidado al adaptar <select id="sEffort"><option value="high">Alto: piensa más y gasta más cupo</option><option value="medium">Medio: recomendado</option></select></label>
+<div class="btns"><button value="cancel">Cancelar</button><button value="ok" class="pri">Guardar</button></div>`, () => { window.api.setSettings({ model: $("sModel").value, effort: $("sEffort").value }); toast("Ajustes guardados"); });
+      $("sModel").value = st0.model; $("sEffort").value = st0.effort; return;
+    }
     const st = await window.api.getSettings();
     dialog(`<h2>${msg ? "Falta la clave de IA" : "Ajustes"}</h2>${msg ? `<p>${esc(msg)}</p>` : ""}
 <label>Clave de API de Anthropic ${st.hasKey ? '<span class="ok">· guardada ✓</span>' : ""}<input id="sKey" type="password" placeholder="${st.hasKey ? "Deja vacío para conservar la actual" : "Empieza por sk-ant-…"}"></label>
@@ -461,7 +530,7 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
     const b = e.target.closest("[data-x]"); if (!b) return;
     const c = ctx(), base = (c.title || "guion").replace(/[\\/:*?"<>|]+/g, "_"), L = S.lines;
     const missing = L.filter((l) => !l.adapt).length;
-    if (missing && b.dataset.x !== "project" && (await ask("Faltan líneas por adaptar", `${missing} líneas todavía no tienen adaptación. En esas se exportará el texto original.`, [["cancel", "Volver"], ["ok", "Exportar así", "pri"]])) !== "ok") return;
+    if (missing && !/^(project|report)/.test(b.dataset.x) && (await ask("Faltan líneas por adaptar", `${missing === 1 ? "Una línea todavía no tiene" : `${missing} líneas todavía no tienen`} adaptación. En esas se exportará el texto original.`, [["cancel", "Volver"], ["ok", "Exportar así", "pri"]])) !== "ok") return;
     // Pro Tools y Audition: un ZIP con los marcadores y el guion con sus tiempos en varios formatos
     const pack = (app, marker) => ({ name: `${base}_${app}_con_guion.zip`, binary: true, filters: [{ name: "ZIP", extensions: ["zip"] }], data: F.zip([
       marker,
@@ -492,15 +561,25 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
     midi: ["Cómo abrirlo en Pro Tools", `<p style="font-size:12.5px">Es un ZIP: ábrelo o descomprímelo. Trae los marcadores y el guion con sus tiempos (Word, texto, lista para Excel y SRT).</p><div class="stepbox"><i>1</i><p>Menú Archivo › Importar › <b>MIDI…</b> y elige el archivo .mid. También puedes arrastrarlo a la sesión.</p><i>2</i><p>Ubícalo en el <b>inicio de la sesión</b>. Si pregunta por el tempo, acepta importarlo (120 BPM).</p><i>3</i><p>Los marcadores aparecen en la regla con el número, el personaje y la línea. La pista MIDI vacía se puede borrar.</p></div><p style="font-size:12.5px">Si no aparecen, revisa en la ventana de importación que esté marcada la opción de importar marcadores.</p>`],
     doc: ["Guion guardado", `<p>Ábrelo con Word. Trae timecode, personaje, adaptación, original y las notas de cada línea.</p>`],
     report: ["Informe guardado", `<p>Se abre con doble clic en el navegador.</p>`],
-    reportpdf: ["Informe para el cliente guardado", `<p>Es un PDF listo para enviar. Trae los criterios aplicados, el resumen, el glosario y, línea por línea, cuál fue la adaptación, qué figura retórica había, cómo se resolvió y por qué.</p>`],
+    reportpdf: ["Informe para el cliente guardado", `<p>Es un PDF listo para enviar. Trae los criterios del cliente y del estudio, y solo los cambios importantes con su página, línea, personaje y porqué.</p>`],
   };
 
   /* ---------- pestaña del informe ---------- */
+  function showReport() {
+    const c = ctx();
+    [["rCli", $("cClient").value], ["rEst", studio()]].forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v; });
+    $("rLibre").checked = c.libre; $("rFrame").srcdoc = F.report(S.lines, c.fps, c.start, c);
+  }
+  $("rCli").addEventListener("input", () => { $("cClient").value = $("rCli").value; });
+  $("rCli").addEventListener("change", () => { showReport(); autoLater(); });
+  $("rEst").addEventListener("change", () => { PROD.meta().critEstudio = $("rEst").value.trim(); localStorage.setItem("an_crit", $("rEst").value.trim()); showReport(); autoLater(); });
+  $("rLibre").addEventListener("change", () => { PROD.meta().critLibre = $("rLibre").checked; showReport(); autoLater(); });
+  $("rReset").onclick = () => { PROD.meta().critEstudio = D.CRIT; localStorage.removeItem("an_crit"); $("rEst").value = D.CRIT; showReport(); autoLater(); };
   function tab(which) {
     [["tGuion", "guionView", "guion"], ["tCabina", "boothView", "cabina"], ["tProd", "prodView", "prod"], ["tInforme", "reportView", "informe"]].forEach(([t, v, k]) => { $(t).classList.toggle("on", which === k); $(t).setAttribute("aria-selected", which === k); $(v).hidden = which !== k; });
     document.body.dataset.tab = which; // fuera del guion, la pantalla se usa completa
     if (which === "cabina") BOOTH.view();
-    if (which === "informe") { const c = ctx(); $("rFrame").srcdoc = F.report(S.lines, c.fps, c.start, c); }
+    if (which === "informe") showReport();
     if (which === "prod") PROD.view();
   }
   $("tGuion").onclick = () => tab("guion"); $("tInforme").onclick = () => tab("informe"); $("tCabina").onclick = () => tab("cabina"); $("tProd").onclick = () => tab("prod");
@@ -524,6 +603,7 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
   theme(localStorage.getItem("theme") || "dark");
   $("bSettings").innerHTML = ic("gear"); $("dropIc").innerHTML = ic("file"); $("icSearch").innerHTML = ic("search");
   $("fType").innerHTML = `<option value=""></option>` + Object.keys(D.TYPES).map((k) => `<option value="${k}"></option>`).join("");
+  if (window.api.claude) window.api.claude.then((ok) => { if (ok) { document.body.dataset.claude = "1"; status("Conectado a tu cuenta de Claude: las propuestas salen sin clave."); } });
   render();
   restoreAuto();
 })();

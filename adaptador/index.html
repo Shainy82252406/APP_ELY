@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Adaptador">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Adaptador Neutro · Voces en Acción</title>
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <header class="top">
@@ -63,13 +63,17 @@
       <h3>Sobre el guion</h3>
       <p class="hint">Mientras más le cuentes, mejor adapta.</p>
       <label>Título <input id="cTitle" placeholder="Nombre de la serie o película"></label>
-      <label>Idioma original
+      <label>Idioma del guion que te llegó
         <select id="cLang"><option value="inglés">Inglés</option><option value="portugués">Portugués</option><option value="francés">Francés</option><option value="italiano">Italiano</option><option value="alemán">Alemán</option><option value="japonés">Japonés</option><option value="coreano">Coreano</option><option value="español de España">Español de España</option><option value="español regional">Español regional (México, Argentina…)</option><option value="otro">Otro</option></select></label>
+      <label>¿Qué idioma hablan los actores?
+        <select id="cAudio"><option value="">El mismo del guion</option><option value="inglés">Inglés</option><option value="portugués">Portugués</option><option value="francés">Francés</option><option value="italiano">Italiano</option><option value="alemán">Alemán</option><option value="japonés">Japonés</option><option value="coreano">Coreano</option><option value="chino">Chino</option><option value="ruso">Ruso</option><option value="turco">Turco</option><option value="español de España">Español de España</option><option value="otro">Otro</option></select></label>
+      <p class="hint" id="audHint" hidden>El lipsync se mide contra ese idioma, no contra el del guion.</p>
+      <button id="bAudio" class="wide" hidden>Pegar el guion en ese idioma</button>
       <label>¿Para qué público?
         <select id="cTone"><option>Familiar / todo público</option><option>Infantil</option><option>Juvenil</option><option>Adulto (se permite lenguaje fuerte suavizado)</option><option>Documental / narración</option><option>Corporativo</option></select></label>
       <div class="row2"><label>Formato <select id="cFormat"></select></label><label>Tipo de doblaje <select id="cSync"></select></label></div>
       <label>¿De qué trata y quién es quién? <textarea id="cSyn" rows="3" placeholder="Ej.: comedia de atracos. Max es el líder fanfarrón, Jenny no le cree nada…"></textarea></label>
-      <label>Pedidos del cliente <span class="opt">opcional</span><textarea id="cClient" rows="2" placeholder="Ej.: no traducir marcas; decir «auto», no «carro»"></textarea></label>
+      <label>Criterios del cliente <span class="opt">opcional</span><textarea id="cClient" rows="2" placeholder="Ej.: no traducir marcas; decir «auto», no «carro»"></textarea></label>
       <details><summary>Opciones de tiempo</summary>
         <div class="row2">
           <label>Cuadros por segundo <select id="cFps"><option>23.976</option><option selected>24</option><option>25</option><option>29.97</option><option>30</option></select></label>
@@ -80,7 +84,7 @@
     <div class="panel go">
       <button id="bAI" class="ai big wide"></button>
       <button id="bTry" class="wide">Probar con 10 líneas</button>
-      <p class="hint ctr">¿No tienes clave de IA?</p>
+      <p class="hint ctr nokey">¿No tienes clave de IA?</p>
       <button id="bManual" class="wide">Usar Claude.ai gratis (copiar y pegar)</button>
       <button id="bPasteAdapt" class="wide">Ya tengo mi traducción: revisarla</button>
     </div>
@@ -91,7 +95,11 @@
     <div id="boothView" hidden></div>
     <div id="prodView" hidden></div>
     <div id="reportView" hidden>
-      <div class="rbar"><div><b>Informe para entregar al cliente</b><p>Dice exactamente cuál fue cada adaptación y por qué se hizo.</p></div><button id="rPdf" class="pri">Guardar PDF</button><button id="rDoc">Guardar para Word</button></div>
+      <div class="rbar"><div><b>Informe para entregar al cliente</b><p>Solo los cambios importantes: página, línea, personaje y por qué se hizo cada uno.</p></div><button id="rPdf" class="pri">Guardar PDF</button><button id="rDoc">Guardar para Word</button></div>
+      <div class="rcrit panel">
+        <div><label for="rCli">Criterios del cliente</label><textarea id="rCli" rows="5" placeholder="Lo que exige el cliente, un criterio por renglón. Ej.: no traducir marcas"></textarea><label class="chk"><input type="checkbox" id="rLibre"><span>El cliente da total libertad</span></label></div>
+        <div><label for="rEst">Criterios del estudio</label><textarea id="rEst" rows="5" placeholder="Los criterios de tu estudio, uno por renglón"></textarea><button id="rReset" class="link">Volver a los criterios de siempre</button></div>
+      </div>
       <iframe id="rFrame" title="Informe"></iframe>
     </div>
     <div id="guionView">
@@ -130,7 +138,7 @@
         <button data-x="audition"><span class="app au">Au</span><div><b>Adobe Audition</b><small>Marcadores + guion con tiempos</small></div></button>
         <button data-x="midi"><span class="app pt">PT</span><div><b>Pro Tools</b><small>Marcadores + guion con tiempos</small></div></button>
         <button data-x="doc"><span class="app wd">W</span><div><b>Guion para Word</b><small>Con original y notas</small></div></button>
-        <button data-x="reportpdf"><span class="app rp">PDF</span><div><b>Informe para el cliente</b><small>Cada adaptación y su porqué</small></div></button>
+        <button data-x="reportpdf"><span class="app rp">PDF</span><div><b>Informe para el cliente</b><small>Cambios importantes y su porqué</small></div></button>
         <details><summary>Más formatos</summary>
           <button data-x="report"><span class="app tx">WEB</span><div><b>Informe como página web</b><small>Se abre en el navegador</small></div></button>
           <button data-x="pttxt"><span class="app tx">TC</span><div><b>Lista con timecode</b><small>Para Excel o para leer en cabina</small></div></button>
@@ -151,12 +159,12 @@
 <div id="toast" class="toast" hidden></div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
-<script type="module" src="lib/web-api.js?v=20"></script>
-<script defer src="adapt.js?v=20"></script>
-<script defer src="data.js?v=20"></script>
-<script defer src="formats.js?v=20"></script>
-<script defer src="prod.js?v=20"></script>
-<script defer src="booth.js?v=20"></script>
-<script defer src="app.js?v=20"></script>
+<script type="module" src="lib/web-api.js?v=21"></script>
+<script defer src="adapt.js?v=21"></script>
+<script defer src="data.js?v=21"></script>
+<script defer src="formats.js?v=21"></script>
+<script defer src="prod.js?v=21"></script>
+<script defer src="booth.js?v=21"></script>
+<script defer src="app.js?v=21"></script>
 </body>
 </html>

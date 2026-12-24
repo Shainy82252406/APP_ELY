@@ -339,49 +339,42 @@ ${glossHtml(ctx.glossary)}</body></html>`;
     const d = l.syl - l.osyl;
     return { d, txt: `${l.osyl} → ${l.syl} sílabas (${d === 0 ? "exacta" : (d > 0 ? "+" : "−") + Math.abs(d)})`, cls: d >= 0 && d <= 3 ? "ok" : "no" };
   }
+  // Cambio fuerte: el que el cliente notaría. La IA lo marca; la persona puede ponerlo o quitarlo con «En el informe».
+  const FUERTE = new Set(["juego_de_palabras", "referencia_cultural", "groseria", "modismo", "unidades_medidas", "cancion", "nombre_propio"]);
+  function strong(n) {
+    if (n.inf != null) return n.inf;
+    if (n.cambio_fuerte != null) return !!n.cambio_fuerte;
+    return n.estrategia === "recreacion" || n.estrategia === "equivalente_idiomatico" || (FUERTE.has(n.tipo) && n.estrategia !== "se_mantiene");
+  }
   function report(lines, fps, start, ctx) {
-    const T = window.DATA.TYPES, counts = {}, figs = {}, strats = {};
-    let nDec = 0, exact = 0, plus = 0, out = 0;
-    lines.forEach((l) => {
-      l.notes.forEach((n) => { nDec++; counts[n.tipo] = (counts[n.tipo] || 0) + 1; if (n.figura) { const k = n.figura.toLowerCase(); figs[k] = (figs[k] || 0) + 1; if (n.estrategia) strats[n.estrategia] = (strats[n.estrategia] || 0) + 1; } });
-      const m = metric(l); if (m.txt) { if (m.d === 0) exact++; else if (m.cls === "ok") plus++; else out++; }
+    const T = window.DATA.TYPES, fecha = new Date().toLocaleDateString("es", { year: "numeric", month: "long", day: "numeric" });
+    const rows = [], paged = lines.some((l) => l.page), pgs = new Set(), chars = new Set();
+    lines.forEach((l, i) => {
+      if (l.estado === "quitada") return;
+      const ns = l.notes.filter(strong); if (!ns.length || !l.adapt) return;
+      if (l.page) pgs.add(l.page); chars.add(l.char);
+      rows.push(`<tr><td class="n">${h(l.page || "")}</td><td class="n">${i + 1}</td><td><b>${h(l.char) || "Sin personaje"}</b>${l.tcIn != null ? `<br><small>${h(secToTc(l.tcIn, fps))}</small>` : ""}</td><td>${h(l.orig)}</td><td><b>${h(l.adapt)}</b></td><td>${ns.map((n) => `<p>${n.original && n.decision && n.original !== l.orig ? `«${h(n.original)}» → «${h(n.decision)}». ` : ""}${h(n.explicacion)}${n.tipo !== "otro" ? ` <small>(${h((T[n.tipo] || n.tipo).toLowerCase())})</small>` : ""}</p>`).join("")}</td></tr>`);
     });
-    const li = (o, name) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<li>${h(name ? name(k) : k)}: <b>${v}</b></li>`).join("");
-    const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
-    const fecha = new Date().toLocaleDateString("es", { year: "numeric", month: "long", day: "numeric" });
-    const items = lines.map((l, i) => {
-      const m = metric(l);
-      const rows = l.notes.map((n) => `<tr><td>${n.original ? "«" + h(n.original) + "»" : "—"}</td><td><b>${n.decision ? "«" + h(n.decision) + "»" : "—"}</b></td><td>${h(T[n.tipo] || n.tipo)}${n.figura ? `<br><i>${h(cap(n.figura))}</i>` : ""}</td><td>${h(strat(n)) || "—"}</td><td>${h(n.explicacion)}</td></tr>`).join("");
-      return `<section><h3><span class="num">${i + 1}</span> ${h(l.char) || "Sin personaje"} <small>${h(l.tcIn != null ? secToTc(l.tcIn, fps) : "")} · ${l.mode === "ON" ? "en cámara" : "fuera de cámara"}</small>${m.txt ? `<span class="met ${m.cls}">Métrica: ${m.txt}</span>` : ""}</h3>
-<div class="pair"><div><label>Original</label><p>${h(l.orig)}</p>${l.literal ? `<p class="lit">Literal: ${h(l.literal)}</p>` : ""}</div><div><label>Adaptación al español neutro</label><p class="a">${h(l.adapt) || "<i>(sin adaptar)</i>"}</p></div></div>
-${rows ? `<table><tr><th>Qué decía</th><th>Cómo quedó</th><th>Tipo y figura</th><th>Estrategia</th><th>Por qué se hizo</th></tr>${rows}</table>` : `<p class="dir">Traducción directa: no requirió decisiones de adaptación.</p>`}</section>`;
-    }).join("");
+    const crit = (t) => { const L = String(t || "").split("\n").map((x) => x.replace(/^\s*[-•*]\s*/, "").trim()).filter(Boolean); return L.length ? `<ul>${L.map((x) => { const m = x.match(/^([^:]{3,60}):\s+(.+)$/); return `<li>${m ? `<b>${h(m[1])}:</b> ${h(m[2])}` : h(x)}</li>`; }).join("")}</ul>` : ""; };
+    const cli = (ctx.libre ? `<p>El cliente da total libertad al estudio para adaptar.</p>` : "") + crit(ctx.client) || `<p class="mut">Sin exigencias registradas.</p>`;
+    const nn = (n, a, b) => `${n} ${n === 1 ? a : b}`, idi = ctx.audio && ctx.audio !== ctx.lang ? `Guion recibido en ${h(ctx.lang)} · Audio original en ${h(ctx.audio)}` : `Idioma original: ${h(ctx.lang)}`;
     return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informe de adaptación · ${h(ctx.title)}</title><style>
-body{font-family:"Segoe UI",Arial,sans-serif;max-width:1000px;margin:28px auto;padding:0 28px;color:#1d1f26;font-size:10.5pt;line-height:1.45}
+body{font-family:"Segoe UI",Arial,sans-serif;max-width:1080px;margin:28px auto;padding:0 28px;color:#1d1f26;font-size:10.5pt;line-height:1.45;background:#fff}
 h1{font-size:22pt;margin:0}h2{font-size:13pt;margin:22px 0 8px;border-bottom:2px solid #1d1f26;padding-bottom:4px}
-.meta{color:#555;margin:4px 0 0}.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}.cols ul,.crit{margin:0;padding-left:18px}.cols h4{margin:0 0 4px}
-section{border:1px solid #d5d8e0;border-radius:8px;padding:10px 14px;margin:10px 0;break-inside:avoid}
-h3{font-size:11pt;margin:0 0 6px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}h3 small{color:#777;font-weight:400}.num{background:#1d1f26;color:#fff;border-radius:4px;padding:0 6px;font-size:9pt}
-.met{margin-left:auto;font-size:9pt;font-weight:600;border-radius:99px;padding:1px 10px}.met.ok{background:#dcfce7;color:#166534}.met.no{background:#fee2e2;color:#991b1b}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pair p{margin:0}label{font-size:8pt;letter-spacing:.06em;text-transform:uppercase;color:#777;display:block}
-.a{font-weight:600;font-size:11.5pt}.lit{color:#777;font-style:italic;font-size:9.5pt;margin-top:3px!important}.dir{color:#777;margin:6px 0 0;font-size:9.5pt}
-table{border-collapse:collapse;width:100%;margin-top:8px;font-size:9.5pt}td,th{border:1px solid #d5d8e0;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f1f3f7;font-size:8.5pt}
-td:nth-child(5){width:38%}.foot{color:#777;font-size:9pt;margin-top:24px;border-top:1px solid #d5d8e0;padding-top:8px}
-@page{margin:14mm}@media print{body{margin:0;padding:0;max-width:none}}
+.meta{color:#555;margin:4px 0 0}.mut,small{color:#666}small{font-size:8.5pt}
+table{border-collapse:collapse;width:100%;font-size:9.5pt}td,th{border:1px solid #cfd3dc;padding:6px 8px;text-align:left;vertical-align:top}th{background:#eef0f5;font-size:9pt}
+tr{break-inside:avoid}thead{display:table-header-group}td p{margin:0 0 4px}td p:last-child{margin:0}.n{text-align:center;white-space:nowrap}
+.crit{margin-top:14px}.crit td{width:50%;font-size:10pt}.crit ul{margin:0;padding-left:16px}.crit li{margin:0 0 3px}
+.foot{color:#666;font-size:9pt;margin-top:24px;border-top:1px solid #cfd3dc;padding-top:8px}
+@page{size:landscape;margin:12mm}@media print{body{margin:0;padding:0;max-width:none}}
 </style></head><body>
-<h1>Informe de adaptación</h1><p class="meta"><b>${h(ctx.title || "Guion")}</b> · Adaptación al español neutro latinoamericano para doblaje · ${fecha}</p>
-<p class="meta">Idioma original: ${h(ctx.lang)} · Público: ${h(ctx.tone)} · ${lines.length} líneas · ${nDec} decisiones de adaptación documentadas</p>
-<h2>Criterios aplicados</h2><ul class="crit">
-<li><b>Español neutro:</b> tú y ustedes, sin regionalismos ni modismos locales de ningún país.</li>
-<li><b>Métrica:</b> cada línea conserva las mismas sílabas del original o se pasa entre 1 y 3 sílabas como máximo.</li>
-<li><b>Figuras retóricas y juegos de palabras:</b> se conservan. Cuando no admiten traducción directa se usa el equivalente idiomático o se recrea el mismo juego con otras palabras.</li>
-<li><b>Expresiones idiomáticas:</b> se adaptan con una expresión equivalente, no con una traducción literal.</li>
-<li><b>Estilo literario:</b> se respeta el registro y la forma de hablar de la obra y de cada personaje.</li></ul>
-<h2>Resumen</h2><div class="cols"><div><h4>Decisiones por tipo</h4><ul>${li(counts, (k) => T[k] || k) || "<li>Sin decisiones</li>"}</ul></div>
-<div><h4>Figuras retóricas tratadas</h4><ul>${li(figs, cap) || "<li>Ninguna</li>"}</ul>${Object.keys(strats).length ? `<h4 style="margin-top:8px">Cómo se resolvieron</h4><ul>${li(strats, (k) => window.DATA.STRAT[k] || k)}</ul>` : ""}</div>
-<div><h4>Métrica</h4><ul><li>Exacta: <b>${exact}</b> líneas</li><li>Con 1 a 3 sílabas más: <b>${plus}</b> líneas</li><li>Fuera del rango: <b>${out}</b> líneas</li></ul></div></div>
-${glossHtml(ctx.glossary)}<h2>Detalle línea por línea</h2>${items}
-<p class="foot">Informe generado con Adaptador Neutro · Voces en Acción. El conteo de sílabas del original es el declarado en la adaptación; el de la adaptación se calcula con sinalefa.</p></body></html>`;
+<h1>Informe de adaptación</h1><p class="meta"><b>${h(ctx.title || "Guion")}</b>${ctx.cap ? ` · Capítulo ${h(ctx.cap)}` : ""} · Adaptación al español neutro latinoamericano para doblaje · ${fecha}</p>
+<p class="meta">${idi} · Público: ${h(ctx.tone)}${ctx.studio ? ` · Estudio: ${h(ctx.studio)}` : ""}</p>
+<table class="crit"><tr><th>Criterios del cliente</th><th>Criterios del estudio</th></tr><tr><td>${cli}</td><td>${crit(ctx.crit) || `<p class="mut">Sin criterios registrados.</p>`}</td></tr></table>
+<h2>Cambios importantes y su porqué</h2>
+${rows.length ? `<p class="meta" style="margin-bottom:8px">${nn(rows.length, "línea con cambios importantes", "líneas con cambios importantes")}${paged ? ` en ${nn(pgs.size, "página", "páginas")}` : ""}, de ${nn(chars.size, "personaje", "personajes")}. Las demás líneas siguen de cerca el original y no se listan.</p>
+<table><thead><tr><th>Pág.</th><th>Línea</th><th>Personaje</th><th>Original</th><th>Adaptación</th><th style="width:34%">Por qué se cambió</th></tr></thead><tbody>${rows.join("")}</tbody></table>` : `<p class="mut">${lines.some((l) => l.adapt) ? "No hay cambios importantes en esta adaptación." : "El guion todavía no está adaptado."}</p>`}
+<p class="foot">${lines.some((l) => l.pageEst) ? "Las páginas son calculadas porque el archivo no traía numeración. " : ""}Informe generado con Adaptador Neutro · Voces en Acción.</p></body></html>`;
   }
   // nombres de personaje que el OCR leyó mal («VVOZ NARRADOR») se juntan con el nombre parecido más común
   function mergeNames(lines) {
@@ -395,5 +388,5 @@ ${glossHtml(ctx.glossary)}<h2>Detalle línea por línea</h2>${items}
     lines.forEach((l) => { if (map[l.char]) l.char = map[l.char]; });
     return lines;
   }
-  return { pageLabels, mergeNames, tcToSec, secToTc, parseFile, parseText, audition, ptText, srt, midi, wordDoc, transcript, zip, report, timed };
+  return { strong, pageLabels, mergeNames, tcToSec, secToTc, parseFile, parseText, audition, ptText, srt, midi, wordDoc, transcript, zip, report, timed };
 })();

@@ -77,6 +77,13 @@ window.DATA = (function () {
 00:00:35:00\tTONY\tHoly crap. I can't believe we're doing this again.
 00:00:37:10\tMAX\tBreak a leg, guys. We're not in Kansas anymore.`;
 
+  // Criterios del estudio que salen por defecto en el informe (se pueden cambiar en la pestaña del informe)
+  const CRIT = `Español neutro: tú y ustedes, sin regionalismos ni modismos de un solo país.
+Métrica: las mismas sílabas del original o entre 1 y 3 más.
+Figuras retóricas y juegos de palabras: se conservan o se recrean con el mismo efecto.
+Expresiones idiomáticas: se cambian por una equivalente, no por una traducción literal.
+Estilo: se respeta el registro de la obra y la forma de hablar de cada personaje.`;
+
   function regList() {
     const all = [...window.ADAPT.REG, ...REG_EXTRA];
     return all.map(([w, n, why]) => `- «${w}» → «${n}»: ${why}`).join("\n");
@@ -84,6 +91,8 @@ window.DATA = (function () {
 
   function systemPrompt() {
     return `Eres adaptador/a profesional de guiones de doblaje al español neutro latinoamericano (el estándar de los estudios de doblaje para distribución en toda Latinoamérica). Tu adaptación se entrega a un cliente junto con un informe que justifica cada decisión, así que cada cambio debe poder explicarse.
+
+IDIOMA DEL AUDIO. A veces el guion llega en un idioma puente (casi siempre inglés) pero los actores hablan otro (por ejemplo alemán). Si el proyecto lo indica, el sentido lo tomas del guion que llegó, pero la métrica, las pausas y los labios se cuidan contra el idioma del AUDIO, nunca contra el idioma puente. Si la línea trae "audio_real", es lo que dice el actor: úsalo tal cual. Si no, reconstruye cómo se diría esa línea en el idioma del audio, dicha con naturalidad por ese personaje, y trabaja sobre esa reconstrucción. En las reglas, «el original» a efectos de sílabas y labios es siempre el audio.
 
 REGLAS OBLIGATORIAS
 
@@ -121,12 +130,14 @@ QUÉ DEVUELVES POR CADA LÍNEA
    · "texto": la línea completa.
    · "enfoque": de 2 a 5 palabras que digan en qué se distingue («fiel al original», «más natural al hablar», «más poética», «cuida las labiales»).
    · "porque": una frase para el cliente que explique por qué elegirla.
+- "audio_original": la línea en el idioma del audio, solo cuando el proyecto dice que el audio está en otro idioma que el guion. Si no, "".
 - "literal": traducción literal breve, para que el director y el cliente vean qué decía el original.
 - "silabas_original" y "silabas_adaptacion": tus conteos, el segundo de la primera propuesta.
 - "notas": TODAS las decisiones de adaptación de la primera propuesta. Cada nota tiene:
    · "tipo": uno de ${Object.keys(TYPES).join(", ")}. Usa "figura_retorica" o "juego_de_palabras" cuando haya una figura.
    · "figura": el nombre exacto de la figura retórica o del tipo de juego de palabras (por ejemplo «hipérbole», «paronomasia», «doble sentido», «aliteración»). Si la nota no trata de una figura, deja "".
    · "estrategia": "se_mantiene" (funciona igual en español), "equivalente_idiomatico" (se usó la expresión equivalente), "recreacion" (se cambiaron las palabras conservando el mismo juego retórico) o "adaptacion" (otro tipo de ajuste: regionalismo, unidad, registro, sincronía…).
+   · "cambio_fuerte": true solo si el cambio es drástico, de los que el cliente notaría y pediría explicar: cambia el sentido literal, la imagen, el chiste, una referencia cultural, una grosería, un nombre o una medida, o se quita o agrega información. false para sinónimos, orden de palabras, tú/ustedes, puntuación, sílabas y ajustes menores.
    · "original": el fragmento exacto del original.
    · "decision": exactamente cómo quedó en la adaptación.
    · "explicacion": por qué se hizo, en lenguaje sencillo y con el tono de un informe para el cliente. Menciona qué regionalismos se evitaron y de qué país son cuando aplique.
@@ -143,18 +154,18 @@ Responde solo con el JSON pedido, sin texto antes ni después.`;
   const SCHEMA = {
     type: "object", additionalProperties: false, required: ["lineas", "glosario"],
     properties: {
-      lineas: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "propuestas", "literal", "silabas_original", "silabas_adaptacion", "notas"],
+      lineas: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "propuestas", "audio_original", "literal", "silabas_original", "silabas_adaptacion", "notas"],
         properties: {
-          id: { type: "integer" }, propuestas: { type: "array", items: { type: "object", additionalProperties: false, required: ["texto", "enfoque", "porque"], properties: { texto: { type: "string" }, enfoque: { type: "string" }, porque: { type: "string" } } } }, literal: { type: "string" }, silabas_original: { type: "integer" }, silabas_adaptacion: { type: "integer" },
-          notas: { type: "array", items: { type: "object", additionalProperties: false, required: ["tipo", "figura", "estrategia", "original", "decision", "explicacion"],
-            properties: { tipo: { type: "string", enum: Object.keys(TYPES) }, figura: { type: "string" }, estrategia: { type: "string", enum: Object.keys(STRAT) }, original: { type: "string" }, decision: { type: "string" }, explicacion: { type: "string" } } } },
+          id: { type: "integer" }, propuestas: { type: "array", items: { type: "object", additionalProperties: false, required: ["texto", "enfoque", "porque"], properties: { texto: { type: "string" }, enfoque: { type: "string" }, porque: { type: "string" } } } }, audio_original: { type: "string" }, literal: { type: "string" }, silabas_original: { type: "integer" }, silabas_adaptacion: { type: "integer" },
+          notas: { type: "array", items: { type: "object", additionalProperties: false, required: ["tipo", "figura", "estrategia", "cambio_fuerte", "original", "decision", "explicacion"],
+            properties: { tipo: { type: "string", enum: Object.keys(TYPES) }, figura: { type: "string" }, estrategia: { type: "string", enum: Object.keys(STRAT) }, cambio_fuerte: { type: "boolean" }, original: { type: "string" }, decision: { type: "string" }, explicacion: { type: "string" } } } },
         } } },
       glosario: { type: "array", items: { type: "object", additionalProperties: false, required: ["original", "adaptado", "motivo"],
         properties: { original: { type: "string" }, adaptado: { type: "string" }, motivo: { type: "string" } } } },
     },
   };
 
-  const SHAPE = `{"lineas":[{"id":1,"propuestas":[{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"}],"literal":"…","silabas_original":7,"silabas_adaptacion":8,"notas":[{"tipo":"modismo","figura":"","estrategia":"equivalente_idiomatico","original":"…","decision":"…","explicacion":"…"}]}],"glosario":[{"original":"…","adaptado":"…","motivo":"…"}]}`;
+  const SHAPE = `{"lineas":[{"id":1,"propuestas":[{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"}],"audio_original":"","literal":"…","silabas_original":7,"silabas_adaptacion":8,"notas":[{"tipo":"modismo","figura":"","estrategia":"equivalente_idiomatico","cambio_fuerte":true,"original":"…","decision":"…","explicacion":"…"}]}],"glosario":[{"original":"…","adaptado":"…","motivo":"…"}]}`;
 
-  return { TYPES, STRAT, REG_EXTRA, EN, DEMO, systemPrompt, SCHEMA, SHAPE };
+  return { CRIT, TYPES, STRAT, REG_EXTRA, EN, DEMO, systemPrompt, SCHEMA, SHAPE };
 })();
