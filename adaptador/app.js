@@ -105,7 +105,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
   function render() {
     const has = S.lines.length > 0;
     $("welcome").hidden = has; $("work").hidden = !has; $("bNew").hidden = !has;
-    if (!has) { steps(); return; }
+    if (!has) { steps(); libsWelcome(); return; }
     let shown = 0;
     $("rows").className = "cards" + ($("fCompact").checked ? " compact" : "");
     $("rows").innerHTML = S.lines.map((l, i) => (visible(l) ? (shown++, cardHtml(l, i)) : "")).join("") || `<div class="nores">Ninguna línea coincide con el filtro. <button class="link" id="clr">Quitar filtros</button></div>`;
@@ -113,6 +113,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     $("count").textContent = shown === S.lines.length ? `${shown} líneas` : `${shown} de ${S.lines.length} líneas`;
     renderSide(); steps();
     if (!$("prodView").hidden) PROD.view();
+    autoLater();
   }
   function clearFilters() { tab("guion"); $("fSearch").value = ""; $("fType").value = ""; $("fWarn").checked = false; $("fUnrev").checked = false; render(); }
   function renderSide() {
@@ -168,7 +169,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
   /* ---------- abrir ---------- */
   function load(lines, name) { manualSent = false; PROD.reset();
     if (!lines.length) return say("No encontré diálogos", "No pude separar personajes y diálogos en ese archivo. Prueba con «Pegar texto» o revisa que el guion tenga los diálogos escritos (no escaneados como imagen).");
-    S = { lines: lines.map((l) => check({ notes: [], alts: [], adapt: "", literal: "", ...l })), glossary: [], sel: -1, file: name }; exported = false;
+    S = { lines: lines.map((l) => check({ notes: [], alts: [], adapt: "", literal: "", ...l })), glossary: [], sel: -1, file: name, id: newId() }; exported = false;
     $("cTitle").value = (name || "").replace(/\.[^.]+$/, "");
     const tcs = S.lines.filter((l) => l.tcIn != null);
     $("cStart").value = tcs.length && tcs.every((l) => l.tcIn >= 3600) ? "01:00:00:00" : "00:00:00:00";
@@ -192,17 +193,91 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
       return text;
     } catch (err) { if ($("dlg").open) $("dlg").close(); say("No pude leer el PDF escaneado", String((err && err.message) || err)); return null; }
   }
+  function openProject(r, name) {
+    manualSent = false;
+    S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: name, id: newId() }; exported = false; PROD.restore(r.prod);
+    Object.entries({ cTitle: "title", cLang: "lang", cSyn: "syn", cTone: "tone", cClient: "client", cFps: "fps", cStart: "startTc" }).forEach(([id, k]) => r.ctx[k] != null && ($(id).value = r.ctx[k]));
+    S.lines.forEach(check); clearFilters();
+  }
+  // Mis libretos: cada guion abierto se guarda solo en este equipo (IndexedDB) y vuelve al abrir la app
+  const LIB = (() => {
+    let dbp = null;
+    const db = () => (dbp = dbp || new Promise((res, rej) => { const r = indexedDB.open("adaptador_neutro", 1); r.onupgradeneeded = () => r.result.createObjectStore("libretos", { keyPath: "id" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+    const run = (mode, fn) => db().then((d) => new Promise((res, rej) => { const t = d.transaction("libretos", mode), st = t.objectStore("libretos"); const q = fn(st); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+    return {
+      put: (rec) => run("readwrite", (st) => st.put(rec)),
+      get: (id) => run("readonly", (st) => st.get(id)),
+      del: (id) => run("readwrite", (st) => st.delete(id)),
+      all: () => run("readonly", (st) => st.getAll()).then((a) => (a || []).map(({ p, ...r }) => r).sort((x, y) => y.at - x.at)),
+    };
+  })();
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const snapshot = () => { const c = ctx(); return { ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), lines: S.lines.map(({ warn, hints, syl, osyl, ...l }) => l) }; };
+  let autoT = null, autoOk = true;
+  async function autosave() {
+    clearTimeout(autoT); autoT = null;
+    if (!S.lines.length) return;
+    if (!S.id) S.id = newId();
+    const ed = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-ed]"); // lo que se está escribiendo ahora
+    if (ed && S.lines[+ed.dataset.ed]) { const v = ed.innerText.replace(/\s+/g, " ").trim(), l = S.lines[+ed.dataset.ed]; if (v !== (l.adapt || "")) { l.adapt = v; check(l); } }
+    const c = ctx();
+    try {
+      await LIB.put({ id: S.id, name: c.title || (S.file || "Guion").replace(/\.[^.]+$/, ""), file: S.file, at: Date.now(), n: S.lines.length, done: S.lines.filter((l) => l.adapt && l.adapt.trim()).length, p: snapshot() });
+      localStorage.setItem("an_last", S.id); autoOk = true;
+    } catch (e) { if (autoOk) { autoOk = false; toast("No pude guardar solo este libreto. Usa «Guardar proyecto» en Más formatos."); } }
+  }
+  const autoLater = () => { if (!autoT) autoT = setTimeout(autosave, 1200); };
+  document.addEventListener("input", autoLater, true); document.addEventListener("change", autoLater, true);
+  window.addEventListener("beforeunload", () => { if (autoT) autosave(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && autoT) autosave(); });
+  const when = (t) => { const d = new Date(t), hoy = d.toDateString() === new Date().toDateString(); return (hoy ? "hoy" : d.toLocaleDateString("es-CO", { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" })) + ", " + d.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" }); };
+  async function openLib(id) {
+    if (autoT) await autosave();
+    const r = await LIB.get(id).catch(() => null);
+    if (!r) return toast("No encontré ese libreto");
+    openProject(r.p, r.file || r.name); S.id = r.id; localStorage.setItem("an_last", r.id);
+    status(`Libreto «${r.name}» abierto. Se guarda solo mientras trabajas.`);
+  }
+  const libRow = (r) => `<div class="lib"><button class="lopen" data-lopen="${r.id}"><b>${esc(r.name)}</b><small>${r.n} líneas · ${r.done ? `${r.done} ${r.done === 1 ? "adaptada" : "adaptadas"}` : "sin adaptar"} · ${esc(when(r.at))}</small></button><button class="ldel" data-ldel="${r.id}" title="Borrar">×</button></div>`;
+  async function libsWelcome() {
+    const a = await LIB.all().catch(() => []);
+    $("bLibs").hidden = !a.length;
+    $("libs").hidden = !a.length || S.lines.length > 0;
+    $("libs").innerHTML = a.length ? `<h3>Mis libretos</h3>${a.slice(0, 4).map(libRow).join("")}${a.length > 4 ? `<button class="link" data-lall>Ver los ${a.length} libretos</button>` : ""}` : "";
+  }
+  async function libsDlg() {
+    if (autoT) await autosave();
+    const a = await LIB.all().catch(() => []);
+    dialog(`<h2>Mis libretos</h2><p>Cada guion que abres se guarda solo en este equipo. Tócalo para seguir donde ibas.</p>${a.length ? `<div class="libl">${a.map((r) => libRow(r).replace('class="lib"', `class="lib${r.id === S.id ? " cur" : ""}"`)).join("")}</div>` : `<p><i>Todavía no hay libretos guardados.</i></p>`}<div class="btns"><button value="cancel" class="pri">Cerrar</button></div>`);
+  }
+  document.addEventListener("click", async (e) => {
+    const o = e.target.closest("[data-lopen]"), d = e.target.closest("[data-ldel]"), all = e.target.closest("[data-lall]");
+    if (all) { e.preventDefault(); return libsDlg(); }
+    if (o) { e.preventDefault(); if ($("dlg").open) $("dlg").close(); return openLib(o.dataset.lopen); }
+    if (d) {
+      e.preventDefault(); const inDlg = $("dlg").open, r = await LIB.get(d.dataset.ldel);
+      if (!r) return;
+      if ((await ask("¿Borrar este libreto?", `Se borra «${r.name}» de Mis libretos, con su adaptación y sus cuentas. No se puede deshacer.`, [["cancel", "No, dejarlo"], ["ok", "Borrar", "danger"]])) !== "ok") { if (inDlg) libsDlg(); return; }
+      await LIB.del(r.id); if (S.id === r.id) S.id = null;
+      toast("Libreto borrado"); libsWelcome(); if (inDlg) libsDlg();
+    }
+  });
+  async function restoreAuto() {
+    try {
+      let last = localStorage.getItem("an_last");
+      const old = localStorage.getItem("an_autosave"); // versión anterior del guardado
+      if (old) { const a = JSON.parse(old); localStorage.removeItem("an_autosave"); if (a && a.p && a.p.lines && a.p.lines.length) { last = newId(); await LIB.put({ id: last, name: a.p.ctx.title || a.file || "Guion", file: a.file, at: a.at, n: a.p.lines.length, done: a.p.lines.filter((l) => l.adapt).length, p: a.p }); } }
+      if (last && !S.lines.length) { const r = await LIB.get(last); if (r) { openProject(r.p, r.file || r.name); S.id = r.id; status(`Seguimos con «${r.name}» (guardado ${when(r.at)}). Tus otros guiones están en «Mis libretos».`); } }
+    } catch (e) { /* si algo falla, se empieza limpio */ }
+    libsWelcome();
+  }
   async function useFile(f) {
     if (!f) return;
     if (f.error) return say("No pude abrir el archivo", f.error);
     if (f.needOcr) { const t = await ocrFile(f); if (!t) return; f = { ...f, text: t, needOcr: false, ocr: true }; }
     try {
       const r = F.parseFile(f, +$("cFps").value);
-      if (r.lines && r.ctx !== undefined) { // proyecto guardado
-        S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: f.name }; exported = false; PROD.restore(r.prod);
-        Object.entries({ cTitle: "title", cLang: "lang", cSyn: "syn", cTone: "tone", cClient: "client", cFps: "fps", cStart: "startTc" }).forEach(([id, k]) => r.ctx[k] != null && ($(id).value = r.ctx[k]));
-        S.lines.forEach(check); clearFilters(); status(`Proyecto «${f.name}» abierto.`); return;
-      }
+      if (r.lines && r.ctx !== undefined) { openProject(r, f.name); status(`Proyecto «${f.name}» abierto.`); return; }
       load(F.mergeNames(r.lines), f.name);
       if (f.ocr && r.lines.length) { if (/[ñáéíóú]/i.test(r.lines.slice(0, 40).map((l) => l.orig).join(" ")) && !/^español/.test($("cLang").value)) { $("cLang").value = /\b(vosotr[oa]s|habéis|estáis|tenéis|sois|queréis)\b/i.test(r.lines.map((l) => l.orig).join(" ")) ? "español de España" : "español regional"; S.lines.forEach(check); render(); } toast(`Leí ${r.lines.length} líneas con OCR. Revisa los personajes en «Producción y pagos».`); }
       if (f.ext === "pdf" && !f.ocr && r.lines.length < 6) say("Leí muy poco de este PDF", `Solo encontré ${r.lines.length} ${r.lines.length === 1 ? "línea" : "líneas"} con texto. Si el libreto es escaneado (una foto o imagen de las páginas), la app no puede leer el texto. Prueba con el Word original, o copia el texto y usa «Pegar texto».`);
@@ -210,7 +285,8 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
   }
   const openFile = async () => useFile(await window.api.openScript());
   $("bOpen").onclick = openFile;
-  $("bNew").onclick = async () => { if (S.lines.some((l) => l.adapt) && !exported && (await ask("¿Abrir otro guion?", "El guion actual se cerrará. Si quieres conservarlo, primero usa «Guardar proyecto» en Más formatos.", [["cancel", "Seguir aquí"], ["ok", "Abrir otro", "pri"]])) !== "ok") return; openFile(); };
+  $("bNew").onclick = async () => { if (autoT) await autosave(); openFile(); };
+  $("bLibs").onclick = () => libsDlg();
   $("bDemo").onclick = () => { load(F.parseText(D.DEMO, 24), "El último golpe (ejemplo)"); $("cSyn").value = "Comedia de atracos. Max es el líder fanfarrón, Jenny no le cree nada y Tony es el nervioso."; $("cTone").value = "Juvenil"; };
   // arrastrar y soltar
   const drop = $("drop");
@@ -411,4 +487,5 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
   $("bSettings").innerHTML = ic("gear"); $("dropIc").innerHTML = ic("file"); $("icSearch").innerHTML = ic("search");
   $("fType").innerHTML = `<option value=""></option>` + Object.keys(D.TYPES).map((k) => `<option value="${k}"></option>`).join("");
   render();
+  restoreAuto();
 })();

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Adaptador">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Adaptador Neutro · Voces en Acción</title>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <header class="top">
@@ -23,6 +23,7 @@
     <li data-s="4"><i>4</i><span>Exportar</span></li>
   </ol>
   <div class="tools">
+    <button id="bLibs" class="ghost" hidden title="Los guiones que ya abriste">Mis libretos</button>
     <button id="bNew" class="ghost" hidden title="Abrir otro guion">Abrir otro guion</button>
     <button id="bTheme" class="icon" title="Cambiar entre modo claro y oscuro"></button>
     <button id="bSettings" class="icon" title="Ajustes y clave de IA"></button>
@@ -44,6 +45,7 @@
       </div>
     </div>
     <button id="bDemo" class="link">¿Primera vez? Prueba con un guion de ejemplo</button>
+    <div id="libs" class="libs" hidden></div>
     <p class="webnote">Funciona en el navegador, sin instalar nada. ¿Prefieres el programa? <a href="https://github.com/Shainy82252406/APP_ELY/releases/download/adaptador-neutro-v1.2.0/Adaptador_Neutro_Windows.zip">Descargar para Windows</a></p>
   </div>
   <div class="how">
@@ -145,11 +147,11 @@
 <div id="toast" class="toast" hidden></div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
-<script type="module" src="lib/web-api.js?v=14"></script>
-<script defer src="adapt.js?v=14"></script>
-<script defer src="data.js?v=14"></script>
-<script defer src="formats.js?v=14"></script>
-<script defer src="prod.js?v=14"></script>
-<script defer src="app.js?v=14"></script>
+<script type="module" src="lib/web-api.js?v=17"></script>
+<script defer src="adapt.js?v=17"></script>
+<script defer src="data.js?v=17"></script>
+<script defer src="formats.js?v=17"></script>
+<script defer src="prod.js?v=17"></script>
+<script defer src="app.js?v=17"></script>
 </body>
 </html>
