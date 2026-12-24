@@ -104,7 +104,6 @@ window.PROD = (function () {
     const needWhy = l.estado || sh;
     return `<div class="ctl">
 <label class="rv${l.rev ? " on" : ""}"><input type="checkbox" data-rv="${i}"${l.rev ? " checked" : ""}> Revisada</label>
-<label class="ge${l.gesto ? " on" : ""}" title="La línea tiene un gesto (respiración, risa, esfuerzo…)"><input type="checkbox" data-ge="${i}"${l.gesto ? " checked" : ""}> Gesto</label>
 <label class="lc" title="Líneas que cuenta para el pago. Se calcula sola; puedes corregirla.">Líneas <input type="number" min="0" data-lc="${i}" value="${n}"${l.lc != null ? ' class="man"' : ""}></label>
 ${chip}${needWhy ? `<input class="mot" data-mot="${i}" value="${e(l.motivo || "")}" placeholder="¿Por qué? (sale en el reporte)">` : ""}
 ${quit(l) ? `<button class="link" data-restore="${i}">Volver a incluir</button>` : ""}
@@ -125,7 +124,6 @@ ${quit(l) ? `<button class="link" data-restore="${i}">Volver a incluir</button>`
     const t = ev.target, S = H.S();
     if (t.dataset.lc != null) { const l = S.lines[+t.dataset.lc], v = t.value === "" ? null : Math.max(0, +t.value); l.lc = v === count(l.adapt || l.orig) ? null : v; H.render(); return true; }
     if (t.dataset.mot != null) { S.lines[+t.dataset.mot].motivo = t.value.trim(); return true; }
-    if (t.dataset.ge != null) { const l = S.lines[+t.dataset.ge]; l.gesto = t.checked; t.parentElement.classList.toggle("on", t.checked); return true; }
     return false;
   }
   function log(tipo, l, txt) { P.log.push({ tipo, n: H.S().lines.indexOf(l) + 1, char: l.char, txt, at: new Date().toISOString() }); }
@@ -411,7 +409,7 @@ ${!unrev.length ? `<p><b>Se revisaron todas las líneas.</b></p>` : ""}`);
   function pagesInfo() {
     const L = H.S().lines, cols = pageCols(), est = L.some((l) => l.pageEst), extra = cols.filter((c) => /[A-Z]$/.test(c.label)).length;
     if (!cols.length) return "Este guion no trae páginas. Al exportar se cuentan como una sola.";
-    return `Guion de ${cols.length} ${cols.length === 1 ? "página" : "páginas"}${est ? " (calculadas: el archivo no trae páginas, se cuenta como guion impreso de unos 54 renglones)" : `, con la numeración del guion (de la ${e(cols[0].label)} a la ${e(cols[cols.length - 1].label)}${extra ? `, incluidas ${extra} con letra como ${e(cols.find((c) => /[A-Z]$/.test(c.label)).label)}` : ""})`}. La cuadrícula muestra las líneas de cada actor en cada página y los gestos. Formato: ${e(P.meta.formato || "sin elegir")} · ${e(SYNC[P.meta.sync || "lip"])}.`;
+    return `Guion de ${cols.length} ${cols.length === 1 ? "página" : "páginas"}${est ? " (calculadas: el archivo no trae páginas, se cuenta como guion impreso de unos 54 renglones)" : `, con la numeración del guion (de la ${e(cols[0].label)} a la ${e(cols[cols.length - 1].label)}${extra ? `, incluidas ${extra} con letra como ${e(cols.find((c) => /[A-Z]$/.test(c.label)).label)}` : ""})`}. La cuadrícula muestra las líneas de cada actor en cada página. Formato: ${e(P.meta.formato || "sin elegir")} · ${e(SYNC[P.meta.sync || "lip"])}.`;
   }
   function headBox(title) {
     const m = P.meta, c = H.ctx(), mx = pageCols().length;
@@ -422,7 +420,7 @@ ${!unrev.length ? `<p><b>Se revisaron todas las líneas.</b></p>` : ""}`);
   function fmtPaginas() { // CONTROL DE LÍNEAS POR PÁGINA DE GUION
     const L = H.S().lines.filter((l) => !quit(l)), cols0 = pageCols(), cols = cols0.length ? cols0 : [{ i: null, label: "1" }];
     const pg = (l) => (cols0.length ? pKey(l) : null);
-    const rows = new Map(); L.forEach((l) => { const name = (l.char || "Sin personaje").trim(), k = name; if (!rows.has(k)) rows.set(k, { name, actor: actorOf(name), per: {}, tot: 0, ge: 0, interv: 0 }); const r = rows.get(k), n = lines(l); r.per[pg(l)] = (r.per[pg(l)] || 0) + n; r.tot += n; r.interv++; if (l.gesto) r.ge++; });
+    const rows = new Map(); L.forEach((l) => { const name = (l.char || "Sin personaje").trim(), k = name; if (!rows.has(k)) rows.set(k, { name, actor: actorOf(name), per: {}, tot: 0, interv: 0 }); const r = rows.get(k), n = lines(l); r.per[pg(l)] = (r.per[pg(l)] || 0) + n; r.tot += n; r.interv++; });
     const R = [...rows.values()].sort((a, b) => b.tot - a.tot), W = 18, perPage = {}; L.forEach((l) => (perPage[pg(l)] = (perPage[pg(l)] || 0) + lines(l)));
     let grids = "";
     for (let k = 0; k < cols.length; k += W) {
@@ -431,10 +429,9 @@ ${!unrev.length ? `<p><b>Se revisaron todas las líneas.</b></p>` : ""}`);
 ${R.map((r) => `<tr><td class="who"><b>${e(r.name)}</b><br><span class="sm">${e(r.actor || "sin asignar")}</span></td>${ps.map((p) => `<td class="n">${r.per[p.i] || ""}</td>`).join("")}${last ? `<td class="n"><b>${r.tot}</b></td>` : ""}</tr>`).join("")}
 <tr class="tot"><td class="who">Total página</td>${ps.map((p) => `<td class="n">${perPage[p.i] || ""}</td>`).join("")}${last ? `<td class="n">${R.reduce((s, r) => s + r.tot, 0)}</td>` : ""}</tr></table>`;
     }
-    const syT = `<h2>Gestos por personaje</h2><table><tr><th>Personaje</th><th>Actor</th><th>Interv.</th><th>Con gesto</th><th>Total de líneas</th></tr>${R.map((r) => `<tr><td>${e(r.name)}</td><td>${e(r.actor)}</td><td class="n">${r.interv}</td><td class="n">${r.ge ? r.ge + " interv." : "No"}</td><td class="n">${r.tot}</td></tr>`).join("")}</table>`;
-    const det = `<h2>Detalle línea por línea</h2><table><tr><th>Pág.</th><th>#</th><th>Personaje</th><th>Actor</th><th>Texto</th><th>Líneas</th><th>Gesto</th></tr>${H.S().lines.map((l, i) => quit(l) ? "" : `<tr><td class="n">${l.page || ""}</td><td class="n">${i + 1}</td><td>${e(l.char)}</td><td>${e(actorOf((l.char || "").trim()))}</td><td class="sm">${e(l.adapt || l.orig)}</td><td class="n">${lines(l)}</td><td class="n">${l.gesto ? "Sí" : "No"}</td></tr>`).join("")}</table>`;
+    const det = `<h2>Detalle línea por línea</h2><table><tr><th>Pág.</th><th>#</th><th>Personaje</th><th>Actor</th><th>Texto</th><th>Líneas</th></tr>${H.S().lines.map((l, i) => quit(l) ? "" : `<tr><td class="n">${l.page || ""}</td><td class="n">${i + 1}</td><td>${e(l.char)}</td><td>${e(actorOf((l.char || "").trim()))}</td><td class="sm">${e(l.adapt || l.orig)}</td><td class="n">${lines(l)}</td></tr>`).join("")}</table>`;
     const note = L.some((l) => l.pageEst) ? `<p class="sm">Páginas calculadas: el archivo no traía páginas, se contó como guion impreso de unos 54 renglones por página.</p>` : "";
-    return doc("Control de líneas por página", `<style>@page{size:landscape;margin:10mm}table.grid th,table.grid td{padding:3px 4px;font-size:9pt}table.grid td.who,table.grid th.who{text-align:left;min-width:140px}</style>` + headBox("CONTROL DE LÍNEAS POR PÁGINA DE GUION") + note + grids + syT + det);
+    return doc("Control de líneas por página", `<style>@page{size:landscape;margin:10mm}table.grid th,table.grid td{padding:3px 4px;font-size:9pt}table.grid td.who,table.grid th.who{text-align:left;min-width:140px}</style>` + headBox("CONTROL DE LÍNEAS POR PÁGINA DE GUION") + note + grids + det);
   }
   function fmtCreditos() { // HOJA DE CRÉDITOS
     const m = P.meta, c = H.ctx(), R = byCharacter([chapters().find((x) => x.lines === H.S().lines)]).sort((a, b) => b.lines - a.lines);

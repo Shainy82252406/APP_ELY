@@ -34,7 +34,7 @@ window.BOOTH = (function () {
   function row(l) {
     const i = H.S().lines.indexOf(l), s = state(l);
     return `<div class="gl ${s}" data-gi="${i}"><button class="gok" data-gok="${i}" aria-pressed="${s === "ok"}" title="${s === "ok" ? "Quitar la marca" : "Marcar como grabada"}">${s === "ok" ? "✓" : ""}</button>
-<div class="gt"><small>${l.page ? `Pág. ${e(l.page)} · ` : ""}Línea ${i + 1} · <b>${e(name(l))}</b>${P.actorOf(name(l)) ? ` · ${e(P.actorOf(name(l)))}` : ""}${l.gesto ? " · con gesto" : ""}</small><span>${e(text(l))}</span>${changed(l) ? `<em>El texto cambió después de grabarla.</em>` : ""}${s === "re" ? `<input data-gnote="${i}" value="${e(l.grabNota || "")}" placeholder="¿Qué hay que repetir? (opcional)">` : ""}</div>
+<div class="gt"><small>${l.page ? `Pág. ${e(l.page)} · ` : ""}Línea ${i + 1} · <b>${e(name(l))}</b>${P.actorOf(name(l)) ? ` · ${e(P.actorOf(name(l)))}` : ""}</small><span>${e(text(l))}</span>${changed(l) ? `<em>El texto cambió después de grabarla.</em>` : ""}${s === "re" ? `<input data-gnote="${i}" value="${e(l.grabNota || "")}" placeholder="¿Qué hay que repetir? (opcional)">` : ""}</div>
 <button class="gre" data-gre="${i}" aria-pressed="${s === "re"}">Repetir</button></div>`;
   }
   function people(L) {

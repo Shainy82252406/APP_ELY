@@ -339,6 +339,16 @@ ${glossHtml(ctx.glossary)}</body></html>`;
     const d = l.syl - l.osyl;
     return { d, txt: `${l.osyl} → ${l.syl} sílabas (${d === 0 ? "exacta" : (d > 0 ? "+" : "−") + Math.abs(d)})`, cls: d >= 0 && d <= 3 ? "ok" : "no" };
   }
+  // idioma del guion por sus palabras más comunes
+  function detectLang(t) {
+    t = " " + String(t).slice(0, 60000).toLowerCase().replace(/[^\p{L}'\s]/gu, " ").replace(/\s+/g, "  ") + " ";
+    if (/[\u3040-\u30ff]/.test(t)) return "japonés"; if (/[\uac00-\ud7a3]/.test(t)) return "coreano";
+    const W = { "inglés": "the you and is it to that what we i'm don't this", "español": "el que no de la y es en los qué está pero", "portugués": "não que você uma é eu isso está com ele mas", "francés": "je vous est pas le les des c'est une et nous qu'il", "italiano": "che non è il di sono per una mi ti questo ho", "alemán": "ich und nicht das ist du die der es wir ein was" };
+    const n = (w) => t.split(` ${w} `).length - 1, sc = Object.entries(W).map(([k, v]) => [k, v.split(" ").reduce((a, w) => a + n(w), 0)]).sort((a, b) => b[1] - a[1]);
+    if (sc[0][1] < 3 || sc[0][1] < sc[1][1] * 1.3) return "";
+    if (sc[0][0] !== "español") return sc[0][0];
+    return /\s(vosotros|vosotras|os|vuestro|vuestra|habéis|estáis|sois|tenéis|queréis|vais|tío|joder|coged|venid)\s/.test(t) ? "español de España" : "español regional";
+  }
   // Cambio fuerte: el que el cliente notaría. La IA lo marca; la persona puede ponerlo o quitarlo con «En el informe».
   const FUERTE = new Set(["juego_de_palabras", "referencia_cultural", "groseria", "modismo", "unidades_medidas", "cancion", "nombre_propio"]);
   function strong(n) {
@@ -388,5 +398,5 @@ ${rows.length ? `<p class="meta" style="margin-bottom:8px">${nn(rows.length, "l�
     lines.forEach((l) => { if (map[l.char]) l.char = map[l.char]; });
     return lines;
   }
-  return { strong, pageLabels, mergeNames, tcToSec, secToTc, parseFile, parseText, audition, ptText, srt, midi, wordDoc, transcript, zip, report, timed };
+  return { detectLang, strong, pageLabels, mergeNames, tcToSec, secToTc, parseFile, parseText, audition, ptText, srt, midi, wordDoc, transcript, zip, report, timed };
 })();
