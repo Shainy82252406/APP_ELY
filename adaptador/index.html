@@ -11,11 +11,11 @@
 <meta name="apple-mobile-web-app-title" content="Adaptador">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Adaptador Neutro · Voces en Acción</title>
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="icon.png" alt=""><div><b>Adaptador Neutro</b><small>Voces en Acción</small></div></div>
+  <div class="brand"><img src="icon.png" alt=""><div><b>Adaptador Neutro</b><small>Voces en Acción</small></div><span id="conn" hidden></span></div>
   <ol class="steps" id="steps">
     <li data-s="1"><i>1</i><span>Abrir guion</span></li>
     <li data-s="2"><i>2</i><span>Adaptar</span></li>
@@ -111,7 +111,6 @@
       <button id="bPunct" class="sm2" title="Arregla signos ¿? ¡!, espacios, puntos suspensivos y mayúsculas en todo el guion">Corregir puntuación</button>
       <label class="chk"><input type="checkbox" id="fWarn"><span>Solo lo que hay que revisar</span></label>
       <label class="chk"><input type="checkbox" id="fUnrev"><span>Sin revisar</span></label>
-      <label class="chk"><input type="checkbox" id="fCompact"><span>Vista compacta</span></label>
       <span id="count" class="muted"></span>
       <select id="fType" hidden><option value=""></option></select>
     </div>
@@ -160,12 +159,12 @@
 <div id="toast" class="toast" hidden></div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
-<script type="module" src="lib/web-api.js?v=22"></script>
-<script defer src="adapt.js?v=22"></script>
-<script defer src="data.js?v=22"></script>
-<script defer src="formats.js?v=22"></script>
-<script defer src="prod.js?v=22"></script>
-<script defer src="booth.js?v=22"></script>
-<script defer src="app.js?v=22"></script>
+<script type="module" src="lib/web-api.js?v=23"></script>
+<script defer src="adapt.js?v=23"></script>
+<script defer src="data.js?v=23"></script>
+<script defer src="formats.js?v=23"></script>
+<script defer src="prod.js?v=23"></script>
+<script defer src="booth.js?v=23"></script>
+<script defer src="app.js?v=23"></script>
 </body>
 </html>

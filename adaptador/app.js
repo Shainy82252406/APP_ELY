@@ -6,7 +6,7 @@
   const REG_ALL = [...A.REG, ...D.REG_EXTRA];
   const BATCH = 25;
   const SHORT = { figura_retorica: "Figura retórica", regionalismo: "Regionalismo", modismo: "Modismo", juego_de_palabras: "Juego de palabras", referencia_cultural: "Referencia cultural", groseria: "Lenguaje fuerte", registro: "Tono", sincronia: "Sincronía", nombre_propio: "Nombre propio", unidades_medidas: "Medidas y dinero", cancion: "Canción o rima", onomatopeya: "Onomatopeya", gramatica: "Tú / ustedes", otro: "Otro" };
-  const IC = {
+  const IC = { down: '<path d="M6 9l6 6 6-6"/>',
     file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 14l3-3 3 3"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -109,30 +109,41 @@
   function propsHtml(l, i) {
     const chip = (t) => { if (!l.osyl) return ""; const d = A.analyze(t).syl - l.osyl; return `<em class="${d >= 0 && d <= MAXPLUS ? "ok" : "warn"}" title="Sílabas frente al original">${d === 0 ? "exacta" : (d > 0 ? "+" : "−") + Math.abs(d) + " síl."}</em>`; };
     const mine = isMine(l), mt = mine ? l.adapt : l.mine || "";
-    return `<div class="props"><div class="plab">Elige una propuesta o escribe la tuya</div>${l.props.map((p, k) => `<button class="prop${p.texto === l.adapt ? " on" : ""}" data-prop="${i}:${k}" title="${esc(p.porque || "")}"><i>${k + 1}</i><span>${esc(p.texto)}<small>${esc(p.enfoque || "")}${k === 0 ? " · recomendada" : ""}</small></span>${chip(p.texto)}</button>`).join("")}
-<div class="prop mine${mine ? " on" : ""}"><i>${ic("pen")}</i><input data-mine="${i}" value="${esc(mt)}" placeholder="Tu propuesta" aria-label="Tu propuesta para la línea ${i + 1}">${mt ? chip(mt) : ""}${mine ? "" : `<button class="sm2" data-usemine="${i}">Usar la mía</button>`}</div></div>`;
+    return `<div class="props"><small class="cap">Elige una</small>${l.props.map((p, k) => `<button class="prop${p.texto === l.adapt ? " on" : ""}" data-prop="${i}:${k}" title="${esc(p.porque || "")}"><i>${k + 1}</i><span>${esc(p.texto)}<small>${esc(p.enfoque || "")}${k === 0 ? " · recomendada" : ""}</small></span>${chip(p.texto)}</button>`).join("")}
+<div class="prop mine${mine ? " on" : ""}"><i>${ic("pen")}</i><input data-mine="${i}" value="${esc(mt)}" placeholder="Escribe la tuya" aria-label="Tu propuesta para la línea ${i + 1}">${mt ? chip(mt) : ""}${mine ? "" : `<button class="sm2" data-usemine="${i}">${mt || !l.adapt ? "Usar la mía" : "Editar la elegida"}</button>`}</div></div>`;
   }
   function pick(l, text, p) { // cambia el texto final y su explicación para el informe
     l.adapt = text;
     if (!l.notes0) l.notes0 = l.notes;
     const k = l.props.indexOf(p);
     l.notes = k === 0 ? l.notes0 : [{ tipo: "otro", figura: "", estrategia: "adaptacion", original: l.orig, decision: text, explicacion: p ? p.porque || p.enfoque : "Propuesta del equipo de adaptación.", cambio_fuerte: l.notes0.some(F.strong) }];
-    check(l); render();
+    check(l); shut(S.lines.indexOf(l));
   }
+  // elegida la opción, la línea se cierra y queda solo el texto final
+  function shut(i) { S.sel = -1; render(); const b = $("rows").querySelector(`.card[data-i="${i}"] .box`); if (b) b.focus({ preventScroll: true }); }
   function cardHtml(l, i) {
     const fps = +$("cFps").value, notes = allNotes(l), sel = i === S.sel, fit = fitHtml(l);
-    const tags = notes.map((n) => `<span class="tag t-${n.tipo}">${esc(SHORT[n.tipo] || n.tipo)}</span>`).join("");
+    const av = `<span class="num">${i + 1}</span><span class="av" style="background:hsl(${hue(l.char)} 55% 42%)">${esc((l.char || "?")[0])}</span><span class="who">${esc(l.char) || "Sin personaje"}</span>`;
+    const cls = `${(l.warn || []).length ? " haswarn" : ""}${PROD.cardClass(l)}`;
+    if (!sel) {
+      const d = l.syl - l.osyl, m = l.adapt && l.osyl ? `<span class="fit ${metricOk(l) ? "ok" : "warn"}" title="Sílabas del original: ${l.osyl}. Adaptación: ${l.syl}.">${ic(metricOk(l) ? "check" : "warn")}${d ? (d > 0 ? "+" : "−") + Math.abs(d) + " síl." : "exacta"}</span>` : "";
+      const t = l.adapt ? esc(l.adapt) : `<em>${busy.has(l) ? "Pensando 4 propuestas…" : autoOn() ? "Las propuestas salen solas" : "Toca para adaptar"}</em>`;
+      return `<article class="card shut${cls}" data-i="${i}"><div class="chead">${av}${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}</div><div class="orig">${esc(l.orig)}</div><button class="box${busy.has(l) ? " wait" : ""}" aria-expanded="false" title="Ver las opciones"><span>${t}</span>${ic("down")}</button><div class="cst">${m}${l.rev ? `<span class="fit ok">${ic("check")}Revisada</span>` : ""}</div></article>`;
+    }
     const why = notes.map((n) => `<div class="note t-${n.tipo}"><span class="tag t-${n.tipo}">${esc(SHORT[n.tipo] || n.tipo)}</span>
 <div class="dec">${n.figura ? `<span class="fig">${esc(n.figura.charAt(0).toUpperCase() + n.figura.slice(1))}:</span> ` : ""}${n.original ? `<s>«${esc(n.original)}»</s>` : ""}${n.decision ? ` → <b>«${esc(n.decision)}»</b>` : ""}${n.auto || !l.notes.includes(n) ? "" : `<label class="inf"><input type="checkbox" data-inf="${i}:${l.notes.indexOf(n)}"${F.strong(n) ? " checked" : ""}> En el informe</label>`}${n.estrategia && n.estrategia !== "adaptacion" && D.STRAT[n.estrategia] ? `<span class="st">${esc(D.STRAT[n.estrategia])}</span>` : ""}${n.auto ? " <em>(pista automática, aún sin IA)</em>" : ""}</div><p>${esc(n.explicacion)}</p></div>`).join("");
     const warn = (l.warn || []).length ? `<div class="wbox">${ic("warn")}<div>${l.warn.map((w) => `<p>${esc(w)}</p>`).join("")}</div></div>` : "";
-    const alts = (l.props || []).length ? propsHtml(l, i) : l.alts.length ? `<div class="alts">Otras formas de decirlo:${l.alts.map((a, k) => `<button class="alt" data-alt="${i}:${k}">${esc(a)}<span>Usar esta</span></button>`).join("")}</div>` : busy.has(l) ? `<div class="think"><span>Pensando 4 propuestas…</span><i></i><i></i><i></i><i></i></div>` : `<div class="askp"><button class="ai" data-ask="${i}">${ic("spark")} Ver 4 propuestas</button></div>`;
-    return `<article class="card${sel ? " sel" : ""}${(l.warn || []).length ? " haswarn" : ""}${PROD.cardClass(l)}" data-i="${i}">
-<div class="chead"><span class="num">${i + 1}</span><span class="av" style="background:hsl(${hue(l.char)} 55% 42%)">${esc((l.char || "?")[0])}</span><span class="who">${esc(l.char) || "Sin personaje"}</span>
+    const alts = (l.props || []).length ? propsHtml(l, i) : l.alts.length ? `<div class="alts">Otras formas de decirlo:${l.alts.map((a, k) => `<button class="alt" data-alt="${i}:${k}">${esc(a)}<span>Usar esta</span></button>`).join("")}</div>` : busy.has(l) ? `<div class="think"><span>Pensando 4 propuestas…</span><i></i><i></i><i></i><i></i></div>` : `<div class="askp"><button${document.body.dataset.claude ? ' class="ai"' : ""} data-ask="${i}">${ic("spark")} ${document.body.dataset.claude ? "Ver 4 propuestas" : "Pedir 4 propuestas"}</button></div>`;
+    const nw = (l.warn || []).length, nn = notes.length, has = (l.props || []).length > 0;
+    const sum = [nw ? `${nw} ${nw === 1 ? "aviso" : "avisos"}` : "", nn ? `${nn} ${nn === 1 ? "explicación" : "explicaciones"}` : ""].filter(Boolean).join(" y ");
+    const more = sum || l.adapt ? `<details class="more2${nw ? " w" : ""}"${$("fWarn").checked ? " open" : ""}><summary>${sum ? "Ver " + sum : "Explicar este cambio"}</summary>${warn}${why ? `<div class="why">${why}</div>` : ""}${l.adapt ? `<button class="link addwhy" data-addwhy="${i}">+ Explicar este cambio en el informe</button>` : ""}</details>` : "";
+    return `<article class="card sel${cls}" data-i="${i}">
+<div class="chead" data-shut>${av}
 <button class="mode ${l.mode === "ON" ? "on" : ""}" data-mode="${i}" title="${l.mode === "ON" ? "En cámara: se ven los labios. Clic para cambiar a fuera de cámara." : "Fuera de cámara: no se ven los labios. Clic para cambiar a en cámara."}">${l.mode === "ON" ? "EN CÁMARA" : "FUERA DE CÁMARA"}</button>
-${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}${fit}<button class="x" data-del="${i}" title="Quitar esta línea" style="${fit ? "" : "margin-left:auto"}">${ic("x")}</button></div>
+${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}${fit}<button class="x" data-del="${i}" title="Quitar esta línea">${ic("x")}</button><button class="up" data-shut title="Cerrar" aria-label="Cerrar la línea">${ic("down")}</button></div>
 <div class="pair"><div><small>Original</small><div class="orig">${esc(l.orig)}</div>${otherAudio() ? `<label class="aud">Audio en ${esc($("cAudio").value)}${l.audio && !l.audioReal ? " (estimado por la IA)" : ""}<input data-aud="${i}" value="${esc(l.audio || "")}" placeholder="Lo que dice el actor. Si no lo tienes, la IA lo estima"></label>` : ""}${l.literal ? `<div class="lit">Literal: ${esc(l.literal)}</div>` : ""}</div>
-<div><small>Español neutro</small><div class="adapt" contenteditable="true" data-ed="${i}" spellcheck="true" lang="es" data-ph="Aún sin adaptar. Escribe aquí o usa la IA.">${esc(l.adapt)}</div></div></div>
-${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why">${why}</div>` : ""}${alts}${l.adapt ? `<button class="link addwhy" data-addwhy="${i}">+ Explicar este cambio en el informe</button>` : ""}${PROD.cardCtl(l, i)}</article>`;
+<div>${has ? "" : `<small>Español neutro</small><div class="adapt" contenteditable="true" data-ed="${i}" spellcheck="true" lang="es" data-ph="Escribe aquí tu adaptación">${esc(l.adapt)}</div>`}${alts}</div></div>
+${more}${PROD.cardCtl(l, i)}</article>`;
   }
   const MOB = () => matchMedia("(max-width:820px)").matches;
   function render() {
@@ -140,8 +151,8 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     $("welcome").hidden = has; $("work").hidden = !has; $("bNew").hidden = !has;
     if (!has) { steps(); libsWelcome(); return; }
     let shown = 0;
-    $("rows").className = "cards" + ($("fCompact").checked ? " compact" : "");
-    $("rows").innerHTML = S.lines.map((l, i) => (visible(l) ? (shown++, cardHtml(l, i)) : "")).join("") || `<div class="nores">Ninguna línea coincide con el filtro. <button class="link" id="clr">Quitar filtros</button></div>`;
+    $("rows").className = "cards";
+    $("rows").innerHTML = `<div class="lhead"><span>Personaje</span><span>Original</span><span>Español neutro</span></div>` + (S.lines.map((l, i) => (visible(l) ? (shown++, cardHtml(l, i)) : "")).join("") || `<div class="nores">Ninguna línea coincide con el filtro. <button class="link" id="clr">Quitar filtros</button></div>`);
     if ($("clr")) $("clr").onclick = clearFilters;
     $("count").textContent = shown === S.lines.length ? `${shown} líneas` : `${shown} de ${S.lines.length} líneas`;
     renderSide(); steps();
@@ -171,7 +182,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     const chars = new Set(S.lines.map((l) => l.char).filter(Boolean)).size;
     const B = $("banner");
     if (running && !autoRun) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>Adaptando tu guion…</b><p>${esc(runMsg)}</p></div>`; }
-    else if (done < n && document.body.dataset.claude) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `${done} de ${n} líneas con propuestas` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${autoOn() ? "Las propuestas aparecen solas a medida que bajas. Toca la que más te guste." : "Las propuestas están en pausa. Pide las de una línea en su tarjeta o reactívalas."}</p></div>${autoOn() ? "" : `<button class="ai" id="bAuto2">Reactivar</button>`}`; if ($("bAuto2")) $("bAuto2").onclick = () => { $("cAuto").checked = true; $("cAuto").onchange(); render(); }; }
+    else if (done < n && document.body.dataset.claude) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `${done} de ${n} líneas con propuestas` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${autoOn() ? "Salen solas a medida que bajas. Toca una línea para ver sus 4 opciones y elegir." : "Las propuestas están en pausa. Toca una línea para pedir las suyas o reactívalas."}</p></div>${autoOn() ? "" : `<button class="ai" id="bAuto2">Reactivar</button>`}`; if ($("bAuto2")) $("bAuto2").onclick = () => { $("cAuto").checked = true; $("cAuto").onchange(); render(); }; }
     else if (done < n) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `Faltan ${n - done} líneas por adaptar` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${done ? "Puedes seguir con la IA o escribirlas tú en cada tarjeta." : "Mira que los personajes y diálogos estén bien separados. Cuenta de qué trata " + (MOB() ? "en Datos" : "a la izquierda") + " y pulsa el botón."}</p></div><button class="ai" id="bAI2">${ic("spark")} Adaptar con IA</button>`; $("bAI2").onclick = () => runAI(); }
     else if (warn) { B.className = "banner"; B.innerHTML = `<span class="n">3</span><div><b>Guion adaptado. Revisa ${warn} ${warn === 1 ? "línea marcada" : "líneas marcadas"}</b><p>Lee la explicación de cada cambio. Puedes corregir el texto directamente o elegir otra forma de decirlo.</p></div><button id="bRev2">Ver solo esas</button>`; $("bRev2").onclick = () => { $("fWarn").checked = true; render(); }; }
     else { B.className = "banner good"; B.innerHTML = `<span class="n">${ic("check")}</span><div><b>Todo listo para el estudio</b><p>Elige ${MOB() ? "en Exportar" : "a la derecha"} a dónde lo quieres llevar. El informe para el cliente está en la pestaña de arriba.</p></div>`; }
@@ -193,10 +204,20 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
     const pr = e.target.closest("[data-prop]");
     if (pr) { const [i, k] = pr.dataset.prop.split(":").map(Number), l = S.lines[i]; if (isMine(l)) l.mine = l.adapt; pick(l, l.props[k].texto, l.props[k]); return; }
     const um = e.target.closest("[data-usemine]");
-    if (um) { const i = +um.dataset.usemine, v = document.querySelector(`[data-mine="${i}"]`).value.trim(); if (!v) { document.querySelector(`[data-mine="${i}"]`).focus(); return toast("Escribe primero tu propuesta."); } S.lines[i].mine = v; pick(S.lines[i], v); return; }
+    if (um) { const i = +um.dataset.usemine, v = document.querySelector(`[data-mine="${i}"]`).value.trim(); if (!v) { const m = document.querySelector(`[data-mine="${i}"]`); m.value = S.lines[i].adapt || ""; m.focus(); um.textContent = "Usar la mía"; return; } S.lines[i].mine = v; pick(S.lines[i], v); return; }
     const card = e.target.closest(".card");
-    if (card) { const i = +card.dataset.i; if (S.sel !== i) { S.sel = i; document.querySelectorAll(".card.sel").forEach((x) => x.classList.remove("sel")); card.classList.add("sel"); } }
+    if (card && (S.sel !== +card.dataset.i || e.target.closest("[data-shut]"))) openLine(+card.dataset.i);
   });
+  // abre una línea (y cierra la que estaba abierta) sin que la pantalla salte
+  function openLine(i) {
+    const at = () => $("rows").querySelector(`.card[data-i="${i}"]`), sc = document.querySelector(".center"), y = at().getBoundingClientRect().top, old = S.sel;
+    S.sel = old === i ? -1 : i;
+    [old, i].forEach((k) => { const el = k >= 0 && $("rows").querySelector(`.card[data-i="${k}"]`); if (el) el.outerHTML = cardHtml(S.lines[k], k); });
+    sc.scrollBy({ top: at().getBoundingClientRect().top - y, behavior: "instant" });
+    const f = at().querySelector(S.sel === i ? ".up" : ".box"); if (f) f.focus({ preventScroll: true });
+    if (S.sel === i && document.body.dataset.claude && pend(S.lines[i]) && !busy.has(S.lines[i])) askLine(i); else watch();
+  }
+  $("rows").addEventListener("input", (e) => { if (e.target.dataset.mine == null) return; const b = e.target.parentNode.querySelector("[data-usemine]"); if (b) b.textContent = "Usar la mía"; });
   $("rows").addEventListener("focusout", (e) => {
     const ed = e.target.closest("[data-ed]"); if (!ed) return;
     const l = S.lines[+ed.dataset.ed], v = ed.innerText.replace(/\s+/g, " ").trim();
@@ -218,7 +239,7 @@ ${warn}${tags ? `<div class="tags">${tags}</div>` : ""}${why ? `<div class="why"
   };
   $("rows").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest("[data-ed]")) { e.preventDefault(); e.target.blur(); } });
   $("types").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (!b) return; $("fType").value = $("fType").value === b.dataset.f ? "" : b.dataset.f; $("fWarn").checked = false; render(); });
-  ["fSearch", "fWarn", "fCompact", "fUnrev"].forEach((id) => $(id).addEventListener("input", render));
+  ["fSearch", "fWarn", "fUnrev"].forEach((id) => $(id).addEventListener("input", render));
   $("cLang").addEventListener("change", () => { S.lines.forEach(check); render(); });
   $("cFps").addEventListener("change", render);
   const audioUi = () => { $("bAudio").hidden = !otherAudio(); $("audHint").hidden = !otherAudio(); };
@@ -501,7 +522,7 @@ ${JSON.stringify(items, null, 1)}`;
     if (wantAll) { wantAll = false; return runAI(); }
     if (S !== script) { watch(); return pump(); } // se abrió otro guion mientras tanto
     if (r.error) { autoOff = true; watch(); $("cAuto").checked = false; status(cancelled ? "Propuestas en pausa." : ""); if (!cancelled) say("No salieron las propuestas", r.error); return; }
-    status("Toca la propuesta que más te guste o escribe la tuya."); setTimeout(pump, 0);
+    status("Toca una línea para ver sus opciones."); setTimeout(pump, 0);
   }
   $("cAuto").checked = localStorage.getItem("an_auto") !== "0";
   $("cAuto").onchange = () => { localStorage.setItem("an_auto", $("cAuto").checked ? "1" : "0"); autoOff = false; watch(); };
@@ -528,13 +549,15 @@ ${JSON.stringify(items, null, 1)}`;
   // La primera parte manda todas las reglas; las siguientes, en el mismo chat, solo las líneas nuevas (gasta menos cupo)
   let manualSent = false;
   function manual(full, max, only) {
+    if (window.api.inClaude) return say("No pude conectar con tu Claude", "Recarga la página y, cuando Claude pida permiso para que la app lo use, dale permitir. Tu guion queda guardado en «Mis libretos».");
     const bs = only ? [only] : batches(true, max);
     if (!bs.length) return toast("Todas las líneas ya están adaptadas.");
     const b = bs[0], total = max ? 1 : Math.ceil(S.lines.length / BATCH), k = max ? 1 : total - bs.length + 1;
     const long = full === true || !manualSent;
     const prompt = long ? `${D.systemPrompt()}\n\nForma exacta del JSON de respuesta:\n${D.SHAPE}\n\n${batchPrompt(b)}`
       : `Sigue con la siguiente parte del mismo guion. Usa exactamente las mismas reglas y la misma forma de JSON de antes. Responde solo el JSON, sin texto antes ni después.\n\n${batchPrompt(b)}`;
-    dialog(`<h2>Adaptar con Claude.ai${total > 1 ? ` · parte ${k} de ${total}` : ""}</h2>
+    dialog(`<h2>Copiar y pegar en Claude.ai${total > 1 ? ` · parte ${k} de ${total}` : ""}</h2>
+<p>Esta versión no tiene Claude adentro, por eso toca llevar el pedido a mano. En la versión de claude.ai las propuestas salen solas.</p>
 <div class="stepbox"><i>1</i><div><button type="button" id="cpy" class="pri">Copiar el pedido</button> <span class="muted">(líneas ${b[0] + 1} a ${b[b.length - 1] + 1}${long ? "" : ", versión corta"})</span></div>
 <i>2</i><p>${long ? `Abre <a href="https://claude.ai/new" target="_blank">claude.ai</a>, pega el pedido en un chat nuevo y envíalo.${total > 1 ? " Deja ese chat abierto: las demás partes van ahí mismo." : ""}` : `Pégalo en el <b>mismo chat</b> de <a href="https://claude.ai/recents" target="_blank">claude.ai</a> donde hiciste la parte anterior y envíalo.`}</p>
 <i>3</i><p>Copia toda la respuesta de Claude y pégala aquí:</p></div>
@@ -652,7 +675,7 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
   theme(localStorage.getItem("theme") || "dark");
   $("bSettings").innerHTML = ic("gear"); $("dropIc").innerHTML = ic("file"); $("icSearch").innerHTML = ic("search");
   $("fType").innerHTML = `<option value=""></option>` + Object.keys(D.TYPES).map((k) => `<option value="${k}"></option>`).join("");
-  if (window.api.claude) window.api.claude.then((ok) => { if (ok) { document.body.dataset.claude = "1"; status("Conectado a tu cuenta de Claude: las propuestas salen solas."); render(); } });
+  if (window.api.claude) window.api.claude.then((ok) => { if (ok) { document.body.dataset.claude = "1"; status("Conectado a tu cuenta de Claude: las propuestas salen solas."); render(); } $("conn").hidden = false; $("conn").className = ok ? "on" : ""; $("conn").textContent = ok ? "Claude conectado" : "Sin Claude"; });
   render();
   restoreAuto();
 })();
