@@ -192,6 +192,7 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     const cur = $("fType").value;
     $("types").innerHTML = Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<button class="trow t-${k}${cur === k ? " on" : ""}" data-f="${k}" title="${esc(D.TYPES[k] || k)}"><i></i>${esc(SHORT[k] || k)}<b>${v}</b></button>`).join("") || `<p class="muted" style="font-size:12.5px;margin:0">Aparecerán aquí después de adaptar.</p>`;
     $("glossary").innerHTML = S.glossary.length ? S.glossary.map((g) => `<div title="${esc(g.motivo)}"><b>${esc(g.original)}</b> → ${esc(g.adaptado)}</div>`).join("") : `<p class="muted" style="font-size:12.5px;margin:0">Palabras que se traducen siempre igual en todo el guion: nombres, apodos, lugares.</p>`;
+    if (document.body.dataset.claude) $("cAuto").checked = autoOn();
     $("bAI").hidden = autoOn() && S.lines.some(pend); // ya van saliendo solas
     $("bAI").innerHTML = `${ic("spark")} ${document.body.dataset.claude && done < n ? "Seguir con todo el guion" : done && done < n ? "Adaptar lo que falta" : done ? "Volver a adaptar con IA" : "Adaptar con IA"}`;
   }
@@ -203,7 +204,7 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     const chars = new Set(S.lines.map((l) => l.char).filter(Boolean)).size;
     const B = $("banner");
     if (running && !autoRun) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>Adaptando tu guion…</b><p>${esc(runMsg)}</p></div>`; }
-    else if (done < n && document.body.dataset.claude) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `${done} de ${n} líneas con propuestas` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${autoOn() ? "Van saliendo solas en todo el guion. Toca una línea para elegir entre 2 opciones o escribir la tuya." : "Las propuestas están en pausa. Toca una línea para pedir las suyas o reactívalas."}</p></div>${autoOn() ? "" : `<button class="ai" id="bAuto2">Reactivar</button>`}`; if ($("bAuto2")) $("bAuto2").onclick = () => { setAuto(true); }; }
+    else if (done < n && (document.body.dataset.claude || (S.paused && done))) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `${done} de ${n} líneas con propuestas` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${autoOn() ? "Van saliendo solas en todo el guion. Toca una línea para elegir entre 2 opciones o escribir la tuya." : S.paused && done ? "Ya están puestas. Toca una línea para ver sus 2 opciones y elegir." : "Las propuestas están en pausa. Toca una línea para pedir las suyas o reactívalas."}</p></div>${autoOn() ? "" : `<button class="ai" id="bAuto2">${S.paused && done ? "Hacer las demás" : "Reactivar"}</button>`}`; if ($("bAuto2")) $("bAuto2").onclick = () => { setAuto(true); }; }
     else if (done < n) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `Faltan ${n - done} líneas por adaptar` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${done ? "Puedes seguir con la IA o escribirlas tú en cada tarjeta." : "Mira que los personajes y diálogos estén bien separados. Cuenta de qué trata " + (MOB() ? "en Datos" : "a la izquierda") + " y pulsa el botón."}</p></div><button class="ai" id="bAI2">${ic("spark")} Adaptar con IA</button>`; $("bAI2").onclick = () => runAI(); }
     else if (warn) { B.className = "banner"; B.innerHTML = `<span class="n">3</span><div><b>Guion adaptado. Revisa ${warn} ${warn === 1 ? "línea marcada" : "líneas marcadas"}</b><p>Lee la explicación de cada cambio. Puedes corregir el texto directamente o elegir otra forma de decirlo.</p></div><button id="bRev2">Ver solo esas</button>`; $("bRev2").onclick = () => { $("fWarn").checked = true; render(); }; }
     else { B.className = "banner good"; B.innerHTML = `<span class="n">${ic("check")}</span><div><b>Todo listo para el estudio</b><p>Elige ${MOB() ? "en Exportar" : "a la derecha"} a dónde lo quieres llevar. El informe para el cliente está en la pestaña de arriba.</p></div>`; }
@@ -236,7 +237,7 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     [old, i].forEach((k) => { const el = k >= 0 && $("rows").querySelector(`.card[data-i="${k}"]`); if (el) el.outerHTML = cardHtml(S.lines[k], k); });
     sc.scrollBy({ top: at().getBoundingClientRect().top - y, behavior: "instant" });
     const f = at().querySelector(S.sel === i ? ".up" : ".box"); if (f) f.focus({ preventScroll: true });
-    if (S.sel === i && document.body.dataset.claude && !(S.lines[i].props || []).length && S.lines[i].estado !== "quitada" && !busy.has(S.lines[i])) askLine(i); else watch();
+    if (S.sel === i && autoOn() && !(S.lines[i].props || []).length && S.lines[i].estado !== "quitada" && !busy.has(S.lines[i])) askLine(i); else watch();
   }
   $("rows").addEventListener("input", (e) => { if (e.target.dataset.mine == null) return; const b = e.target.parentNode.querySelector("[data-usemine]"); if (b) b.textContent = "Usar la mía"; });
   $("rows").addEventListener("focusout", (e) => {
@@ -282,6 +283,7 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     autoOff = false; if (running) { cancelled = true; window.api.cancel(); }
     S = { lines: lines.map((l) => check({ notes: [], alts: [], adapt: "", literal: "", ...l })), glossary: [], sel: -1, file: name, id: newId() }; exported = false;
     $("cTitle").value = (name || "").replace(/\.[^.]+$/, "");
+    fillReady();
     if ($("cSyn").value.startsWith("Comedia de atracos. Max es")) { $("cSyn").value = ""; $("cTone").value = ""; } // no arrastrar los datos del ejemplo
     const tcs = S.lines.filter((l) => l.tcIn != null);
     $("cStart").value = tcs.length && tcs.every((l) => l.tcIn >= 3600) ? "01:00:00:00" : "00:00:00:00";
@@ -305,10 +307,17 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
       return text;
     } catch (err) { if ($("dlg").open) $("dlg").close(); say("No pude leer el PDF escaneado", String((err && err.message) || err)); return null; }
   }
+  // guiones que ya traen sus propuestas hechas: se ponen solas al cargar el mismo guion, sin pedirle nada a Claude
+  const plain = (t) => String(t || "").normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+  function fillReady() {
+    if (!window.LISTO) return;
+    const m = new Map(window.LISTO.p.lines.filter((l) => (l.props || []).length).map((l) => [plain(l.orig), l]));
+    S.lines.forEach((l) => { const q = !l.adapt && m.get(plain(l.orig)); if (q) { l.props = structuredClone(q.props); l.notes = structuredClone(q.notes); l.adapt = l.aiAdapt = q.adapt; check(l); } });
+  }
   function openProject(r, name) {
     manualSent = false; BOOTH.reset();
     autoOff = false; if (running) { cancelled = true; window.api.cancel(); }
-    S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: name, id: newId(), pages: r.pages }; exported = false; PROD.restore(r.prod);
+    S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: name, id: newId(), pages: r.pages, paused: r.paused }; exported = false; PROD.restore(r.prod);
     Object.entries({ cTitle: "title", cLang: "lang", cSyn: "syn", cTone: "tone", cClient: "client", cFps: "fps", cStart: "startTc" }).forEach(([id, k]) => r.ctx[k] != null && ($(id).value = r.ctx[k]));
     $("cAudio").value = r.ctx.audio || ""; audioUi();
     S.lines.forEach(check); clearFilters();
@@ -326,7 +335,7 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     };
   })();
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const snapshot = () => { const c = ctx(); return { ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), pages: S.pages, lines: S.lines.map(({ warn, hints, syl, osyl, tried, ...l }) => l) }; };
+  const snapshot = () => { const c = ctx(); return { ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), pages: S.pages, paused: S.paused, lines: S.lines.map(({ warn, hints, syl, osyl, tried, ...l }) => l) }; };
   let autoT = null, autoOk = true;
   async function autosave() {
     clearTimeout(autoT); autoT = null;
@@ -530,7 +539,7 @@ ${JSON.stringify(items, null, 1)}`;
   }
   /* Propuestas automáticas: con la cuenta de Claude salen solas para todo el guion, empezando por lo que se está viendo */
   let autoRun = false, seen = new Set(), fails = 0, waitT = 0;
-  const autoOn = () => !!document.body.dataset.claude && localStorage.getItem("an_auto") !== "0" && !autoOff;
+  const autoOn = () => !!document.body.dataset.claude && localStorage.getItem("an_auto") !== "0" && !autoOff && !S.paused;
   const pend = (l) => l && !(l.adapt || "").trim() && !(l.props || []).length && !(l.tried >= 3) && l.estado !== "quitada";
   const eye = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))); pump(); }, { rootMargin: "0px 0px 300px 0px" });
   function watch() { eye.disconnect(); seen = new Set(); if (autoOn()) $("rows").querySelectorAll(".card").forEach((c) => { if (pend(S.lines[+c.dataset.i])) eye.observe(c); }); }
@@ -560,7 +569,9 @@ ${JSON.stringify(items, null, 1)}`;
     setTimeout(pump, 0);
   }
   $("cAuto").checked = localStorage.getItem("an_auto") !== "0";
-  function setAuto(on) { $("cAuto").checked = on; localStorage.setItem("an_auto", on ? "1" : "0"); autoOff = false; clearTimeout(waitT); waitT = fails = 0; if (!on && autoRun) { cancelled = true; window.api.cancel(); } render(); watch(); }
+  function setAuto(on) {
+    if (on && !document.body.dataset.claude) return runAI();
+    $("cAuto").checked = on; localStorage.setItem("an_auto", on ? "1" : "0"); autoOff = false; S.paused = undefined; clearTimeout(waitT); waitT = fails = 0; if (!on && autoRun) { cancelled = true; window.api.cancel(); } render(); watch(); }
   $("cAuto").onchange = () => setAuto($("cAuto").checked);
   $("dlg").addEventListener("close", () => setTimeout(pump, 0));
   async function askLine(i) {
@@ -710,7 +721,11 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
   theme(localStorage.getItem("theme") || "dark");
   $("bSettings").innerHTML = ic("gear"); $("dropIc").innerHTML = ic("file"); $("icSearch").innerHTML = ic("search");
   $("fType").innerHTML = `<option value=""></option>` + Object.keys(D.TYPES).map((k) => `<option value="${k}"></option>`).join("");
+  if (window.api.inClaude) document.body.dataset.host = "1";
   if (window.api.claude) window.api.claude.then((ok) => { if (ok) { document.body.dataset.claude = "1"; status("Conectado a tu cuenta de Claude: las propuestas salen solas."); render(); } $("conn").hidden = false; $("conn").className = ok ? "on" : ""; $("conn").textContent = ok ? "Claude conectado" : "Sin Claude"; });
   render();
-  restoreAuto();
+  // la primera vez que se abre esta versión, el guion listo aparece ya abierto
+  const L0 = window.LISTO;
+  if (L0 && localStorage.getItem("an_listo") !== L0.id) { openProject(structuredClone(L0.p), L0.name); localStorage.setItem("an_listo", L0.id); autosave(); status(`«${L0.name}» abierto, con las propuestas ya puestas.`); }
+  else restoreAuto();
 })();
