@@ -121,26 +121,37 @@
   }
   // elegida la opción, la línea se cierra y queda solo el texto final
   function shut(i) { S.sel = -1; render(); const b = $("rows").querySelector(`.card[data-i="${i}"] .box`); if (b) b.focus({ preventScroll: true }); }
+  // lugar de cada línea en el documento: página (con la numeración del guion) y renglón de diálogo dentro de ella
+  let pos = new Map(), lastPg = "";
+  function places() {
+    const cols = PROD.pageCols(), n = new Map(); lastPg = cols.length ? cols[cols.length - 1].label : ""; pos = new Map();
+    S.lines.forEach((l) => { if (l.page == null) return; const k = String(l.pi ?? l.page), c = (n.get(k) || 0) + 1; n.set(k, c); pos.set(l, { k, c }); });
+    pos.count = n;
+  }
+  const pgTxt = (l) => `${l.pageEst ? "≈ " : ""}Pág. ${esc(l.page)}`;
+  // la numeración impresa del guion puede no coincidir con las hojas del PDF: se dicen las dos
+  const sheet = (l) => { const c = S.pages || [], tot = c.length ? c[c.length - 1].i : 0; return !l.pageEst && l.pi && String(l.pi) !== String(l.page) ? ` · hoja ${l.pi}${tot ? ` de ${tot}` : ""} del PDF` : ""; };
+  const placeHtml = (l, full) => { const p = pos.get(l); return p ? `<span class="tc pg" title="${l.pageEst ? "Página calculada: el archivo no traía numeración" : "Página con la numeración del guion"}">${pgTxt(l)}${full && lastPg ? ` de ${esc(lastPg)}` : ""} · línea ${p.c}${full ? ` de ${pos.count.get(p.k)} en la página${sheet(l)}` : ""}</span>` : ""; };
   function cardHtml(l, i) {
     const fps = +$("cFps").value, notes = allNotes(l), sel = i === S.sel, fit = fitHtml(l);
     const av = `<span class="num">${i + 1}</span><span class="av" style="background:hsl(${hue(l.char)} 55% 42%)">${esc((l.char || "?")[0])}</span><span class="who">${esc(l.char) || "Sin personaje"}</span>`;
     const cls = `${(l.warn || []).length ? " haswarn" : ""}${PROD.cardClass(l)}`;
     if (!sel) {
       const d = l.syl - l.osyl, m = l.adapt && l.osyl ? `<span class="fit ${metricOk(l) ? "ok" : "warn"}" title="Sílabas del original: ${l.osyl}. Adaptación: ${l.syl}.">${ic(metricOk(l) ? "check" : "warn")}${d ? (d > 0 ? "+" : "−") + Math.abs(d) + " síl." : "exacta"}</span>` : "";
-      const t = l.adapt ? esc(l.adapt) : `<em>${busy.has(l) ? "Pensando 4 propuestas…" : autoOn() ? "Las propuestas salen solas" : "Toca para adaptar"}</em>`;
-      return `<article class="card shut${cls}" data-i="${i}"><div class="chead">${av}${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}</div><div class="orig">${esc(l.orig)}</div><button class="box${busy.has(l) ? " wait" : ""}" aria-expanded="false" title="Ver las opciones"><span>${t}</span>${ic("down")}</button><div class="cst">${m}${l.rev ? `<span class="fit ok">${ic("check")}Revisada</span>` : ""}</div></article>`;
+      const t = l.adapt ? esc(l.adapt) : `<em>${busy.has(l) ? "Pensando 2 propuestas…" : autoOn() ? "Las propuestas salen solas" : "Toca para adaptar"}</em>`;
+      return `<article class="card shut${cls}" data-i="${i}"><div class="chead">${av}${placeHtml(l)}${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}</div><div class="orig">${esc(l.orig)}</div><button class="box${busy.has(l) ? " wait" : ""}" aria-expanded="false" title="Ver las opciones"><span>${t}</span>${ic("down")}</button><div class="cst">${m}${l.rev ? `<span class="fit ok">${ic("check")}Revisada</span>` : ""}</div></article>`;
     }
     const why = notes.map((n) => `<div class="note t-${n.tipo}"><span class="tag t-${n.tipo}">${esc(SHORT[n.tipo] || n.tipo)}</span>
 <div class="dec">${n.figura ? `<span class="fig">${esc(n.figura.charAt(0).toUpperCase() + n.figura.slice(1))}:</span> ` : ""}${n.original ? `<s>«${esc(n.original)}»</s>` : ""}${n.decision ? ` → <b>«${esc(n.decision)}»</b>` : ""}${n.auto || !l.notes.includes(n) ? "" : `<label class="inf"><input type="checkbox" data-inf="${i}:${l.notes.indexOf(n)}"${F.strong(n) ? " checked" : ""}> En el informe</label>`}${n.estrategia && n.estrategia !== "adaptacion" && D.STRAT[n.estrategia] ? `<span class="st">${esc(D.STRAT[n.estrategia])}</span>` : ""}${n.auto ? " <em>(pista automática, aún sin IA)</em>" : ""}</div><p>${esc(n.explicacion)}</p></div>`).join("");
     const warn = (l.warn || []).length ? `<div class="wbox">${ic("warn")}<div>${l.warn.map((w) => `<p>${esc(w)}</p>`).join("")}</div></div>` : "";
-    const alts = (l.props || []).length ? propsHtml(l, i) : l.alts.length ? `<div class="alts">Otras formas de decirlo:${l.alts.map((a, k) => `<button class="alt" data-alt="${i}:${k}">${esc(a)}<span>Usar esta</span></button>`).join("")}</div>` : busy.has(l) ? `<div class="think"><span>Pensando 4 propuestas…</span><i></i><i></i><i></i><i></i></div>` : `<div class="askp"><button${document.body.dataset.claude ? ' class="ai"' : ""} data-ask="${i}">${ic("spark")} ${document.body.dataset.claude ? "Ver 4 propuestas" : "Pedir 4 propuestas"}</button></div>`;
+    const alts = (l.props || []).length ? propsHtml(l, i) : l.alts.length ? `<div class="alts">Otras formas de decirlo:${l.alts.map((a, k) => `<button class="alt" data-alt="${i}:${k}">${esc(a)}<span>Usar esta</span></button>`).join("")}</div>` : busy.has(l) ? `<div class="think"><span>Pensando 2 propuestas…</span><i></i><i></i></div>` : `<div class="askp"><button${document.body.dataset.claude ? ' class="ai"' : ""} data-ask="${i}">${ic("spark")} ${document.body.dataset.claude ? "Ver 2 propuestas" : "Pedir 2 propuestas"}</button></div>`;
     const nw = (l.warn || []).length, nn = notes.length, has = (l.props || []).length > 0;
     const sum = [nw ? `${nw} ${nw === 1 ? "aviso" : "avisos"}` : "", nn ? `${nn} ${nn === 1 ? "explicación" : "explicaciones"}` : ""].filter(Boolean).join(" y ");
     const more = sum || l.adapt ? `<details class="more2${nw ? " w" : ""}"${$("fWarn").checked ? " open" : ""}><summary>${sum ? "Ver " + sum : "Explicar este cambio"}</summary>${warn}${why ? `<div class="why">${why}</div>` : ""}${l.adapt ? `<button class="link addwhy" data-addwhy="${i}">+ Explicar este cambio en el informe</button>` : ""}</details>` : "";
     return `<article class="card sel${cls}" data-i="${i}">
 <div class="chead" data-shut>${av}
 <button class="mode ${l.mode === "ON" ? "on" : ""}" data-mode="${i}" title="${l.mode === "ON" ? "En cámara: se ven los labios. Clic para cambiar a fuera de cámara." : "Fuera de cámara: no se ven los labios. Clic para cambiar a en cámara."}">${l.mode === "ON" ? "EN CÁMARA" : "FUERA DE CÁMARA"}</button>
-${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}${fit}<button class="x" data-del="${i}" title="Quitar esta línea">${ic("x")}</button><button class="up" data-shut title="Cerrar" aria-label="Cerrar la línea">${ic("down")}</button></div>
+${placeHtml(l, true)}${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}${fit}<button class="x" data-del="${i}" title="Quitar esta línea">${ic("x")}</button><button class="up" data-shut title="Cerrar" aria-label="Cerrar la línea">${ic("down")}</button></div>
 <div class="pair"><div><small>Original</small><div class="orig">${esc(l.orig)}</div>${otherAudio() ? `<label class="aud">Audio en ${esc($("cAudio").value)}${l.audio && !l.audioReal ? " (estimado por la IA)" : ""}<input data-aud="${i}" value="${esc(l.audio || "")}" placeholder="Lo que dice el actor. Si no lo tienes, la IA lo estima"></label>` : ""}${l.literal ? `<div class="lit">Literal: ${esc(l.literal)}</div>` : ""}</div>
 <div>${has ? "" : `<small>Español neutro</small><div class="adapt" contenteditable="true" data-ed="${i}" spellcheck="true" lang="es" data-ph="Escribe aquí tu adaptación">${esc(l.adapt)}</div>`}${alts}</div></div>
 ${more}${PROD.cardCtl(l, i)}</article>`;
@@ -150,16 +161,25 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     const has = S.lines.length > 0;
     $("welcome").hidden = has; $("work").hidden = !has; $("bNew").hidden = !has;
     if (!has) { steps(); libsWelcome(); return; }
-    let shown = 0;
+    let shown = 0, pg = null; places();
+    const head = (l) => { const p = pos.get(l); if (!p || p.k === pg) return ""; pg = p.k; const n = pos.count.get(p.k); return `<div class="pgh" data-pg="${p.k}"><b>${l.pageEst ? "Página aproximada" : "Página"} ${esc(l.page)}</b>${lastPg ? ` de ${esc(lastPg)}` : ""}${sheet(l)}<span>${n} ${n === 1 ? "línea" : "líneas"}</span></div>`; };
     $("rows").className = "cards";
-    $("rows").innerHTML = `<div class="lhead"><span>Personaje</span><span>Original</span><span>Español neutro</span></div>` + (S.lines.map((l, i) => (visible(l) ? (shown++, cardHtml(l, i)) : "")).join("") || `<div class="nores">Ninguna línea coincide con el filtro. <button class="link" id="clr">Quitar filtros</button></div>`);
+    $("rows").innerHTML = `<div class="lhead"><span>Personaje</span><span>Original</span><span>Español neutro</span></div>` + (S.lines.map((l, i) => (visible(l) ? (shown++, head(l) + cardHtml(l, i)) : "")).join("") || `<div class="nores">Ninguna línea coincide con el filtro. <button class="link" id="clr">Quitar filtros</button></div>`);
     if ($("clr")) $("clr").onclick = clearFilters;
     $("count").textContent = shown === S.lines.length ? `${shown} líneas` : `${shown} de ${S.lines.length} líneas`;
+    const cols = [...new Map(S.lines.filter((l) => pos.has(l)).map((l) => [pos.get(l).k, l])).entries()];
+    $("fPage").hidden = !cols.length; $("fPage").innerHTML = `<option value="">Ir a la página…</option>` + cols.map(([k, l]) => `<option value="${k}">Página ${esc(l.page)}</option>`).join("");
     renderSide(); steps();
     if (!$("prodView").hidden) PROD.view();
     if (!$("boothView").hidden) BOOTH.view();
     autoLater();
   }
+  $("fPage").onchange = () => {
+    const k = $("fPage").value; $("fPage").value = ""; if (!k) return;
+    if (!$("rows").querySelector(`[data-pg="${k}"]`)) clearFilters(); // un filtro la tenía escondida
+    const h = $("rows").querySelector(`[data-pg="${k}"]`), sc = document.querySelector(".center");
+    sc.scrollBy({ top: h.getBoundingClientRect().top - (MOB() ? 0 : document.querySelector(".filters").getBoundingClientRect().height) - sc.getBoundingClientRect().top, behavior: "instant" });
+  };
   function clearFilters() { tab("guion"); $("fSearch").value = ""; $("fType").value = ""; $("fWarn").checked = false; $("fUnrev").checked = false; render(); }
   function renderSide() {
     const c = {}; let warn = 0, done = 0;
@@ -172,7 +192,8 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     const cur = $("fType").value;
     $("types").innerHTML = Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<button class="trow t-${k}${cur === k ? " on" : ""}" data-f="${k}" title="${esc(D.TYPES[k] || k)}"><i></i>${esc(SHORT[k] || k)}<b>${v}</b></button>`).join("") || `<p class="muted" style="font-size:12.5px;margin:0">Aparecerán aquí después de adaptar.</p>`;
     $("glossary").innerHTML = S.glossary.length ? S.glossary.map((g) => `<div title="${esc(g.motivo)}"><b>${esc(g.original)}</b> → ${esc(g.adaptado)}</div>`).join("") : `<p class="muted" style="font-size:12.5px;margin:0">Palabras que se traducen siempre igual en todo el guion: nombres, apodos, lugares.</p>`;
-    $("bAI").innerHTML = `${ic("spark")} ${document.body.dataset.claude && done < n ? "Hacer todo el guion de una vez" : done && done < n ? "Adaptar lo que falta" : done ? "Volver a adaptar con IA" : "Adaptar con IA"}`;
+    $("bAI").hidden = autoOn() && S.lines.some(pend); // ya van saliendo solas
+    $("bAI").innerHTML = `${ic("spark")} ${document.body.dataset.claude && done < n ? "Seguir con todo el guion" : done && done < n ? "Adaptar lo que falta" : done ? "Volver a adaptar con IA" : "Adaptar con IA"}`;
   }
   function steps() {
     const n = S.lines.length, done = S.lines.filter((l) => l.adapt).length, warn = S.lines.filter((l) => (l.warn || []).length).length;
@@ -182,7 +203,7 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     const chars = new Set(S.lines.map((l) => l.char).filter(Boolean)).size;
     const B = $("banner");
     if (running && !autoRun) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>Adaptando tu guion…</b><p>${esc(runMsg)}</p></div>`; }
-    else if (done < n && document.body.dataset.claude) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `${done} de ${n} líneas con propuestas` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${autoOn() ? "Salen solas a medida que bajas. Toca una línea para ver sus 4 opciones y elegir." : "Las propuestas están en pausa. Toca una línea para pedir las suyas o reactívalas."}</p></div>${autoOn() ? "" : `<button class="ai" id="bAuto2">Reactivar</button>`}`; if ($("bAuto2")) $("bAuto2").onclick = () => { $("cAuto").checked = true; $("cAuto").onchange(); render(); }; }
+    else if (done < n && document.body.dataset.claude) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `${done} de ${n} líneas con propuestas` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${autoOn() ? "Van saliendo solas en todo el guion. Toca una línea para elegir entre 2 opciones o escribir la tuya." : "Las propuestas están en pausa. Toca una línea para pedir las suyas o reactívalas."}</p></div>${autoOn() ? "" : `<button class="ai" id="bAuto2">Reactivar</button>`}`; if ($("bAuto2")) $("bAuto2").onclick = () => { setAuto(true); }; }
     else if (done < n) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `Faltan ${n - done} líneas por adaptar` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${done ? "Puedes seguir con la IA o escribirlas tú en cada tarjeta." : "Mira que los personajes y diálogos estén bien separados. Cuenta de qué trata " + (MOB() ? "en Datos" : "a la izquierda") + " y pulsa el botón."}</p></div><button class="ai" id="bAI2">${ic("spark")} Adaptar con IA</button>`; $("bAI2").onclick = () => runAI(); }
     else if (warn) { B.className = "banner"; B.innerHTML = `<span class="n">3</span><div><b>Guion adaptado. Revisa ${warn} ${warn === 1 ? "línea marcada" : "líneas marcadas"}</b><p>Lee la explicación de cada cambio. Puedes corregir el texto directamente o elegir otra forma de decirlo.</p></div><button id="bRev2">Ver solo esas</button>`; $("bRev2").onclick = () => { $("fWarn").checked = true; render(); }; }
     else { B.className = "banner good"; B.innerHTML = `<span class="n">${ic("check")}</span><div><b>Todo listo para el estudio</b><p>Elige ${MOB() ? "en Exportar" : "a la derecha"} a dónde lo quieres llevar. El informe para el cliente está en la pestaña de arriba.</p></div>`; }
@@ -215,7 +236,7 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     [old, i].forEach((k) => { const el = k >= 0 && $("rows").querySelector(`.card[data-i="${k}"]`); if (el) el.outerHTML = cardHtml(S.lines[k], k); });
     sc.scrollBy({ top: at().getBoundingClientRect().top - y, behavior: "instant" });
     const f = at().querySelector(S.sel === i ? ".up" : ".box"); if (f) f.focus({ preventScroll: true });
-    if (S.sel === i && document.body.dataset.claude && pend(S.lines[i]) && !busy.has(S.lines[i])) askLine(i); else watch();
+    if (S.sel === i && document.body.dataset.claude && !(S.lines[i].props || []).length && S.lines[i].estado !== "quitada" && !busy.has(S.lines[i])) askLine(i); else watch();
   }
   $("rows").addEventListener("input", (e) => { if (e.target.dataset.mine == null) return; const b = e.target.parentNode.querySelector("[data-usemine]"); if (b) b.textContent = "Usar la mía"; });
   $("rows").addEventListener("focusout", (e) => {
@@ -371,7 +392,7 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     try {
       const r = F.parseFile(f, +$("cFps").value);
       if (r.lines && r.ctx !== undefined) { openProject(r, f.name); status(`Proyecto «${f.name}» abierto.`); return; }
-      load(F.mergeNames(r.lines), f.name); S.pages = r.lines.pages;
+      load(F.mergeNames(r.lines), f.name); S.pages = r.lines.pages; render();
       if (f.ocr && r.lines.length) { if (/[ñáéíóú]/i.test(r.lines.slice(0, 40).map((l) => l.orig).join(" ")) && !/^español/.test($("cLang").value)) { $("cLang").value = /\b(vosotr[oa]s|habéis|estáis|tenéis|sois|queréis)\b/i.test(r.lines.map((l) => l.orig).join(" ")) ? "español de España" : "español regional"; S.lines.forEach(check); render(); } toast(`Leí ${r.lines.length} líneas con OCR. Revisa los personajes en «Producción y pagos».`); }
       if (f.ext === "pdf" && !f.ocr && r.lines.length < 6) say("Leí muy poco de este PDF", `Solo encontré ${r.lines.length} ${r.lines.length === 1 ? "línea" : "líneas"} con texto. Si el libreto es escaneado (una foto o imagen de las páginas), la app no puede leer el texto. Prueba con el Word original, o copia el texto y usa «Pegar texto».`);
     } catch (err) { say("No pude leer el guion", err.message); }
@@ -436,7 +457,7 @@ ${JSON.stringify(items, null, 1)}`;
     let n = 0; const aud = ctx().audio;
     (res.lineas || []).forEach((r) => {
       const l = refs ? refs.get(r.id) : S.lines[r.id - 1]; if (!l || !S.lines.includes(l)) return;
-      const props = (r.propuestas || []).filter((p) => p && p.texto && p.texto.trim()).slice(0, 4).map((p) => ({ texto: A.ortho(p.texto).text, enfoque: p.enfoque || "", porque: p.porque || "" }));
+      const props = (r.propuestas || []).filter((p) => p && p.texto && p.texto.trim()).slice(0, 2).map((p) => ({ texto: A.ortho(p.texto).text, enfoque: p.enfoque || "", porque: p.porque || "" }));
       if (!props.length && !(r.adaptacion || "").trim()) return;
       const own = keep && l.adapt && l.adapt.trim();
       l.props = props; l.notes0 = undefined; l.osylFor = aud || undefined;
@@ -455,7 +476,8 @@ ${JSON.stringify(items, null, 1)}`;
     return out;
   }
   async function runAI(max) {
-    if (running) { if (autoRun) { wantAll = true; cancelled = true; window.api.cancel(); } return; }
+    if (running) return;
+    if (document.body.dataset.claude && S.lines.some(pend)) return setAuto(true);
     max = typeof max === "number" ? max : 0;
     const st = await window.api.getSettings();
     if (!st.hasKey) return manual(false, max); // sin clave: se usa Claude.ai gratis (copiar y pegar), sin pedir nada
@@ -496,41 +518,54 @@ ${JSON.stringify(items, null, 1)}`;
   // pide un grupo de líneas y va mostrando las propuestas a medida que llegan
   async function runBatch(idx, keep) {
     const script = S, refs = new Map(idx.map((i) => [i + 1, S.lines[i]])), done = new Set(); let n = 0;
-    const take = (list) => { list.forEach((r) => { const l = refs.get(r.id); if (!l || done.has(r.id) || S !== script) return; if (apply({ lineas: [r] }, keep, refs)) { done.add(r.id); busy.delete(l); n++; paint(l); } }); };
+    // una línea queda lista cuando trae sus 2 propuestas; si tras varios intentos solo llega una, se acepta
+    const take = (list) => { list.forEach((r) => { const l = refs.get(r.id); if (!l || done.has(r.id) || S !== script || ((r.propuestas || []).length < 2 && !(l.tried >= 2))) return; if (apply({ lineas: [r] }, keep, refs)) { done.add(r.id); busy.delete(l); n++; paint(l); } }); };
     refs.forEach((l) => busy.add(l)); refs.forEach(paint);
     const r = await window.api.translate({ system: D.systemPrompt(), user: batchPrompt(idx), schema: D.SCHEMA, shape: D.SHAPE, onText: (t) => take(partial(t)) });
-    let error = r.error || "";
-    if (!error) { try { const j = parseJson(r.text); take(j.lineas || []); if (S === script) apply({ lineas: [], glosario: j.glosario }); } catch { if (!n) error = "No pude leer la respuesta. Vuelve a intentarlo."; } }
-    refs.forEach((l) => busy.delete(l)); refs.forEach((l, id) => { if (!done.has(id)) { l.tried = true; paint(l); } });
+    let error = r.error || "", kind = r.kind || "";
+    if (!error) { try { const j = parseJson(r.text); take(j.lineas || []); if (S === script) apply({ lineas: [], glosario: j.glosario }); } catch { if (!n) { error = "No pude leer la respuesta. Vuelve a intentarlo."; kind = "skip"; } } }
+    refs.forEach((l) => busy.delete(l)); refs.forEach((l, id) => { if (!done.has(id)) { if (!error || kind === "skip") l.tried = (l.tried || 0) + 1; paint(l); } });
     renderSide(); steps(); autoLater(); watch();
-    return { n, error };
+    return { n, error, kind };
   }
-  /* Propuestas automáticas: con la cuenta de Claude salen solas para las líneas que se están viendo */
-  let autoRun = false, wantAll = false, seen = new Set();
+  /* Propuestas automáticas: con la cuenta de Claude salen solas para todo el guion, empezando por lo que se está viendo */
+  let autoRun = false, seen = new Set(), fails = 0, waitT = 0;
   const autoOn = () => !!document.body.dataset.claude && localStorage.getItem("an_auto") !== "0" && !autoOff;
-  const pend = (l) => l && !(l.adapt || "").trim() && !(l.props || []).length && !l.tried && l.estado !== "quitada";
+  const pend = (l) => l && !(l.adapt || "").trim() && !(l.props || []).length && !(l.tried >= 3) && l.estado !== "quitada";
   const eye = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))); pump(); }, { rootMargin: "0px 0px 300px 0px" });
   function watch() { eye.disconnect(); seen = new Set(); if (autoOn()) $("rows").querySelectorAll(".card").forEach((c) => { if (pend(S.lines[+c.dataset.i])) eye.observe(c); }); }
   async function pump() {
     if (running || !S.lines.length) return;
-    let first = prio, keep = true; prio = -1;
-    if (first < 0) { if (!autoOn() || document.hidden || $("dlg").open) return; const v = [...seen].filter((c) => c.isConnected).map((c) => +c.dataset.i).filter((i) => pend(S.lines[i])); if (!v.length) return; first = Math.min(...v); }
-    const idx = [first]; if (autoOn()) for (let i = first + 1; i < S.lines.length && idx.length < 5; i++) if (pend(S.lines[i])) idx.push(i);
-    running = autoRun = true; cancelled = false; $("bCancel").hidden = false; $("bCancel").textContent = "Pausar"; status("Claude está pensando las propuestas…");
-    const script = S, r = await runBatch(idx, keep);
-    running = autoRun = false; $("bCancel").hidden = true; $("bCancel").textContent = "Cancelar";
-    if (wantAll) { wantAll = false; return runAI(); }
+    let first = prio; prio = -1;
+    if (first < 0) {
+      if (!autoOn() || waitT || $("dlg").open) return;
+      const v = [...seen].filter((c) => c.isConnected).map((c) => +c.dataset.i).filter((i) => pend(S.lines[i]));
+      first = v.length ? Math.min(...v) : S.lines.findIndex(pend);
+      if (first < 0) return;
+    }
+    // las que ya fallaron van de a una, para que una sola línea difícil no frene a las demás
+    const idx = [first]; if (autoOn() && !S.lines[first].tried) for (let i = first + 1; i < S.lines.length && idx.length < 6; i++) if (pend(S.lines[i]) && !S.lines[i].tried) idx.push(i);
+    const count = () => S.lines.filter((l) => (l.adapt || "").trim()).length;
+    running = autoRun = true; cancelled = false; $("bCancel").hidden = false; $("bCancel").textContent = "Pausar"; status(`Claude está pensando las propuestas: van ${count()} de ${S.lines.length} líneas.`); prog(count(), S.lines.length);
+    const script = S, r = await runBatch(idx, true);
+    running = autoRun = false; $("bCancel").hidden = true; $("bCancel").textContent = "Cancelar"; prog(0, 0);
     if (S !== script) { watch(); return pump(); } // se abrió otro guion mientras tanto
-    if (r.error) { autoOff = true; watch(); $("cAuto").checked = false; status(cancelled ? "Propuestas en pausa." : ""); if (!cancelled) say("No salieron las propuestas", r.error); return; }
-    status("Toca una línea para ver sus opciones."); setTimeout(pump, 0);
+    if (r.error && !cancelled && r.kind === "retry" && fails < 4) { // Claude ocupado o sin conexión: espera y sigue solo
+      const s = [10, 30, 60, 120][fails++]; status(`Claude está ocupado. Sigo solo en ${s} segundos.`); waitT = setTimeout(() => { waitT = 0; pump(); }, s * 1000); return;
+    }
+    if (r.error && r.kind !== "skip") { fails = 0; autoOff = true; watch(); $("cAuto").checked = false; status(cancelled ? "Propuestas en pausa." : ""); render(); if (!cancelled) say("Las propuestas quedaron en pausa", r.error); return; }
+    fails = 0;
+    const left = S.lines.filter((l) => !(l.adapt || "").trim() && l.estado !== "quitada").length;
+    status(S.lines.some(pend) ? "Toca una línea para ver sus opciones." : left ? `Listo. En ${left} ${left === 1 ? "línea" : "líneas"} no salieron propuestas: tócalas para intentar de nuevo o escribe la tuya.` : "Listo: todas las líneas tienen sus propuestas.");
+    setTimeout(pump, 0);
   }
   $("cAuto").checked = localStorage.getItem("an_auto") !== "0";
-  $("cAuto").onchange = () => { localStorage.setItem("an_auto", $("cAuto").checked ? "1" : "0"); autoOff = false; watch(); };
+  function setAuto(on) { $("cAuto").checked = on; localStorage.setItem("an_auto", on ? "1" : "0"); autoOff = false; clearTimeout(waitT); waitT = fails = 0; if (!on && autoRun) { cancelled = true; window.api.cancel(); } render(); watch(); }
+  $("cAuto").onchange = () => setAuto($("cAuto").checked);
   $("dlg").addEventListener("close", () => setTimeout(pump, 0));
-  document.addEventListener("visibilitychange", () => pump());
   async function askLine(i) {
     if (!(await window.api.getSettings()).hasKey) return manual(false, 10, [i, ...S.lines.map((l, k) => k).filter((k) => k > i && pend(S.lines[k])).slice(0, 9)]);
-    S.lines[i].tried = false; prio = i;
+    S.lines[i].tried = 0; prio = i;
     if (running) { status(`Sigue la línea ${i + 1} apenas termine este grupo.`); return; }
     pump();
   }
@@ -543,7 +578,7 @@ ${JSON.stringify(items, null, 1)}`;
   }
   $("bAI").onclick = () => runAI();
   $("bTry").onclick = () => runAI(10);
-  $("bCancel").onclick = () => { cancelled = true; wantAll = false; window.api.cancel(); };
+  $("bCancel").onclick = () => { cancelled = true; window.api.cancel(); };
 
   /* sin clave: se copia el pedido a Claude.ai y se pega la respuesta */
   // La primera parte manda todas las reglas; las siguientes, en el mismo chat, solo las líneas nuevas (gasta menos cupo)

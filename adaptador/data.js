@@ -126,7 +126,7 @@ REGLAS OBLIGATORIAS
    - Lleva tilde todo lo que la lleva: mayúsculas, interrogativos y exclamativos (qué, cómo, dónde, cuándo).
 
 QUÉ DEVUELVES POR CADA LÍNEA
-- "propuestas": exactamente 4 versiones de la línea, listas para grabar y distintas de verdad entre sí (no el mismo texto con un sinónimo cambiado). Las 4 cumplen todas las reglas, incluida la métrica. La primera es la que recomiendas. Cada una tiene:
+- "propuestas": exactamente 2 versiones de la línea, nunca menos, en TODAS las líneas, listas para grabar y distintas de verdad entre sí (no el mismo texto con un sinónimo cambiado). Las 2 cumplen todas las reglas, incluida la métrica. La primera es la que recomiendas. Cada una tiene:
    · "texto": la línea completa.
    · "enfoque": de 2 a 5 palabras que digan en qué se distingue («fiel al original», «más natural al hablar», «más poética», «cuida las labiales»).
    · "porque": una frase para el cliente que explique por qué elegirla.
@@ -165,7 +165,7 @@ Responde solo con el JSON pedido, sin texto antes ni después.`;
     },
   };
 
-  const SHAPE = `{"lineas":[{"id":1,"propuestas":[{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"}],"audio_original":"","literal":"…","silabas_original":7,"silabas_adaptacion":8,"notas":[{"tipo":"modismo","figura":"","estrategia":"equivalente_idiomatico","cambio_fuerte":true,"original":"…","decision":"…","explicacion":"…"}]}],"glosario":[{"original":"…","adaptado":"…","motivo":"…"}]}`;
+  const SHAPE = `{"lineas":[{"id":1,"propuestas":[{"texto":"…","enfoque":"…","porque":"…"},{"texto":"…","enfoque":"…","porque":"…"}],"audio_original":"","literal":"…","silabas_original":7,"silabas_adaptacion":8,"notas":[{"tipo":"modismo","figura":"","estrategia":"equivalente_idiomatico","cambio_fuerte":true,"original":"…","decision":"…","explicacion":"…"}]}],"glosario":[{"original":"…","adaptado":"…","motivo":"…"}]}`;
 
   return { CRIT, TYPES, STRAT, REG_EXTRA, EN, DEMO, systemPrompt, SCHEMA, SHAPE };
 })();

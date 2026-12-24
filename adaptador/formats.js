@@ -289,20 +289,22 @@ window.FMT = (function () {
   function notesHtml(l) {
     return l.notes.map((n) => `<p style="margin:2px 0"><b>${h(noteHead(n))}:</b> ${n.original ? "«" + h(n.original) + "» → " : ""}${n.decision ? "«" + h(n.decision) + "». " : ""}${h(n.explicacion)}</p>`).join("");
   }
+  // página del guion, con aviso si es calculada
+  const pgOf1 = (l) => (l.page != null ? `${l.pageEst ? "≈ " : ""}${l.page}` : "");
   function wordDoc(lines, fps, start, ctx) {
-    const rows = timed(lines, fps, start).map((l, i) => `<tr><td>${i + 1}</td><td style="white-space:nowrap">${h((l.est ? "≈ " : "") + secToTc(l.tin + start, fps))}<br>${h(secToTc(l.tout + start, fps))}</td><td><b>${h(l.char)}</b><br><small>${l.mode}</small></td><td>${h(l.adapt)}</td><td style="color:#555">${h(l.orig)}</td><td style="font-size:9pt">${notesHtml(l)}</td></tr>`).join("");
+    const rows = timed(lines, fps, start).map((l, i) => `<tr><td>${h(pgOf1(l))}</td><td>${i + 1}</td><td style="white-space:nowrap">${h((l.est ? "≈ " : "") + secToTc(l.tin + start, fps))}<br>${h(secToTc(l.tout + start, fps))}</td><td><b>${h(l.char)}</b><br><small>${l.mode}</small></td><td>${h(l.adapt)}</td><td style="color:#555">${h(l.orig)}</td><td style="font-size:9pt">${notesHtml(l)}</td></tr>`).join("");
     const anyEst = timed(lines, fps, start).some((l) => l.est);
     return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${h(ctx.title)}</title>
 <style>body{font-family:Arial;font-size:11pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px;vertical-align:top}th{background:#eee}@page{size:landscape;margin:1.5cm}</style></head><body>
 <h1>${h(ctx.title || "Guion adaptado")}</h1><p>Adaptación a español neutro latinoamericano · Idioma original: ${h(ctx.lang)} · Tono: ${h(ctx.tone)} · ${fps} fps${anyEst ? " · ≈ = tiempo estimado (el guion no traía timecode)" : ""}</p>
-<table><tr><th>#</th><th>TC entrada<br>TC salida</th><th>Personaje</th><th>Adaptación</th><th>Original</th><th>Notas de adaptación</th></tr>${rows}</table>
+<table><tr><th>Pág.</th><th>#</th><th>TC entrada<br>TC salida</th><th>Personaje</th><th>Adaptación</th><th>Original</th><th>Notas de adaptación</th></tr>${rows}</table>
 ${glossHtml(ctx.glossary)}</body></html>`;
   }
   /* Guion con tiempos en texto simple, para leer en cabina o en el celular */
   function transcript(lines, fps, start, ctx) {
     const T = timed(lines, fps, start), out = [`${(ctx.title || "Guion").toUpperCase()} · GUION ADAPTADO CON TIEMPOS`, `Español neutro latinoamericano · ${fps} fps${T.some((l) => l.est) ? " · ≈ = tiempo estimado" : ""}`, ""];
     T.forEach((l, i) => {
-      out.push(`#${i + 1}  ${l.est ? "≈ " : ""}${secToTc(l.tin + start, fps)} → ${secToTc(l.tout + start, fps)}   ${l.char || "—"}${l.mode === "OFF" ? " (OFF)" : ""}`);
+      out.push(`#${i + 1}${l.page != null ? `  Pág. ${pgOf1(l)}` : ""}  ${l.est ? "≈ " : ""}${secToTc(l.tin + start, fps)} → ${secToTc(l.tout + start, fps)}   ${l.char || "—"}${l.mode === "OFF" ? " (OFF)" : ""}`);
       out.push(`    ${one(l.adapt || l.orig)}`);
       if (l.adapt) out.push(`    Original: ${one(l.orig)}`);
       if (l.notes.length) out.push(`    Notas: ${one(noteTxt(l))}`);

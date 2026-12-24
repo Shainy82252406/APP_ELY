@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Adaptador">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Adaptador Neutro · Voces en Acción</title>
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
 <header class="top">
@@ -50,7 +50,7 @@
   </div>
   <div class="how">
     <div><i>1</i><b>Trae tu guion</b><p>La app separa sola el timecode, el personaje y el diálogo.</p></div>
-    <div><i>2</i><b>Se adapta con IA</b><p>Cada línea trae 4 propuestas en español neutro, y puedes poner la tuya.</p></div>
+    <div><i>2</i><b>Se adapta con IA</b><p>Cada línea trae 2 propuestas en español neutro, y puedes poner la tuya.</p></div>
     <div><i>3</i><b>Revisa el porqué</b><p>Cada cambio trae su explicación. Tú decides y corriges.</p></div>
     <div><i>4</i><b>Grábalo y controla el avance</b><p>Llévalo a Pro Tools o Audition y marca en Cabina lo que ya se grabó.</p></div>
   </div>
@@ -107,6 +107,7 @@
     <div id="banner" class="banner"></div>
     <div class="filters">
       <div class="search"><span id="icSearch"></span><input id="fSearch" placeholder="Buscar una palabra o personaje…"></div>
+      <select id="fPage" aria-label="Ir a una página del guion" hidden></select>
       <button id="bReplace" class="sm2" title="Cambiar una palabra en todo el guion">Reemplazar</button>
       <button id="bPunct" class="sm2" title="Arregla signos ¿? ¡!, espacios, puntos suspensivos y mayúsculas en todo el guion">Corregir puntuación</button>
       <label class="chk"><input type="checkbox" id="fWarn"><span>Solo lo que hay que revisar</span></label>
@@ -159,12 +160,12 @@
 <div id="toast" class="toast" hidden></div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
-<script type="module" src="lib/web-api.js?v=23"></script>
-<script defer src="adapt.js?v=23"></script>
-<script defer src="data.js?v=23"></script>
-<script defer src="formats.js?v=23"></script>
-<script defer src="prod.js?v=23"></script>
-<script defer src="booth.js?v=23"></script>
-<script defer src="app.js?v=23"></script>
+<script type="module" src="lib/web-api.js?v=24"></script>
+<script defer src="adapt.js?v=24"></script>
+<script defer src="data.js?v=24"></script>
+<script defer src="formats.js?v=24"></script>
+<script defer src="prod.js?v=24"></script>
+<script defer src="booth.js?v=24"></script>
+<script defer src="app.js?v=24"></script>
 </body>
 </html>
