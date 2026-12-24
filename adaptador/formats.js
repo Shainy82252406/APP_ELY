@@ -382,6 +382,7 @@ tr{break-inside:avoid}thead{display:table-header-group}td p{margin:0 0 4px}td p:
 </style></head><body>
 <h1>Informe de adaptación</h1><p class="meta"><b>${h(ctx.title || "Guion")}</b>${ctx.cap ? ` · Capítulo ${h(ctx.cap)}` : ""} · Adaptación al español neutro latinoamericano para doblaje · ${fecha}</p>
 <p class="meta">${idi} · Público: ${h(ctx.tone)}${ctx.studio ? ` · Estudio: ${h(ctx.studio)}` : ""}</p>
+${ctx.ia && ctx.ia.tipo === "autorizado" ? `<p class="meta">Uso de IA autorizado por ${h(ctx.ia.persona)}, de ${h(ctx.ia.titular)}, el ${h(ctx.ia.fecha.split("-").reverse().join("/"))} para «${h(ctx.ia.titulo)}». Alcance: ${h(ctx.ia.alcance)}.</p>` : ""}
 <table class="crit"><tr><th>Criterios del cliente</th><th>Criterios del estudio</th></tr><tr><td>${cli}</td><td>${crit(ctx.crit) || `<p class="mut">Sin criterios registrados.</p>`}</td></tr></table>
 <h2>Cambios importantes y su porqué</h2>
 ${rows.length ? `<p class="meta" style="margin-bottom:8px">${nn(rows.length, "línea con cambios importantes", "líneas con cambios importantes")}${paged ? ` en ${nn(pgs.size, "página", "páginas")}` : ""}, de ${nn(chars.size, "personaje", "personajes")}. Las demás líneas siguen de cerca el original y no se listan.</p>

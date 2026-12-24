@@ -353,3 +353,12 @@ body[data-claude] .nokey,body[data-claude] #bManual,body[data-claude] .webnote{d
 body[data-host] .nokey,body[data-host] #bManual,body[data-host] #bTry,body[data-host] .webnote{display:none}
 @media (min-width:821px) and (max-width:1250px){.lhead,.card.shut{grid-template-columns:150px minmax(0,1fr) minmax(0,1.15fr) 66px}.card.shut .num{min-width:14px}.card.shut .who{font-size:12.5px}.tabs{max-width:calc(100% - 16px);overflow-x:auto}}
 .card.sel .chead{flex-wrap:wrap}@media (max-width:1250px){.card.sel .tc.pg{white-space:normal;order:5;flex-basis:100%}}
+
+/* candado de la IA */
+.trow1{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:0 8px 12px;flex-wrap:wrap}.trow1 .tabs{margin:0;max-width:100%}
+.lock{gap:7px;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;border:1px solid var(--warn);color:var(--warn);background:none;max-width:100%}.lock svg{width:16px;height:16px;flex:none}.lock span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lock.on{border-color:var(--ok);color:var(--ok)}
+.banner .n.lk{background:none;border:1px solid var(--warn);color:var(--warn)}.banner .n.lk svg{width:17px;height:17px}
+body[data-lock] #bAI,body[data-lock] #bTry,body[data-lock] #bManual,body[data-lock] .nokey,body[data-lock] .auto,body[data-lock] #conn{display:none!important}
+.iat{border-collapse:collapse;font-size:14px;width:100%}.iat th,.iat td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line)}.iat th{color:var(--mut);font-weight:400;white-space:nowrap}
+.iae{color:var(--bad)!important;font-size:13px;min-height:18px}#iaF{display:flex;flex-direction:column;gap:10px}#iaF[hidden]{display:none}
+@media (max-width:820px){.trow1 .lock{width:100%;justify-content:center}}

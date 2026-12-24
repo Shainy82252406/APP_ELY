@@ -6,7 +6,7 @@
   const REG_ALL = [...A.REG, ...D.REG_EXTRA];
   const BATCH = 25;
   const SHORT = { figura_retorica: "Figura retórica", regionalismo: "Regionalismo", modismo: "Modismo", juego_de_palabras: "Juego de palabras", referencia_cultural: "Referencia cultural", groseria: "Lenguaje fuerte", registro: "Tono", sincronia: "Sincronía", nombre_propio: "Nombre propio", unidades_medidas: "Medidas y dinero", cancion: "Canción o rima", onomatopeya: "Onomatopeya", gramatica: "Tú / ustedes", otro: "Otro" };
-  const IC = { down: '<path d="M6 9l6 6 6-6"/>',
+  const IC = { lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',down: '<path d="M6 9l6 6 6-6"/>',
     file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 14l3-3 3 3"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -26,7 +26,7 @@
   // idioma que hablan los actores, cuando el guion llegó en otro (por ejemplo: guion en inglés, audio en alemán)
   const otherAudio = () => !!$("cAudio").value && $("cAudio").value !== $("cLang").value;
   const studio = () => PROD.meta().critEstudio ?? localStorage.getItem("an_crit") ?? D.CRIT;
-  const ctx = () => ({ title: $("cTitle").value.trim(), lang: $("cLang").value, audio: otherAudio() ? $("cAudio").value : "", libre: !!PROD.meta().critLibre, crit: studio(), studio: PROD.meta().productora, cap: PROD.meta().capitulo, syn: $("cSyn").value.trim(), tone: $("cTone").value, client: $("cClient").value.trim(), fps: +$("cFps").value, start: F.tcToSec($("cStart").value, +$("cFps").value) || 0, glossary: S.glossary });
+  const ctx = () => ({ ia: S.ia, title: $("cTitle").value.trim(), lang: $("cLang").value, audio: otherAudio() ? $("cAudio").value : "", libre: !!PROD.meta().critLibre, crit: studio(), studio: PROD.meta().productora, cap: PROD.meta().capitulo, syn: $("cSyn").value.trim(), tone: $("cTone").value, client: $("cClient").value.trim(), fps: +$("cFps").value, start: F.tcToSec($("cStart").value, +$("cFps").value) || 0, glossary: S.glossary });
   const status = (t) => ($("status").textContent = t);
   const prog = (i, n) => ($("prog").innerHTML = n ? `<div class="pbar"><i style="width:${Math.round((i / n) * 100)}%"></i></div>` : "");
   let toastT;
@@ -138,13 +138,13 @@
     const cls = `${(l.warn || []).length ? " haswarn" : ""}${PROD.cardClass(l)}`;
     if (!sel) {
       const d = l.syl - l.osyl, m = l.adapt && l.osyl ? `<span class="fit ${metricOk(l) ? "ok" : "warn"}" title="Sílabas del original: ${l.osyl}. Adaptación: ${l.syl}.">${ic(metricOk(l) ? "check" : "warn")}${d ? (d > 0 ? "+" : "−") + Math.abs(d) + " síl." : "exacta"}</span>` : "";
-      const t = l.adapt ? esc(l.adapt) : `<em>${busy.has(l) ? "Pensando 2 propuestas…" : autoOn() ? "Las propuestas salen solas" : "Toca para adaptar"}</em>`;
+      const t = l.adapt ? esc(l.adapt) : `<em>${busy.has(l) ? "Pensando 2 propuestas…" : autoOn() ? "Las propuestas salen solas" : iaOn() ? "Toca para adaptar" : "Toca para escribir"}</em>`;
       return `<article class="card shut${cls}" data-i="${i}"><div class="chead">${av}${placeHtml(l)}${l.tcIn != null ? `<span class="tc">${F.secToTc(l.tcIn, fps)}</span>` : ""}</div><div class="orig">${esc(l.orig)}</div><button class="box${busy.has(l) ? " wait" : ""}" aria-expanded="false" title="Ver las opciones"><span>${t}</span>${ic("down")}</button><div class="cst">${m}${l.rev ? `<span class="fit ok">${ic("check")}Revisada</span>` : ""}</div></article>`;
     }
     const why = notes.map((n) => `<div class="note t-${n.tipo}"><span class="tag t-${n.tipo}">${esc(SHORT[n.tipo] || n.tipo)}</span>
 <div class="dec">${n.figura ? `<span class="fig">${esc(n.figura.charAt(0).toUpperCase() + n.figura.slice(1))}:</span> ` : ""}${n.original ? `<s>«${esc(n.original)}»</s>` : ""}${n.decision ? ` → <b>«${esc(n.decision)}»</b>` : ""}${n.auto || !l.notes.includes(n) ? "" : `<label class="inf"><input type="checkbox" data-inf="${i}:${l.notes.indexOf(n)}"${F.strong(n) ? " checked" : ""}> En el informe</label>`}${n.estrategia && n.estrategia !== "adaptacion" && D.STRAT[n.estrategia] ? `<span class="st">${esc(D.STRAT[n.estrategia])}</span>` : ""}${n.auto ? " <em>(pista automática, aún sin IA)</em>" : ""}</div><p>${esc(n.explicacion)}</p></div>`).join("");
     const warn = (l.warn || []).length ? `<div class="wbox">${ic("warn")}<div>${l.warn.map((w) => `<p>${esc(w)}</p>`).join("")}</div></div>` : "";
-    const alts = (l.props || []).length ? propsHtml(l, i) : l.alts.length ? `<div class="alts">Otras formas de decirlo:${l.alts.map((a, k) => `<button class="alt" data-alt="${i}:${k}">${esc(a)}<span>Usar esta</span></button>`).join("")}</div>` : busy.has(l) ? `<div class="think"><span>Pensando 2 propuestas…</span><i></i><i></i></div>` : `<div class="askp"><button${document.body.dataset.claude ? ' class="ai"' : ""} data-ask="${i}">${ic("spark")} ${document.body.dataset.claude ? "Ver 2 propuestas" : "Pedir 2 propuestas"}</button></div>`;
+    const alts = (l.props || []).length ? propsHtml(l, i) : l.alts.length ? `<div class="alts">Otras formas de decirlo:${l.alts.map((a, k) => `<button class="alt" data-alt="${i}:${k}">${esc(a)}<span>Usar esta</span></button>`).join("")}</div>` : busy.has(l) ? `<div class="think"><span>Pensando 2 propuestas…</span><i></i><i></i></div>` : !iaOn() ? "" : `<div class="askp"><button${document.body.dataset.claude ? ' class="ai"' : ""} data-ask="${i}">${ic("spark")} ${document.body.dataset.claude ? "Ver 2 propuestas" : "Pedir 2 propuestas"}</button></div>`;
     const nw = (l.warn || []).length, nn = notes.length, has = (l.props || []).length > 0;
     const sum = [nw ? `${nw} ${nw === 1 ? "aviso" : "avisos"}` : "", nn ? `${nn} ${nn === 1 ? "explicación" : "explicaciones"}` : ""].filter(Boolean).join(" y ");
     const more = sum || l.adapt ? `<details class="more2${nw ? " w" : ""}"${$("fWarn").checked ? " open" : ""}><summary>${sum ? "Ver " + sum : "Explicar este cambio"}</summary>${warn}${why ? `<div class="why">${why}</div>` : ""}${l.adapt ? `<button class="link addwhy" data-addwhy="${i}">+ Explicar este cambio en el informe</button>` : ""}</details>` : "";
@@ -197,13 +197,15 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     $("bAI").innerHTML = `${ic("spark")} ${document.body.dataset.claude && done < n ? "Seguir con todo el guion" : done && done < n ? "Adaptar lo que falta" : done ? "Volver a adaptar con IA" : "Adaptar con IA"}`;
   }
   function steps() {
+    lockUi();
     const n = S.lines.length, done = S.lines.filter((l) => l.adapt).length, warn = S.lines.filter((l) => (l.warn || []).length).length;
     const now = !n ? 1 : done < n ? 2 : warn && !exported ? 3 : 4;
     document.querySelectorAll("#steps li").forEach((li) => { const s = +li.dataset.s; li.className = s < now || (s === 4 && exported) ? "done" : s === now ? "now" : ""; });
     if (!n) return;
     const chars = new Set(S.lines.map((l) => l.char).filter(Boolean)).size;
     const B = $("banner");
-    if (running && !autoRun) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>Adaptando tu guion…</b><p>${esc(runMsg)}</p></div>`; }
+    if (!iaOn() && done < n) { B.className = "banner"; B.innerHTML = `<span class="n lk">${ic("lock")}</span><div><b>Confidencial: IA apagada</b><p>${done ? `${done} de ${n} líneas adaptadas.` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}.`} Puedes escribir la adaptación y usar Cabina, Producción e Informe. Para pedir propuestas, registra el permiso.</p></div><button id="bLock2">Registrar permiso</button>`; $("bLock2").onclick = lockDlg; }
+    else if (running && !autoRun) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>Adaptando tu guion…</b><p>${esc(runMsg)}</p></div>`; }
     else if (done < n && (document.body.dataset.claude || (S.paused && done))) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `${done} de ${n} líneas con propuestas` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${autoOn() ? "Van saliendo solas en todo el guion. Toca una línea para elegir entre 2 opciones o escribir la tuya." : S.paused && done ? "Ya están puestas. Toca una línea para ver sus 2 opciones y elegir." : "Las propuestas están en pausa. Toca una línea para pedir las suyas o reactívalas."}</p></div>${autoOn() ? "" : `<button class="ai" id="bAuto2">${S.paused && done ? "Hacer las demás" : "Reactivar"}</button>`}`; if ($("bAuto2")) $("bAuto2").onclick = () => { setAuto(true); }; }
     else if (done < n) { B.className = "banner ai"; B.innerHTML = `<span class="n">2</span><div><b>${done ? `Faltan ${n - done} líneas por adaptar` : `Leí ${n} líneas de ${chars} ${chars === 1 ? "personaje" : "personajes"}`}</b><p>${done ? "Puedes seguir con la IA o escribirlas tú en cada tarjeta." : "Mira que los personajes y diálogos estén bien separados. Cuenta de qué trata " + (MOB() ? "en Datos" : "a la izquierda") + " y pulsa el botón."}</p></div><button class="ai" id="bAI2">${ic("spark")} Adaptar con IA</button>`; $("bAI2").onclick = () => runAI(); }
     else if (warn) { B.className = "banner"; B.innerHTML = `<span class="n">3</span><div><b>Guion adaptado. Revisa ${warn} ${warn === 1 ? "línea marcada" : "líneas marcadas"}</b><p>Lee la explicación de cada cambio. Puedes corregir el texto directamente o elegir otra forma de decirlo.</p></div><button id="bRev2">Ver solo esas</button>`; $("bRev2").onclick = () => { $("fWarn").checked = true; render(); }; }
@@ -307,6 +309,53 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
       return text;
     } catch (err) { if ($("dlg").open) $("dlg").close(); say("No pude leer el PDF escaneado", String((err && err.message) || err)); return null; }
   }
+  /* ---------- candado: cada guion abre con la IA apagada hasta registrar el permiso ---------- */
+  const iaValid = (p) => !!p && (p.tipo === "propio" || p.tipo === "ejemplo" || (p.tipo === "autorizado" && !!p.titular && !!p.persona && !!p.fecha && !!p.titulo));
+  const iaOn = () => iaValid(S.ia);
+  const day = (d) => { const [y, m, x] = String(d).split("-").map(Number); return new Date(y, m - 1, x).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" }); };
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  function lockUi() {
+    const on = iaOn(), p = S.ia || {}; document.body.toggleAttribute("data-lock", !on && S.lines.length > 0);
+    $("bLock").className = "lock" + (on ? " on" : "");
+    $("bLock").innerHTML = ic(on ? "unlock" : "lock") + `<span>${on ? (p.tipo === "autorizado" ? `IA autorizada por ${esc(p.titular)}` : p.tipo === "ejemplo" ? "IA encendida · guion de ejemplo" : "IA encendida · guion propio") : "Confidencial: IA apagada"}</span>`;
+  }
+  function setIa(p) {
+    (S.iaLog = S.iaLog || []).push({ at: new Date().toISOString(), accion: p ? "encendida" : "apagada", ...(p || {}) });
+    S.ia = p || undefined;
+    if (!p) { clearTimeout(waitT); waitT = 0; prio = -1; if (running) { cancelled = true; window.api.cancel(); } }
+    autoOff = false; render(); autosave();
+  }
+  function lockDlg() {
+    const n = S.lines.filter((l) => (l.props || []).length || l.aiAdapt).length;
+    const used = n ? `<p class="muted sm">Este guion ya tiene propuestas hechas con IA en ${n} ${n === 1 ? "línea" : "líneas"}.</p>` : "";
+    const hist = (S.iaLog || []).length ? `<details><summary>Historial del permiso</summary>${S.iaLog.map((x) => `<p class="sm">${esc(new Date(x.at).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" }))}: IA ${esc(x.accion)}${x.persona ? `, autorizó ${esc(x.persona)} (${esc(x.titular)})` : ""}</p>`).join("")}</details>` : "";
+    if (iaOn()) {
+      const p = S.ia, row = (a, b) => (b ? `<tr><th>${a}</th><td>${esc(b)}</td></tr>` : "");
+      return dialog(`<h2>La IA está encendida en este guion</h2>${p.tipo === "autorizado" ? `<table class="iat">${row("Dueño del contenido", p.titular)}${row("Autorizó", p.persona)}${row("Fecha", day(p.fecha))}${row("Título", p.titulo)}${row("Para qué", p.alcance)}${row("Dónde quedó", p.soporte)}</table>` : `<p>${p.tipo === "ejemplo" ? "Es el guion de ejemplo de la app." : "Se registró como guion propio, sin cliente."}</p>`}${used}${hist}
+<div class="btns"><button value="ok">Apagar la IA</button><button value="cancel" class="pri">Dejarla encendida</button></div>`, () => { setIa(null); toast("IA apagada. No sale nada más de este guion."); });
+    }
+    dialog(`<h2>Encender la IA en este guion</h2><p>Mientras esté apagada, la app no le manda este guion a ninguna IA. Enciéndela solo si tienes el permiso.</p>
+<div class="seg"><label><input type="radio" name="iaT" value="autorizado" checked> El dueño del contenido me dio permiso</label><label><input type="radio" name="iaT" value="propio"> El guion es mío y no es de un cliente</label></div>
+<div id="iaF"><label>Dueño del contenido o plataforma <input id="iaTi" placeholder="Ej.: Netflix"></label>
+<div class="row2"><label>Persona que autorizó <input id="iaP" placeholder="Nombre y cargo"></label><label>Fecha del permiso <input id="iaD" type="date" max="${today()}"></label></div>
+<label>Título autorizado <input id="iaN" value="${esc($("cTitle").value.trim())}"></label>
+<label>¿Para qué autorizó? <input id="iaA" value="Adaptar este título al español neutro con ayuda de IA"></label>
+<label>¿Dónde quedó por escrito? <span class="opt">opcional</span><input id="iaS" placeholder="Ej.: correo del 3 de enero, contrato firmado"></label></div>
+<label class="chk"><input type="checkbox" id="iaOk"><span id="iaOkT"></span></label><p id="iaE" class="iae" role="alert"></p>${used}${hist}
+<div class="btns"><button value="cancel">Dejarla apagada</button><button value="ok" class="pri">Encender la IA</button></div>`, () => {
+      const tipo = document.querySelector('input[name="iaT"]:checked').value, v = (id) => $(id).value.trim(), bad = (id, t) => { $("iaE").textContent = t; $(id).focus(); return false; };
+      if (tipo === "autorizado") {
+        for (const [id, t] of [["iaTi", "Falta el dueño del contenido."], ["iaP", "Falta la persona que autorizó."], ["iaD", "Falta la fecha del permiso."], ["iaN", "Falta el título autorizado."], ["iaA", "Falta para qué autorizó."]]) if (!v(id)) return bad(id, t);
+        if (v("iaD") > today()) return bad("iaD", "La fecha del permiso no puede ser futura.");
+      }
+      if (!$("iaOk").checked) return bad("iaOk", "Marca la casilla para confirmar.");
+      setIa(tipo === "autorizado" ? { tipo, titular: v("iaTi"), persona: v("iaP"), fecha: v("iaD"), titulo: v("iaN"), alcance: v("iaA"), soporte: v("iaS") } : { tipo });
+      toast("IA encendida en este guion");
+    });
+    const sw = () => { const own = document.querySelector('input[name="iaT"]:checked').value === "propio"; $("iaF").hidden = own; $("iaOkT").textContent = own ? "Confirmo que el guion es mío y puedo usar IA con él" : "Confirmo que tengo este permiso por escrito"; $("iaE").textContent = ""; };
+    document.querySelectorAll('input[name="iaT"]').forEach((x) => (x.onchange = sw)); sw();
+  }
+  $("bLock").onclick = lockDlg;
   // guiones que ya traen sus propuestas hechas: se ponen solas al cargar el mismo guion, sin pedirle nada a Claude
   const plain = (t) => String(t || "").normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
   function fillReady() {
@@ -317,7 +366,7 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
   function openProject(r, name) {
     manualSent = false; BOOTH.reset();
     autoOff = false; if (running) { cancelled = true; window.api.cancel(); }
-    S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: name, id: newId(), pages: r.pages, paused: r.paused }; exported = false; PROD.restore(r.prod);
+    S = { lines: r.lines, glossary: r.glossary || [], sel: -1, file: name, id: newId(), pages: r.pages, paused: r.paused, ia: iaValid(r.ia) ? r.ia : undefined, iaLog: Array.isArray(r.iaLog) ? r.iaLog : [] }; exported = false; PROD.restore(r.prod);
     Object.entries({ cTitle: "title", cLang: "lang", cSyn: "syn", cTone: "tone", cClient: "client", cFps: "fps", cStart: "startTc" }).forEach(([id, k]) => r.ctx[k] != null && ($(id).value = r.ctx[k]));
     $("cAudio").value = r.ctx.audio || ""; audioUi();
     S.lines.forEach(check); clearFilters();
@@ -335,7 +384,7 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
     };
   })();
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const snapshot = () => { const c = ctx(); return { ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), pages: S.pages, paused: S.paused, lines: S.lines.map(({ warn, hints, syl, osyl, tried, ...l }) => l) }; };
+  const snapshot = () => { const c = ctx(); return { ctx: { ...c, ia: undefined, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), pages: S.pages, paused: S.paused, ia: S.ia, iaLog: S.iaLog, lines: S.lines.map(({ warn, hints, syl, osyl, tried, ...l }) => l) }; };
   let autoT = null, autoOk = true;
   async function autosave() {
     clearTimeout(autoT); autoT = null;
@@ -410,7 +459,7 @@ ${more}${PROD.cardCtl(l, i)}</article>`;
   $("bOpen").onclick = openFile;
   $("bNew").onclick = async () => { if (autoT) await autosave(); openFile(); };
   $("bLibs").onclick = () => libsDlg();
-  $("bDemo").onclick = () => { load(F.parseText(D.DEMO, 24), "El último golpe (ejemplo)"); $("cSyn").value = "Comedia de atracos. Max es el líder fanfarrón, Jenny no le cree nada y Tony es el nervioso."; $("cTone").value = "Juvenil"; };
+  $("bDemo").onclick = () => { load(F.parseText(D.DEMO, 24), "El último golpe (ejemplo)"); S.ia = { tipo: "ejemplo" }; $("cSyn").value = "Comedia de atracos. Max es el líder fanfarrón, Jenny no le cree nada y Tony es el nervioso."; $("cTone").value = "Juvenil"; render(); };
   // arrastrar y soltar
   const drop = $("drop");
   ["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
@@ -486,6 +535,7 @@ ${JSON.stringify(items, null, 1)}`;
   }
   async function runAI(max) {
     if (running) return;
+    if (!iaOn()) return lockDlg();
     if (document.body.dataset.claude && S.lines.some(pend)) return setAuto(true);
     max = typeof max === "number" ? max : 0;
     const st = await window.api.getSettings();
@@ -530,7 +580,7 @@ ${JSON.stringify(items, null, 1)}`;
     // una línea queda lista cuando trae sus 2 propuestas; si tras varios intentos solo llega una, se acepta
     const take = (list) => { list.forEach((r) => { const l = refs.get(r.id); if (!l || done.has(r.id) || S !== script || ((r.propuestas || []).length < 2 && !(l.tried >= 2))) return; if (apply({ lineas: [r] }, keep, refs)) { done.add(r.id); busy.delete(l); n++; paint(l); } }); };
     refs.forEach((l) => busy.add(l)); refs.forEach(paint);
-    const r = await window.api.translate({ system: D.systemPrompt(), user: batchPrompt(idx), schema: D.SCHEMA, shape: D.SHAPE, onText: (t) => take(partial(t)) });
+    const r = !iaOn() ? { error: "La IA está apagada en este guion.", kind: "lock" } : await window.api.translate({ permiso: S.ia, system: D.systemPrompt(), user: batchPrompt(idx), schema: D.SCHEMA, shape: D.SHAPE, onText: (t) => take(partial(t)) });
     let error = r.error || "", kind = r.kind || "";
     if (!error) { try { const j = parseJson(r.text); take(j.lineas || []); if (S === script) apply({ lineas: [], glosario: j.glosario }); } catch { if (!n) { error = "No pude leer la respuesta. Vuelve a intentarlo."; kind = "skip"; } } }
     refs.forEach((l) => busy.delete(l)); refs.forEach((l, id) => { if (!done.has(id)) { if (!error || kind === "skip") l.tried = (l.tried || 0) + 1; paint(l); } });
@@ -539,7 +589,7 @@ ${JSON.stringify(items, null, 1)}`;
   }
   /* Propuestas automáticas: con la cuenta de Claude salen solas para todo el guion, empezando por lo que se está viendo */
   let autoRun = false, seen = new Set(), fails = 0, waitT = 0;
-  const autoOn = () => !!document.body.dataset.claude && localStorage.getItem("an_auto") !== "0" && !autoOff && !S.paused;
+  const autoOn = () => iaOn() && !!document.body.dataset.claude && localStorage.getItem("an_auto") !== "0" && !autoOff && !S.paused;
   const pend = (l) => l && !(l.adapt || "").trim() && !(l.props || []).length && !(l.tried >= 3) && l.estado !== "quitada";
   const eye = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))); pump(); }, { rootMargin: "0px 0px 300px 0px" });
   function watch() { eye.disconnect(); seen = new Set(); if (autoOn()) $("rows").querySelectorAll(".card").forEach((c) => { if (pend(S.lines[+c.dataset.i])) eye.observe(c); }); }
@@ -570,11 +620,13 @@ ${JSON.stringify(items, null, 1)}`;
   }
   $("cAuto").checked = localStorage.getItem("an_auto") !== "0";
   function setAuto(on) {
+    if (on && !iaOn()) { $("cAuto").checked = false; return lockDlg(); }
     if (on && !document.body.dataset.claude) return runAI();
     $("cAuto").checked = on; localStorage.setItem("an_auto", on ? "1" : "0"); autoOff = false; S.paused = undefined; clearTimeout(waitT); waitT = fails = 0; if (!on && autoRun) { cancelled = true; window.api.cancel(); } render(); watch(); }
   $("cAuto").onchange = () => setAuto($("cAuto").checked);
   $("dlg").addEventListener("close", () => setTimeout(pump, 0));
   async function askLine(i) {
+    if (!iaOn()) return lockDlg();
     if (!(await window.api.getSettings()).hasKey) return manual(false, 10, [i, ...S.lines.map((l, k) => k).filter((k) => k > i && pend(S.lines[k])).slice(0, 9)]);
     S.lines[i].tried = 0; prio = i;
     if (running) { status(`Sigue la línea ${i + 1} apenas termine este grupo.`); return; }
@@ -595,6 +647,7 @@ ${JSON.stringify(items, null, 1)}`;
   // La primera parte manda todas las reglas; las siguientes, en el mismo chat, solo las líneas nuevas (gasta menos cupo)
   let manualSent = false;
   function manual(full, max, only) {
+    if (!iaOn()) return lockDlg(); // copiar y pegar en Claude.ai también saca el guion de aquí
     if (window.api.inClaude) return say("No pude conectar con tu Claude", "Recarga la página y, cuando Claude pida permiso para que la app lo use, dale permitir. Tu guion queda guardado en «Mis libretos».");
     const bs = only ? [only] : batches(true, max);
     if (!bs.length) return toast("Todas las líneas ya están adaptadas.");
@@ -664,7 +717,7 @@ ${msg ? '<p style="font-size:12.5px">¿No quieres sacar clave? Cierra esto y usa
       srt: () => ({ name: `${base}_adaptado.srt`, data: F.srt(L, c.fps, c.start), filters: [{ name: "SRT", extensions: ["srt"] }] }),
       doc: () => ({ name: `${base}_guion_adaptado.doc`, data: F.wordDoc(L, c.fps, c.start, c), filters: [{ name: "Word", extensions: ["doc"] }] }),
       report: () => ({ name: `${base}_informe_adaptacion.html`, data: F.report(L, c.fps, c.start, c), filters: [{ name: "HTML", extensions: ["html"] }] }),
-      project: () => ({ name: `${base}.adaptacion.json`, data: JSON.stringify({ ctx: { ...c, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), pages: S.pages, lines: L.map(({ warn, hints, syl, osyl, tried, ...l }) => l) }, null, 1), filters: [{ name: "Proyecto", extensions: ["json"] }] }),
+      project: () => ({ name: `${base}.adaptacion.json`, data: JSON.stringify({ ctx: { ...c, ia: undefined, glossary: undefined, startTc: $("cStart").value }, glossary: S.glossary, prod: PROD.dump(), pages: S.pages, paused: S.paused, ia: S.ia, iaLog: S.iaLog, lines: L.map(({ warn, hints, syl, osyl, tried, ...l }) => l) }, null, 1), filters: [{ name: "Proyecto", extensions: ["json"] }] }),
     };
     const p = b.dataset.x === "reportpdf" ? await window.api.savePdf({ name: `${base}_informe_para_el_cliente.pdf`, html: F.report(L, c.fps, c.start, c) }) : await window.api.saveFile(X[b.dataset.x]());
     if (!p) return;
